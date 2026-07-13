@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import copy
 import importlib
+import json
 import logging
 import os
 import re
@@ -12,7 +13,7 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import ConfigDict, create_model
 from pydantic import ValidationError as PydanticValidationError
 
@@ -272,7 +273,7 @@ def refresh_string_enum_property_schema(
 
 
 def tighten_registered_tool_contracts(mcp: object) -> None:
-    """Publish strict top-level tool schemas and stable validation envelopes."""
+    """Publish strict schemas and map stable error envelopes to MCP failures."""
 
     strict_schemas_by_name: dict[str, dict[str, object]] = {}
 
@@ -289,6 +290,19 @@ def tighten_registered_tool_contracts(mcp: object) -> None:
                 return stable_mcp_error(exc)
 
         return _strict_call_fn_with_arg_validation
+
+    def _build_result_conversion(original_convert_result):
+        def _convert_result_with_mcp_error_semantics(result):
+            if isinstance(result, StableMCPEnvelope) and "error" in result:
+                structured_content = dict(result)
+                return CallToolResult(
+                    content=[TextContent(type="text", text=json.dumps(structured_content, indent=2))],
+                    structuredContent=structured_content,
+                    isError=True,
+                )
+            return original_convert_result(result)
+
+        return _convert_result_with_mcp_error_semantics
 
     for tool in mcp._tool_manager.list_tools():  # type: ignore[attr-defined]
         arg_model = tool.fn_metadata.arg_model
@@ -310,6 +324,13 @@ def tighten_registered_tool_contracts(mcp: object) -> None:
         object.__setattr__(
             tool.fn_metadata, "call_fn_with_arg_validation", _build_strict_call(original_call, allowed_keys)
         )
+        original_convert_result = getattr(tool.fn_metadata, "convert_result", None)
+        if callable(original_convert_result):
+            object.__setattr__(
+                tool.fn_metadata,
+                "convert_result",
+                _build_result_conversion(original_convert_result),
+            )
 
     original_list_tools = mcp.list_tools
 

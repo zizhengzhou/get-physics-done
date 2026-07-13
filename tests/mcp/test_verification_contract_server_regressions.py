@@ -40,7 +40,13 @@ def _call_verification_tool(tool_name: str, arguments: dict[str, object]) -> dic
     from gpd.mcp.servers.verification_server import mcp
 
     async def _call() -> dict[str, object]:
+        from mcp.types import CallToolResult
+
         result = await mcp.call_tool(tool_name, arguments)
+        if isinstance(result, CallToolResult):
+            assert result.isError is True
+            assert isinstance(result.structuredContent, dict)
+            return result.structuredContent
         if isinstance(result, dict):
             return result
         if (

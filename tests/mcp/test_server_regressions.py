@@ -297,7 +297,13 @@ def test_lookup_pattern_returns_error_for_backend_failures(side_effect: Exceptio
 
 def _call_mcp_tool(mcp_server: object, tool_name: str, arguments: dict[str, object]) -> dict[str, object]:
     async def _call() -> dict[str, object]:
+        from mcp.types import CallToolResult
+
         result = await mcp_server.call_tool(tool_name, arguments)
+        if isinstance(result, CallToolResult):
+            assert result.isError is True
+            assert isinstance(result.structuredContent, dict)
+            return result.structuredContent
         if isinstance(result, dict):
             return result
         if (

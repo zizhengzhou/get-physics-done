@@ -422,7 +422,13 @@ class TestBuiltinServerDescriptors:
         health_check = descriptor["health_check"]
 
         async def _call() -> dict[str, object]:
+            from mcp.types import CallToolResult
+
             result = await mcp.call_tool(str(health_check["tool"]), dict(health_check["input"]))
+            if isinstance(result, CallToolResult):
+                assert result.isError is True
+                assert isinstance(result.structuredContent, dict)
+                return result.structuredContent
             if isinstance(result, dict):
                 return result
             if isinstance(result, tuple) and len(result) == 2 and isinstance(result[1], dict):
