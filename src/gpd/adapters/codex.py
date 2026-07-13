@@ -1401,6 +1401,7 @@ class CodexAdapter(RuntimeAdapter):
             },
             install_scope=self._current_install_scope_flag(),
             explicit_target=getattr(self, "_install_explicit_target", False),
+            gpd_root=getattr(self, "_install_gpd_root", None),
         )
         files = manifest.get("files")
         if isinstance(files, dict):

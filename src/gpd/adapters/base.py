@@ -810,8 +810,10 @@ class RuntimeAdapter(abc.ABC):
         with gpd_span("adapter.install", runtime=self.runtime_name, target=str(target_dir)) as span:
             previous_explicit_target = getattr(self, "_install_explicit_target", False)
             previous_is_global = getattr(self, "_install_is_global", False)
+            previous_gpd_root = getattr(self, "_install_gpd_root", None)
             self._install_explicit_target = explicit_target
             self._install_is_global = is_global
+            self._install_gpd_root = gpd_root
             try:
                 self._validate(gpd_root)
                 self._validate_target_runtime(target_dir, action="install into")
@@ -876,6 +878,7 @@ class RuntimeAdapter(abc.ABC):
             finally:
                 self._install_explicit_target = previous_explicit_target
                 self._install_is_global = previous_is_global
+                self._install_gpd_root = previous_gpd_root
 
     # ---------------------------------------------------------------------------
     # Install hooks — override in subclasses for runtime-specific behavior
@@ -1002,6 +1005,7 @@ class RuntimeAdapter(abc.ABC):
             runtime=self.runtime_name,
             install_scope=self._current_install_scope_flag(),
             explicit_target=getattr(self, "_install_explicit_target", False),
+            gpd_root=getattr(self, "_install_gpd_root", None),
         )
 
     def _verify(self, target_dir: Path) -> None:  # noqa: B027

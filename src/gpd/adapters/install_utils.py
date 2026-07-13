@@ -54,13 +54,20 @@ HOOKS_DIR_NAME = "hooks"
 GPD_INSTALL_DIR_NAME = _SHARED_INSTALL_METADATA.install_root_dir_name
 CACHE_DIR_NAME = "cache"
 UPDATE_CACHE_FILENAME = "gpd-update-check.json"
+INSTALL_MANIFEST_SCHEMA_VERSION = 2
+RUNTIME_ADAPTER_VERSION = 1
+PROJECTION_SCHEMA_VERSION = 1
 
 # Top-level manifest fields owned by the shared install contract. Adapter
 # metadata may add runtime-specific keys, but it must not rewrite these.
 _RESERVED_MANIFEST_METADATA_KEYS = frozenset(
     {
         "version",
+        "manifest_schema_version",
         "timestamp",
+        "source",
+        "build",
+        "projection",
         "runtime",
         "install_scope",
         "install_target_dir",
@@ -2398,6 +2405,9 @@ def write_manifest(
     metadata: dict[str, object] | None = None,
     install_scope: str | None = None,
     explicit_target: bool | None = None,
+    gpd_root: str | Path | None = None,
+    adapter_version: int = RUNTIME_ADAPTER_VERSION,
+    projection_schema_version: int = PROJECTION_SCHEMA_VERSION,
 ) -> dict[str, object]:
     """Write a file manifest after installation for future modification detection.
 
@@ -2423,9 +2433,28 @@ def write_manifest(
         except KeyError:
             managed_surface = None
 
+    from gpd.version import source_build_info_for_gpd_root
+
+    generated_at = _iso_now()
+    source_info = source_build_info_for_gpd_root(Path(gpd_root)) if gpd_root is not None else None
+    build_timestamp = source_info.build_timestamp_utc if source_info is not None else None
     manifest: dict[str, object] = {
+        "manifest_schema_version": INSTALL_MANIFEST_SCHEMA_VERSION,
         "version": version,
-        "timestamp": _iso_now(),
+        "timestamp": generated_at,
+        "source": {
+            "commit": source_info.commit if source_info is not None else None,
+            "dirty": source_info.dirty if source_info is not None else None,
+        },
+        "build": {
+            "timestamp_utc": build_timestamp or generated_at,
+            "package_version": version,
+        },
+        "projection": {
+            "runtime": normalized_runtime,
+            "adapter_version": adapter_version,
+            "schema_version": projection_schema_version,
+        },
         "files": {},
     }
     if normalized_runtime:

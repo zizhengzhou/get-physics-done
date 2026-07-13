@@ -23,6 +23,12 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic import ValidationError as PydanticValidationError
 
+from gpd.adapters.install_utils import (
+    INSTALL_MANIFEST_SCHEMA_VERSION,
+    PROJECTION_SCHEMA_VERSION,
+    file_hash,
+    normalize_manifest_file_entries,
+)
 from gpd.core.commands import cmd_validate_return
 from gpd.core.config import GPDProjectConfig, load_config
 from gpd.core.constants import (
@@ -73,7 +79,12 @@ from gpd.core.utils import (
     safe_read_file,
 )
 from gpd.core.workflow_presets import resolve_workflow_preset_readiness
-from gpd.hooks.install_metadata import InstallTargetAssessment, assess_install_target
+from gpd.hooks.install_metadata import (
+    InstallTargetAssessment,
+    assess_install_target,
+    load_install_manifest_snapshot,
+)
+from gpd.version import source_build_info_for_gpd_root
 
 logger = logging.getLogger(__name__)
 
@@ -1070,9 +1081,7 @@ def _apply_fixes(
                 save_state_json(cwd, restored_state)
                 fixes.append("Regenerated STATE.md from state.json")
                 state_check.details["state_source"] = state_source
-                refreshed_labels.update(
-                    {"Project Structure", "State Validity", "State Compaction", "Convention Lock"}
-                )
+                refreshed_labels.update({"Project Structure", "State Validity", "State Compaction", "Convention Lock"})
             except OSError as e:
                 fixes.append(f"Failed to restore STATE.md: {e}")
         elif restored_state is not None and state_source in {"state.json.bak", "STATE.md"}:
@@ -1361,6 +1370,22 @@ def _doctor_check_protocol_bundles(specs_dir: Path) -> HealthCheck:
 # ─── Doctor Command ─────────────────────────────────────────────────────────
 
 
+class InstallProvenanceReport(BaseModel):
+    """Structured source, projection, and integrity state for one install."""
+
+    state: str
+    manifest_schema_version: int | None = None
+    package_version: str | None = None
+    source_commit: str | None = None
+    source_dirty: bool | None = None
+    current_source_commit: str | None = None
+    build_timestamp_utc: str | None = None
+    adapter_version: int | None = None
+    projection_schema_version: int | None = None
+    tracked_file_count: int = 0
+    mismatched_files: list[str] = Field(default_factory=list)
+
+
 class DoctorReport(BaseModel):
     """Cross-runtime installation verification report."""
 
@@ -1371,6 +1396,7 @@ class DoctorReport(BaseModel):
     install_scope: str | None = None
     target: str | None = None
     target_assessment: RuntimeTargetAssessment | None = None
+    install_provenance: InstallProvenanceReport | None = None
     live_executable_probes: bool = False
     summary: HealthSummary
     checks: list[HealthCheck] = Field(default_factory=list)
@@ -1937,6 +1963,185 @@ def _doctor_runtime_target_details(
     return details
 
 
+def _provenance_artifact_path(target_dir: Path, relpath: str, payload: dict[str, object]) -> Path | None:
+    parts = Path(relpath).parts
+    if parts and parts[0] == "skills":
+        raw_skills_dir = payload.get("codex_skills_dir")
+        if not isinstance(raw_skills_dir, str) or not raw_skills_dir:
+            return None
+        root = Path(raw_skills_dir).expanduser().resolve(strict=False)
+        candidate = root.joinpath(*parts[1:]).resolve(strict=False)
+    else:
+        root = target_dir.resolve(strict=False)
+        candidate = root.joinpath(*parts).resolve(strict=False)
+    return candidate if candidate.is_relative_to(root) else None
+
+
+def _doctor_check_install_provenance(
+    target_dir: Path,
+    *,
+    runtime: str,
+    current_gpd_root: Path | None,
+) -> tuple[HealthCheck, InstallProvenanceReport]:
+    """Validate manifest provenance without conflating it with file presence."""
+    snapshot = load_install_manifest_snapshot(target_dir)
+    if snapshot.parse_state == "missing":
+        report = InstallProvenanceReport(state="absent")
+        return HealthCheck(status=CheckStatus.OK, label="Install Provenance", details=report.model_dump()), report
+    if snapshot.parse_state != "ok":
+        report = InstallProvenanceReport(state=f"manifest_{snapshot.parse_state}")
+        issue = f"Install manifest provenance is unavailable because the manifest is {snapshot.parse_state}."
+        return (
+            HealthCheck(
+                status=CheckStatus.FAIL, label="Install Provenance", details=report.model_dump(), issues=[issue]
+            ),
+            report,
+        )
+
+    payload = snapshot.payload
+    schema_version = payload.get("manifest_schema_version")
+    package_version = payload.get("version")
+    if schema_version is None:
+        report = InstallProvenanceReport(
+            state="legacy_provenance",
+            package_version=package_version if isinstance(package_version, str) else None,
+        )
+        warning = "Install manifest predates provenance schema v2; reinstall to record source and projection identity."
+        return (
+            HealthCheck(
+                status=CheckStatus.WARN, label="Install Provenance", details=report.model_dump(), warnings=[warning]
+            ),
+            report,
+        )
+    if schema_version != INSTALL_MANIFEST_SCHEMA_VERSION:
+        report = InstallProvenanceReport(
+            state="unsupported_schema",
+            manifest_schema_version=schema_version if isinstance(schema_version, int) else None,
+            package_version=package_version if isinstance(package_version, str) else None,
+        )
+        issue = f"Unsupported install manifest schema {schema_version!r}; expected {INSTALL_MANIFEST_SCHEMA_VERSION}."
+        return (
+            HealthCheck(
+                status=CheckStatus.FAIL, label="Install Provenance", details=report.model_dump(), issues=[issue]
+            ),
+            report,
+        )
+
+    issues: list[str] = []
+    warnings: list[str] = []
+    source = payload.get("source")
+    build = payload.get("build")
+    projection = payload.get("projection")
+    if not isinstance(source, dict):
+        source = {}
+        issues.append("Manifest source provenance must be an object.")
+    if not isinstance(build, dict):
+        build = {}
+        issues.append("Manifest build provenance must be an object.")
+    if not isinstance(projection, dict):
+        projection = {}
+        issues.append("Manifest projection provenance must be an object.")
+
+    source_commit = source.get("commit")
+    if source_commit is not None and not isinstance(source_commit, str):
+        issues.append("Manifest source.commit must be a string or null.")
+        source_commit = None
+    source_dirty = source.get("dirty")
+    if source_dirty is not None and not isinstance(source_dirty, bool):
+        issues.append("Manifest source.dirty must be a boolean or null.")
+        source_dirty = None
+    build_timestamp = build.get("timestamp_utc")
+    if not isinstance(build_timestamp, str) or not build_timestamp:
+        issues.append("Manifest build.timestamp_utc must be a non-empty string.")
+        build_timestamp = None
+    build_package_version = build.get("package_version")
+    if not isinstance(package_version, str) or build_package_version != package_version:
+        issues.append("Manifest build.package_version must match the top-level version.")
+
+    projection_runtime = projection.get("runtime")
+    adapter_version = projection.get("adapter_version")
+    projection_schema = projection.get("schema_version")
+    if projection_runtime != runtime:
+        issues.append(f"Manifest projection.runtime must be {runtime!r}.")
+    if not isinstance(adapter_version, int) or isinstance(adapter_version, bool) or adapter_version < 1:
+        issues.append("Manifest projection.adapter_version must be a positive integer.")
+        adapter_version = None
+    if projection_schema != PROJECTION_SCHEMA_VERSION:
+        issues.append(
+            f"Manifest projection.schema_version must be {PROJECTION_SCHEMA_VERSION}; found {projection_schema!r}."
+        )
+
+    manifest_files = normalize_manifest_file_entries(payload.get("files"))
+    mismatched_files: list[str] = []
+    if manifest_files is None:
+        issues.append("Manifest files must be a mapping of safe relative paths to SHA-256 hashes.")
+        manifest_files = {}
+    else:
+        for relpath, expected_hash in manifest_files.items():
+            artifact = _provenance_artifact_path(target_dir, relpath, payload)
+            if artifact is None or not artifact.is_file():
+                mismatched_files.append(relpath)
+                continue
+            try:
+                actual_hash = file_hash(artifact)
+            except OSError:
+                mismatched_files.append(relpath)
+                continue
+            if actual_hash != expected_hash:
+                mismatched_files.append(relpath)
+    if mismatched_files:
+        issues.append(f"{len(mismatched_files)} manifest-tracked file(s) are missing or modified.")
+
+    current_source = source_build_info_for_gpd_root(current_gpd_root) if current_gpd_root is not None else None
+    current_commit = current_source.commit if current_source is not None else None
+    if source_commit is None:
+        warnings.append("Install source commit is unavailable.")
+    elif current_commit is not None and current_commit != source_commit:
+        warnings.append("Installed source commit differs from the currently running GPD source.")
+    if source_dirty is True:
+        warnings.append("Install was projected from a dirty source checkout.")
+
+    if issues:
+        state = "tampered" if mismatched_files else "invalid_provenance"
+        status = CheckStatus.FAIL
+    elif source_commit is not None and current_commit is not None and current_commit != source_commit:
+        state = "stale_source"
+        status = CheckStatus.WARN
+    elif source_dirty is True:
+        state = "dirty_source"
+        status = CheckStatus.WARN
+    elif warnings:
+        state = "incomplete_provenance"
+        status = CheckStatus.WARN
+    else:
+        state = "ok"
+        status = CheckStatus.OK
+
+    report = InstallProvenanceReport(
+        state=state,
+        manifest_schema_version=INSTALL_MANIFEST_SCHEMA_VERSION,
+        package_version=package_version if isinstance(package_version, str) else None,
+        source_commit=source_commit if isinstance(source_commit, str) else None,
+        source_dirty=source_dirty if isinstance(source_dirty, bool) else None,
+        current_source_commit=current_commit,
+        build_timestamp_utc=build_timestamp,
+        adapter_version=adapter_version if isinstance(adapter_version, int) else None,
+        projection_schema_version=projection_schema if isinstance(projection_schema, int) else None,
+        tracked_file_count=len(manifest_files),
+        mismatched_files=mismatched_files,
+    )
+    return (
+        HealthCheck(
+            status=status,
+            label="Install Provenance",
+            details=report.model_dump(mode="python"),
+            issues=issues,
+            warnings=warnings,
+        ),
+        report,
+    )
+
+
 def _doctor_check_runtime_target(
     target_dir: Path,
     *,
@@ -2415,6 +2620,7 @@ def run_doctor(
         normalized_scope: str | None = None
         normalized_runtime: str | None = None
         target_assessment: RuntimeTargetAssessment | None = None
+        install_provenance: InstallProvenanceReport | None = None
         if runtime is not None:
             runtime_context = resolve_doctor_runtime_readiness(
                 runtime,
@@ -2439,6 +2645,12 @@ def run_doctor(
                     assessment=install_target_assessment,
                 )
             )
+            provenance_check, install_provenance = _doctor_check_install_provenance(
+                resolved_target,
+                runtime=normalized_runtime,
+                current_gpd_root=sd.parent,
+            )
+            checks.append(provenance_check)
             checks.append(_doctor_check_bootstrap_network_access())
             checks.append(
                 _doctor_check_provider_auth(
@@ -2469,6 +2681,7 @@ def run_doctor(
             install_scope=normalized_scope,
             target=resolved_target_str,
             target_assessment=target_assessment,
+            install_provenance=install_provenance,
             live_executable_probes=live_executable_probes,
             summary=HealthSummary(ok=ok_count, warn=warn_count, fail=fail_count, total=len(checks)),
             checks=checks,
@@ -2479,6 +2692,7 @@ __all__ = [
     "CheckStatus",
     "DoctorReport",
     "DoctorRuntimeReadinessContext",
+    "InstallProvenanceReport",
     "HealthCheck",
     "HealthReport",
     "HealthSummary",

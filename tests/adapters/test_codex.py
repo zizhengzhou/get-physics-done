@@ -1633,6 +1633,14 @@ class TestRuntimePermissions:
         adapter.install(gpd_root, target, skills_dir=skills)
 
         manifest = json.loads((target / "gpd-file-manifest.json").read_text(encoding="utf-8"))
+        assert manifest["manifest_schema_version"] == 2
+        assert set(manifest["source"]) == {"commit", "dirty"}
+        assert manifest["build"]["package_version"] == manifest["version"]
+        assert manifest["projection"] == {
+            "runtime": "codex",
+            "adapter_version": 1,
+            "schema_version": 1,
+        }
         assert manifest["codex_skills_dir"] == str(skills)
         assert "skills_dir" not in manifest
         assert manifest["codex_generated_skill_dirs"]
