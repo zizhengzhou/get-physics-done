@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import ast
+import os
 import re
 import subprocess
 from collections import defaultdict
 from pathlib import Path
+
+import pytest
 
 from gpd.adapters.runtime_catalog import iter_runtime_descriptors
 
@@ -36,6 +39,7 @@ _RUNTIME_CONFIG_DIRS = {
 }
 _GENERATED_GPD_FILES = {"STATE.md", "state.json", "state.json.bak", "state.json.lock"}
 _LOCAL_RUNTIME_FILES = {".env", ".mcp.json"}
+_VERSIONED_RUNTIME_CONFIG_FILES = {Path("src/gpd/specs/plugin/codex/.mcp.json")}
 
 
 def _tracked_paths() -> list[Path]:
@@ -72,6 +76,9 @@ def _tracked_test_python_paths() -> list[Path]:
 
 def _is_hygiene_artifact(rel_path: Path) -> bool:
     parts = rel_path.parts
+
+    if rel_path in _VERSIONED_RUNTIME_CONFIG_FILES:
+        return False
 
     if "__pycache__" in parts or rel_path.suffix in {".pyc", ".pyo", ".pyd"}:
         return True
@@ -110,6 +117,9 @@ def _is_hygiene_artifact(rel_path: Path) -> bool:
 
 def _is_gpd_runtime_artifact(rel_path: Path) -> bool:
     parts = rel_path.parts
+
+    if rel_path in _VERSIONED_RUNTIME_CONFIG_FILES:
+        return False
 
     return (
         parts[:1] == ("GPD",)
@@ -169,6 +179,17 @@ def test_tracked_paths_do_not_include_gpd_runtime_artifacts() -> None:
     )
 
 
+def test_only_canonical_plugin_mcp_config_is_versionable() -> None:
+    canonical = Path("src/gpd/specs/plugin/codex/.mcp.json")
+
+    assert not _is_hygiene_artifact(canonical)
+    assert not _is_gpd_runtime_artifact(canonical)
+    for local_config in (Path(".mcp.json"), Path("examples/.mcp.json"), Path(".codex/.mcp.json")):
+        assert _is_hygiene_artifact(local_config)
+        assert _is_gpd_runtime_artifact(local_config)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="quoted shell-temp directory names are not valid on Windows")
 def test_gitignore_covers_literal_shell_tmpdir_debris(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -220,6 +241,7 @@ def test_gitignore_covers_generated_local_artifact_families(tmp_path: Path) -> N
         _git(repo, "check-ignore", "--quiet", "--", relpath)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the commit hook requires a POSIX bash runtime")
 def test_block_gpd_commit_hook_handles_staged_gpd_paths_with_spaces(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()

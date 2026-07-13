@@ -88,6 +88,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/gpd"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"src/gpd/specs/plugin/codex/.mcp.json" = "gpd/specs/plugin/codex/.mcp.json"
+
 [tool.hatch.build.targets.sdist]
 include = [
     "/.github",
@@ -142,6 +145,9 @@ exclude = [
     "**/*.pyc",
     "**/*.pyo",
 ]
+
+[tool.hatch.build.targets.sdist.force-include]
+"src/gpd/specs/plugin/codex/.mcp.json" = "src/gpd/specs/plugin/codex/.mcp.json"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

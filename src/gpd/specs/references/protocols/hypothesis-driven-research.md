@@ -1,3 +1,5 @@
+# Hypothesis-Driven Research
+
 <overview>
 Hypothesis-driven research is about intellectual discipline, not bureaucratic process. The predict-derive-verify cycle forces you to think about expected physical behavior before computing, producing clearer understanding and catching errors that purely mechanical calculation would miss.
 
@@ -212,7 +214,7 @@ When executing a hypothesis-driven plan but no computation environment is config
 **1. Detect project type:**
 
 ```bash
-# Python scientific computing
+## Python Scientific Computing Example
 if [ -f pyproject.toml ] || [ -f requirements.txt ]; then echo "python"; fi
 
 # Julia

@@ -28,6 +28,7 @@ from scripts.release_workflow import (
     extract_release_notes,
     prepare_release,
     stamp_publish_date,
+    update_plugin_manifest_version_text,
     update_readme_version_text,
 )
 from tests.assertion_taxonomy_support import (
@@ -372,8 +373,17 @@ def _copy_checkout_for_release_test(repo_root: Path, destination: Path) -> None:
 
 
 def _copy_release_surfaces(repo_root: Path, out_dir: Path) -> None:
-    for relative_path in ("CHANGELOG.md", "CITATION.cff", "README.md", "package.json", "pyproject.toml"):
-        shutil.copy2(repo_root / relative_path, out_dir / relative_path)
+    for relative_path in (
+        "CHANGELOG.md",
+        "CITATION.cff",
+        "README.md",
+        "package.json",
+        "pyproject.toml",
+        "src/gpd/specs/plugin/codex/.codex-plugin/plugin.json",
+    ):
+        target = out_dir / relative_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(repo_root / relative_path, target)
 
 
 def _direct_imported_modules(repo_root: Path, relative_path: str) -> set[str]:
@@ -572,11 +582,15 @@ def test_python_build_backend_is_pinned_for_reproducible_release_builds() -> Non
 def test_installed_prompt_sources_do_not_pin_release_version_literals() -> None:
     repo_root = _repo_root()
     version = _python_release_version(repo_root)
+    versioned_non_prompt_surfaces = {
+        repo_root / "src/gpd/specs/plugin/codex/.codex-plugin/plugin.json",
+    }
 
     offenders = [
         path.relative_to(repo_root).as_posix()
         for path in sorted((repo_root / "src" / "gpd").rglob("*"))
         if path.is_file() and path.suffix in {".md", ".py", ".json", ".toml", ".yaml", ".yml"}
+        if path not in versioned_non_prompt_surfaces
         if version in path.read_text(encoding="utf-8")
     ]
 
@@ -1002,9 +1016,12 @@ def test_prepare_release_workflow_creates_release_pr_without_publishing() -> Non
             "uv run pytest -n 0 tests/test_release_consistency.py -v",
             "uv build --out-dir dist",
             "npm pack --dry-run --json",
+            "scripts/build_codex_plugin.py",
+            "dist/get-physics-done-codex-plugin-preview.zip",
+            "actions/upload-artifact@v7",
             "gh pr create",
             "--jq '.[0].url // \"\"'",
-            "git add CHANGELOG.md CITATION.cff README.md package.json pyproject.toml uv.lock",
+            "git add CHANGELOG.md CITATION.cff README.md package.json pyproject.toml src/gpd/specs/plugin/codex/.codex-plugin/plugin.json uv.lock",
             "Publish release",
         ),
     )
@@ -1775,6 +1792,7 @@ def test_block_gpd_commit_hook_unstages_gpd_files(tmp_path: Path) -> None:
     assert "GPD/STATE.md" not in staged_files
 
 
+@pytest.mark.skipif(shutil.which("sh") is None, reason="human-author hook tests require a POSIX shell")
 def test_human_author_check_rejects_lowercase_codex_coauthor_in_range(tmp_path: Path) -> None:
     repo_root = _repo_root()
     hook_script = repo_root / "scripts" / "check-human-authors.sh"
@@ -1800,6 +1818,7 @@ def test_human_author_check_rejects_lowercase_codex_coauthor_in_range(tmp_path: 
     assert "change" in result.stderr
 
 
+@pytest.mark.skipif(shutil.which("sh") is None, reason="human-author hook tests require a POSIX shell")
 def test_human_author_check_rejects_nonhuman_author_and_committer_in_range(tmp_path: Path) -> None:
     repo_root = _repo_root()
     hook_script = repo_root / "scripts" / "check-human-authors.sh"
@@ -1833,6 +1852,7 @@ def test_human_author_check_rejects_nonhuman_author_and_committer_in_range(tmp_p
     assert "committer: Copilot Bot <copilot@example.com>" in result.stderr
 
 
+@pytest.mark.skipif(shutil.which("sh") is None, reason="human-author hook tests require a POSIX shell")
 def test_human_author_check_allows_explicit_repository_automation_identities(tmp_path: Path) -> None:
     repo_root = _repo_root()
     hook_script = repo_root / "scripts" / "check-human-authors.sh"
@@ -1890,6 +1910,7 @@ def test_human_author_check_allows_explicit_repository_automation_identities(tmp
     _assert_semantic_fragments(result.stdout, "human author hook success notice", "Human author attribution check passed")
 
 
+@pytest.mark.skipif(shutil.which("sh") is None, reason="human-author hook tests require a POSIX shell")
 def test_human_author_commit_msg_hook_rejects_nonhuman_current_identity(tmp_path: Path) -> None:
     repo_root = _repo_root()
     hook_script = repo_root / "scripts" / "check-human-authors.sh"
@@ -1911,6 +1932,7 @@ def test_human_author_commit_msg_hook_rejects_nonhuman_current_identity(tmp_path
     assert "author: Codex Bot <codex@example.com>" in result.stderr
 
 
+@pytest.mark.skipif(shutil.which("sh") is None, reason="human-author hook tests require a POSIX shell")
 def test_human_author_check_fails_closed_on_invalid_range(tmp_path: Path) -> None:
     repo_root = _repo_root()
     hook_script = repo_root / "scripts" / "check-human-authors.sh"
@@ -2215,6 +2237,17 @@ def test_prepare_release_updates_all_versioned_public_surfaces(tmp_path: Path) -
     package_json = json.loads((tmp_path / "package.json").read_text(encoding="utf-8"))
     assert package_json["version"] == next_version
     assert package_json["gpdPythonVersion"] == next_version
+
+    plugin_manifest_path = tmp_path / "src/gpd/specs/plugin/codex/.codex-plugin/plugin.json"
+    plugin_manifest = json.loads(plugin_manifest_path.read_text(encoding="utf-8"))
+    original_plugin_manifest = (repo_root / "src/gpd/specs/plugin/codex/.codex-plugin/plugin.json").read_text(
+        encoding="utf-8"
+    )
+    assert plugin_manifest["version"] == next_version
+    assert plugin_manifest_path.read_text(encoding="utf-8") == update_plugin_manifest_version_text(
+        original_plugin_manifest,
+        next_version,
+    )
 
     citation = (tmp_path / "CITATION.cff").read_text(encoding="utf-8")
     assert f"version: {next_version}" in citation

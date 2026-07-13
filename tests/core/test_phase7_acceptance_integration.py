@@ -134,7 +134,7 @@ def _nonblank_line_count(path: Path) -> int:
 
 
 def _byte_count(path: Path) -> int:
-    return len(path.read_bytes())
+    return len(path.read_text(encoding="utf-8").replace("\r\n", "\n").encode("utf-8"))
 
 
 def _phase7_surface_size_units(path: Path) -> int:

@@ -1,0 +1,46 @@
+{
+  "mcpServers": {
+    "gpd-conventions": {
+      "command": "gpd-mcp-conventions",
+      "args": [],
+      "env": {
+        "LOG_LEVEL": "WARNING"
+      }
+    },
+    "gpd-errors": {
+      "command": "gpd-mcp-errors",
+      "args": [],
+      "env": {
+        "LOG_LEVEL": "WARNING"
+      }
+    },
+    "gpd-patterns": {
+      "command": "gpd-mcp-patterns",
+      "args": [],
+      "env": {
+        "LOG_LEVEL": "WARNING"
+      }
+    },
+    "gpd-protocols": {
+      "command": "gpd-mcp-protocols",
+      "args": [],
+      "env": {
+        "LOG_LEVEL": "WARNING"
+      }
+    },
+    "gpd-state": {
+      "command": "gpd-mcp-state",
+      "args": [],
+      "env": {
+        "LOG_LEVEL": "WARNING"
+      }
+    },
+    "gpd-verification": {
+      "command": "gpd-mcp-verification",
+      "args": [],
+      "env": {
+        "LOG_LEVEL": "WARNING"
+      }
+    }
+  }
+}

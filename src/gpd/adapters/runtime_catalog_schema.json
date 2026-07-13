@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "entry_required_keys": [
     "runtime_name",
     "display_name",
@@ -62,7 +62,13 @@
     "continuation_surface",
     "checkpoint_stop_semantics",
     "supports_runtime_session_payload_attribution",
-    "supports_agent_payload_attribution"
+    "supports_agent_payload_attribution",
+    "delegation_surface",
+    "supports_named_agent_type",
+    "supports_model_override",
+    "supports_readonly_flag",
+    "supports_background_fanout",
+    "supports_write_scope_enforcement"
   ],
   "capability_defaults": {
     "permissions_surface": "unsupported",
@@ -85,7 +91,13 @@
     "continuation_surface": "none",
     "checkpoint_stop_semantics": "stop",
     "supports_runtime_session_payload_attribution": false,
-    "supports_agent_payload_attribution": false
+    "supports_agent_payload_attribution": false,
+    "delegation_surface": "none",
+    "supports_named_agent_type": false,
+    "supports_model_override": false,
+    "supports_readonly_flag": false,
+    "supports_background_fanout": false,
+    "supports_write_scope_enforcement": false
   },
   "capability_enums": {
     "permissions_surface": [
@@ -123,6 +135,11 @@
       "continue",
       "none",
       "stop"
+    ],
+    "delegation_surface": [
+      "generic-child",
+      "none",
+      "registered-role"
     ]
   },
   "capability_enum_required_keys": [
@@ -133,7 +150,8 @@
     "telemetry_completeness",
     "child_artifact_persistence_reliability",
     "continuation_surface",
-    "checkpoint_stop_semantics"
+    "checkpoint_stop_semantics",
+    "delegation_surface"
   ],
   "hook_payload_keys": [
     "notify_event_types",

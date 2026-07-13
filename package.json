@@ -36,5 +36,11 @@
     "ai runtimes",
     "runtime adapters"
   ],
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "gpdCodexPluginPreview": {
+    "status": "preview",
+    "buildCommand": "python scripts/build_codex_plugin.py",
+    "artifact": "dist/get-physics-done-codex-plugin-preview.zip",
+    "requiresPythonRuntime": true
+  }
 }

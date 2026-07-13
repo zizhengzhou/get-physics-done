@@ -641,7 +641,7 @@ def test_artifact_manifest_integrity_accepts_hidden_sidecar_for_nested_entrypoin
     manuscript.parent.mkdir(parents=True)
     manuscript_text = "\\documentclass{article}\\begin{document}Nested\\end{document}\n"
     manuscript.write_text(manuscript_text, encoding="utf-8")
-    digest = hashlib.sha256(manuscript_text.encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(manuscript.read_bytes()).hexdigest()
     manifest = ArtifactManifest.model_validate(
         {
             "version": 1,

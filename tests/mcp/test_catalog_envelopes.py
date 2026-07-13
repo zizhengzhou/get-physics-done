@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from unittest.mock import MagicMock, patch
+
+import anyio
 
 
 def _assert_strict_envelope(result: object, expected_payload: dict[str, object]) -> None:
@@ -30,6 +33,53 @@ def test_stable_mcp_response_keeps_equal_schema_version_payloads_unchanged() -> 
 
     assert result == {"schema_version": 1, "status": "ok"}
     assert "payload_schema_version" not in result
+
+
+def test_stable_mcp_error_is_a_transport_error_with_structured_content() -> None:
+    from mcp.shared.memory import create_connected_server_and_client_session
+
+    from gpd.mcp.servers.protocols_server import mcp
+
+    async def _call_tool():
+        async with create_connected_server_and_client_session(mcp) as session:
+            return await session.call_tool("list_protocols", {"unexpected": True})
+
+    result = anyio.run(_call_tool)
+
+    expected = {"error": "Unsupported arguments: unexpected", "schema_version": 1}
+    assert result.isError is True
+    assert result.structuredContent == expected
+    assert len(result.content) == 1
+    assert json.loads(result.content[0].text) == expected
+
+
+def test_tool_error_envelope_is_a_transport_error() -> None:
+    from mcp.shared.memory import create_connected_server_and_client_session
+
+    from gpd.mcp.servers.protocols_server import mcp
+
+    async def _call_tool():
+        async with create_connected_server_and_client_session(mcp) as session:
+            return await session.call_tool("list_protocols", {})
+
+    with patch("gpd.mcp.servers.protocols_server._get_store", side_effect=OSError("protocol catalog offline")):
+        result = anyio.run(_call_tool)
+
+    expected = {"error": "protocol catalog offline", "schema_version": 1}
+    assert result.isError is True
+    assert result.structuredContent == expected
+    assert len(result.content) == 1
+    assert json.loads(result.content[0].text) == expected
+
+
+def test_direct_tool_call_retains_stable_error_dictionary() -> None:
+    from gpd.mcp.servers.protocols_server import list_protocols
+
+    with patch("gpd.mcp.servers.protocols_server._get_store", side_effect=OSError("protocol catalog offline")):
+        result = list_protocols()
+
+    assert isinstance(result, dict)
+    assert result == {"error": "protocol catalog offline", "schema_version": 1}
 
 
 def test_protocols_success_envelope() -> None:

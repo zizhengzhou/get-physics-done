@@ -66,7 +66,8 @@ def test_bootstrap_installer_metadata_source_hashes_match_checked_in_sources() -
     assert isinstance(source_hashes, dict)
     assert tuple(source_hashes) == tuple(path.as_posix() for path in SOURCE_PATHS)
     for relative_path in SOURCE_PATHS:
-        digest = hashlib.sha256((REPO_ROOT / relative_path).read_bytes()).hexdigest()
+        canonical_text = (REPO_ROOT / relative_path).read_text(encoding="utf-8").replace("\r\n", "\n")
+        digest = hashlib.sha256(canonical_text.encode("utf-8")).hexdigest()
         assert source_hashes[relative_path.as_posix()] == digest
 
 
@@ -143,6 +144,7 @@ def test_bootstrap_installer_shared_install_metadata_matches_node_loader_shape()
         "manifestName": shared_install.manifest_name,
         "patchesDirName": shared_install.patches_dir_name,
     }
+
 
 def test_bootstrap_installer_public_surface_text_matches_node_loader_shape() -> None:
     metadata = _load_metadata()

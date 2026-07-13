@@ -219,7 +219,11 @@ def _planned_agent_surface_paths(adapter: RuntimeAdapter, gpd_root: Path, target
         return ()
     agents_dest = target_dir / AGENTS_DIR_NAME
     paths = [agents_dest / entry.name for entry in sorted(agents_src.glob("*.md"))]
-    paths.extend(agents_dest / f"{agent.name}.toml" for agent in adapter.load_runtime_agents(gpd_root))
+    paths.extend(
+        agents_dest / f"{agent.name}.toml"
+        for agent in adapter.load_runtime_agents(gpd_root)
+        if adapter.should_install_agent_as_discoverable_surface(agent)
+    )
     return tuple(paths)
 
 
@@ -723,6 +727,19 @@ class RuntimeAdapter(abc.ABC):
             return {}
         return parsed if isinstance(parsed, dict) else {}
 
+    def resolve_manifest_artifact_path(
+        self,
+        target_dir: Path,
+        relpath: str,
+        payload: Mapping[str, object],
+    ) -> Path | None:
+        """Resolve one manifest artifact under the runtime's owned install root."""
+
+        del payload
+        root = target_dir.resolve(strict=False)
+        candidate = root.joinpath(*Path(relpath).parts).resolve(strict=False)
+        return candidate if candidate.is_relative_to(root) else None
+
     def _write_install_manifest_payload(self, target_dir: Path, manifest: dict[str, object]) -> None:
         """Persist a normalized install manifest payload."""
         manifest_path = target_dir / MANIFEST_NAME
@@ -806,8 +823,10 @@ class RuntimeAdapter(abc.ABC):
         with gpd_span("adapter.install", runtime=self.runtime_name, target=str(target_dir)) as span:
             previous_explicit_target = getattr(self, "_install_explicit_target", False)
             previous_is_global = getattr(self, "_install_is_global", False)
+            previous_gpd_root = getattr(self, "_install_gpd_root", None)
             self._install_explicit_target = explicit_target
             self._install_is_global = is_global
+            self._install_gpd_root = gpd_root
             try:
                 self._validate(gpd_root)
                 self._validate_target_runtime(target_dir, action="install into")
@@ -872,6 +891,7 @@ class RuntimeAdapter(abc.ABC):
             finally:
                 self._install_explicit_target = previous_explicit_target
                 self._install_is_global = previous_is_global
+                self._install_gpd_root = previous_gpd_root
 
     # ---------------------------------------------------------------------------
     # Install hooks — override in subclasses for runtime-specific behavior
@@ -998,6 +1018,7 @@ class RuntimeAdapter(abc.ABC):
             runtime=self.runtime_name,
             install_scope=self._current_install_scope_flag(),
             explicit_target=getattr(self, "_install_explicit_target", False),
+            gpd_root=getattr(self, "_install_gpd_root", None),
         )
 
     def _verify(self, target_dir: Path) -> None:  # noqa: B027

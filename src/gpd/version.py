@@ -9,12 +9,30 @@ stale managed-environment package contents.
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import subprocess
 import sys
 import tomllib
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+
+
+class SourceBuildInfo:
+    """Best-effort source identity embedded into generated install manifests."""
+
+    __slots__ = ("build_timestamp_utc", "commit", "dirty")
+
+    def __init__(
+        self,
+        commit: str | None = None,
+        dirty: bool | None = None,
+        build_timestamp_utc: str | None = None,
+    ) -> None:
+        self.commit = commit
+        self.dirty = dirty
+        self.build_timestamp_utc = build_timestamp_utc
 
 
 def _read_pyproject_version(pyproject_path: Path) -> str | None:
@@ -157,6 +175,54 @@ def version_for_gpd_root(gpd_root: Path) -> str | None:
     return _read_pyproject_version(root / "pyproject.toml")
 
 
+def _git_output(root: Path, *args: str) -> str | None:
+    try:
+        completed = subprocess.run(
+            ["git", *args],
+            cwd=root,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if completed.returncode != 0:
+        return None
+    return completed.stdout.strip()
+
+
+def _packaged_source_build_info(gpd_root: Path) -> SourceBuildInfo:
+    info_path = gpd_root / "build_info.json"
+    try:
+        payload = json.loads(info_path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return SourceBuildInfo()
+    if not isinstance(payload, dict):
+        return SourceBuildInfo()
+    commit = payload.get("source_commit")
+    dirty = payload.get("source_dirty")
+    timestamp = payload.get("build_timestamp_utc")
+    return SourceBuildInfo(
+        commit=commit if isinstance(commit, str) and commit else None,
+        dirty=dirty if isinstance(dirty, bool) else None,
+        build_timestamp_utc=timestamp if isinstance(timestamp, str) and timestamp else None,
+    )
+
+
+def source_build_info_for_gpd_root(gpd_root: Path) -> SourceBuildInfo:
+    """Return source commit/dirty state for a checkout or packaged build."""
+    root = _find_checkout_root(gpd_root)
+    if root is None:
+        return _packaged_source_build_info(gpd_root)
+    commit = _git_output(root, "rev-parse", "HEAD")
+    status = _git_output(root, "status", "--porcelain", "--untracked-files=no")
+    return SourceBuildInfo(
+        commit=commit or None,
+        dirty=bool(status) if status is not None else None,
+    )
+
+
 def resolve_active_version(start: Path | None = None) -> str:
     """Return the version that should be shown for the active source context."""
     root = checkout_root(start)
@@ -181,5 +247,7 @@ __all__ = [
     "resolve_checkout_python",
     "resolve_active_version",
     "resolve_install_gpd_root",
+    "SourceBuildInfo",
+    "source_build_info_for_gpd_root",
     "version_for_gpd_root",
 ]

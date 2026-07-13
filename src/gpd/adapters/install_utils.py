@@ -54,13 +54,20 @@ HOOKS_DIR_NAME = "hooks"
 GPD_INSTALL_DIR_NAME = _SHARED_INSTALL_METADATA.install_root_dir_name
 CACHE_DIR_NAME = "cache"
 UPDATE_CACHE_FILENAME = "gpd-update-check.json"
+INSTALL_MANIFEST_SCHEMA_VERSION = 2
+RUNTIME_ADAPTER_VERSION = 1
+PROJECTION_SCHEMA_VERSION = 1
 
 # Top-level manifest fields owned by the shared install contract. Adapter
 # metadata may add runtime-specific keys, but it must not rewrite these.
 _RESERVED_MANIFEST_METADATA_KEYS = frozenset(
     {
         "version",
+        "manifest_schema_version",
         "timestamp",
+        "source",
+        "build",
+        "projection",
         "runtime",
         "install_scope",
         "install_target_dir",
@@ -998,7 +1005,7 @@ def _render_compact_staged_command_shim(
         f'{COMPACT_STAGED_COMMAND_SHIM_SENTINEL} command="{public_label}" workflow="{workflow_id}" '
         f'first_stage="{first_stage_id}" stage_count="{stage_count}" '
         f'payload_contract_version="{_COMPACT_STAGED_PAYLOAD_CONTRACT_VERSION}">\n'
-        f"source: `workflows/{workflow_id}.md` is loaded by staged init, not inlined.\n"
+        f"source: staged init loads `workflows/{workflow_id}.md`; it is not inlined.\n"
         f"{_runtime_label_rule_for_public_label(public_label, workflow_id)}\n\n"
         "```yaml\n"
         "stage_loader:\n"
@@ -1021,8 +1028,8 @@ def _render_compact_staged_command_shim(
         "```bash\n"
         f"{init_command}\n"
         "```\n\n"
-        f"{_compact_staged_argument_note(workflow_id)} Treat the returned JSON as the only active-stage payload; "
-        "do not guess missing fields or invent workflow state."
+        f"{_compact_staged_argument_note(workflow_id)} Treat the returned JSON as the active-stage payload; "
+        "do not guess missing fields or state."
         f"{bundle_hint}\n"
         "</gpd_staged_bootstrap_shim>"
     )
@@ -1153,15 +1160,13 @@ def _render_compact_workflow_reference_shim(
     workflow_guardrails = _compact_workflow_reference_guardrails(workflow_id)
     return (
         f'{COMPACT_WORKFLOW_COMMAND_SHIM_SENTINEL} command="{public_label}" workflow="{workflow_id}">\n'
-        "This non-native runtime cannot resolve command workflow includes natively, so this command prompt names "
-        "the installed workflow authorities instead of inlining them.\n\n"
+        "Non-native runtime: read the installed authorities instead of inlining the workflow.\n\n"
         f"{_runtime_label_rule_for_public_label(public_label, workflow_id)}\n\n"
         "Read these installed authority files before acting:\n\n"
         f"{authorities}\n\n"
-        f"Treat `{{GPD_INSTALL_DIR}}/workflows/{workflow_id}.md` as the workflow source of truth. "
-        "Use the wrapper sections outside this block only for launch arguments, public command context, and "
-        "command-specific constraints. If an authority file is missing or unreadable, stop and report the broken "
-        "install instead of reconstructing the workflow from memory.\n"
+        f"Treat `{{GPD_INSTALL_DIR}}/workflows/{workflow_id}.md` as authoritative. Wrapper sections supply launch "
+        "arguments and command constraints. If an authority is missing or unreadable, stop and report the broken "
+        "install; do not reconstruct it from memory.\n"
         f"{workflow_guardrails}"
         "</gpd_workflow_reference_shim>"
     )
@@ -1196,7 +1201,7 @@ def _replace_execution_context_with_shim(content: str, *, workflow_id: str, shim
         rf"<execution_context>.*?{re.escape(include_line)}.*?</execution_context>",
         re.DOTALL,
     )
-    replaced, count = block_re.subn(replacement_block, content, count=1)
+    replaced, count = _subn_literal(block_re, replacement_block, content, count=1)
     if count:
         return replaced
     if include_line not in content:
@@ -1219,12 +1224,17 @@ def _replace_workflow_include_with_shim(
             rf"<execution_context>\s*{re.escape(include_line)}\s*</execution_context>",
             re.DOTALL,
         )
-        replaced, count = block_re.subn(replacement_block, content, count=1)
+        replaced, count = _subn_literal(block_re, replacement_block, content, count=1)
         if count:
             return replaced
         if include_line in content:
             return content.replace(include_line, shim, 1)
     return None
+
+
+def _subn_literal(pattern: re.Pattern[str], replacement: str, content: str, *, count: int = 0) -> tuple[str, int]:
+    """Substitute literal text without interpreting replacement backslashes."""
+    return pattern.subn(lambda _match: replacement, content, count=count)
 
 
 def _rewrite_compact_shim_followup_guidance(content: str) -> str:
@@ -2395,6 +2405,9 @@ def write_manifest(
     metadata: dict[str, object] | None = None,
     install_scope: str | None = None,
     explicit_target: bool | None = None,
+    gpd_root: str | Path | None = None,
+    adapter_version: int = RUNTIME_ADAPTER_VERSION,
+    projection_schema_version: int = PROJECTION_SCHEMA_VERSION,
 ) -> dict[str, object]:
     """Write a file manifest after installation for future modification detection.
 
@@ -2420,9 +2433,28 @@ def write_manifest(
         except KeyError:
             managed_surface = None
 
+    from gpd.version import source_build_info_for_gpd_root
+
+    generated_at = _iso_now()
+    source_info = source_build_info_for_gpd_root(Path(gpd_root)) if gpd_root is not None else None
+    build_timestamp = source_info.build_timestamp_utc if source_info is not None else None
     manifest: dict[str, object] = {
+        "manifest_schema_version": INSTALL_MANIFEST_SCHEMA_VERSION,
         "version": version,
-        "timestamp": _iso_now(),
+        "timestamp": generated_at,
+        "source": {
+            "commit": source_info.commit if source_info is not None else None,
+            "dirty": source_info.dirty if source_info is not None else None,
+        },
+        "build": {
+            "timestamp_utc": build_timestamp or generated_at,
+            "package_version": version,
+        },
+        "projection": {
+            "runtime": normalized_runtime,
+            "adapter_version": adapter_version,
+            "schema_version": projection_schema_version,
+        },
         "files": {},
     }
     if normalized_runtime:
@@ -2497,9 +2529,10 @@ def write_manifest(
                     continue
                 if managed_names and entry.name not in managed_names:
                     continue
-                skill_md = entry / "SKILL.md"
-                if skill_md.exists():
-                    files[f"skills/{entry.name}/SKILL.md"] = file_hash(skill_md)
+                for skill_relpath in ("SKILL.md", "agents/openai.yaml"):
+                    skill_file = entry / skill_relpath
+                    if skill_file.is_file():
+                        files[f"skills/{entry.name}/{skill_relpath}"] = file_hash(skill_file)
 
     manifest["files"] = files
     if metadata:

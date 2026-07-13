@@ -160,13 +160,18 @@ _RUNTIME_OWNED_PREFIXES = (
     "src/gpd/adapters/",
 )
 _ALLOWED_RUNTIME_FILES = {
+    ".github/workflows/release.yml",
+    ".github/workflows/test.yml",
     "CITATION.cff",
     ".gitignore",
     "package.json",
     "pyproject.toml",
+    "scripts/build_codex_plugin.py",
+    "scripts/release_workflow.py",
     "src/gpd/bootstrap/installer_metadata.json",
     "src/gpd/hooks/runtime_detect.py",
 }
+_ALLOWED_RUNTIME_PREFIXES = ("src/gpd/specs/plugin/",)
 _ALLOWED_SHARED_PYTHON_RUNTIME_FILES = {
     "src/gpd/hooks/runtime_detect.py",
 }
@@ -318,6 +323,8 @@ def _git_grep(pattern: str) -> tuple[tuple[Path, int, str], ...]:
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if result.returncode not in (0, 1):
@@ -356,6 +363,7 @@ def _is_runtime_boundary_file(rel_path: Path) -> bool:
     return (
         rel in _ALLOWED_RUNTIME_FILES
         or rel in _ALLOWED_RUNTIME_ADAPTER_FILES
+        or any(rel.startswith(prefix) for prefix in _ALLOWED_RUNTIME_PREFIXES)
         or any(rel.startswith(prefix) for prefix in _RUNTIME_OWNED_PREFIXES)
     )
 

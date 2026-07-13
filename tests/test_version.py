@@ -72,6 +72,38 @@ def test_resolve_active_version_prefers_cwd_checkout_version(tmp_path: Path) -> 
     assert gpd_version.resolve_active_version(nested) == "9.9.9"
 
 
+def test_source_build_info_reads_checkout_commit_and_dirty_state(tmp_path: Path) -> None:
+    repo_root = _make_checkout(tmp_path, "9.9.9")
+
+    with patch.object(gpd_version, "_git_output", side_effect=["a" * 40, " M src/gpd/version.py"]):
+        info = gpd_version.source_build_info_for_gpd_root(repo_root / "src" / "gpd")
+
+    assert info.commit == "a" * 40
+    assert info.dirty is True
+    assert info.build_timestamp_utc is None
+
+
+def test_source_build_info_reads_packaged_build_metadata(tmp_path: Path) -> None:
+    gpd_root = tmp_path / "package" / "gpd"
+    gpd_root.mkdir(parents=True)
+    (gpd_root / "build_info.json").write_text(
+        json.dumps(
+            {
+                "source_commit": "b" * 40,
+                "source_dirty": False,
+                "build_timestamp_utc": "2026-07-14T00:00:00Z",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    info = gpd_version.source_build_info_for_gpd_root(gpd_root)
+
+    assert info.commit == "b" * 40
+    assert info.dirty is False
+    assert info.build_timestamp_utc == "2026-07-14T00:00:00Z"
+
+
 def test_resolve_checkout_python_prefers_checkout_local_virtualenv(tmp_path: Path) -> None:
     repo_root = _make_checkout(tmp_path, "9.9.9")
     nested = repo_root / "research" / "project"

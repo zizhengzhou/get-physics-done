@@ -136,6 +136,12 @@ def _expected_permissions_capability_fallback_payload(
         "checkpoint_stop_semantics": "unknown",
         "supports_runtime_session_payload_attribution": False,
         "supports_agent_payload_attribution": False,
+        "delegation_surface": "none",
+        "supports_named_agent_type": False,
+        "supports_model_override": False,
+        "supports_readonly_flag": False,
+        "supports_background_fanout": False,
+        "supports_write_scope_enforcement": False,
     }
     if contract_error is not None:
         payload["contract_error"] = contract_error
@@ -2595,8 +2601,7 @@ trigger:
             assert checks["Runtime Config Target"].details["runtime_bridge_failure_kind"] == expected_bridge_kind
             assert checks["Runtime Config Target"].details["runtime_bridge_exit_code"] == 127
             assert (
-                checks["Runtime Config Target"].details["runtime_bridge_repairable_by_install"]
-                is expected_repairable
+                checks["Runtime Config Target"].details["runtime_bridge_repairable_by_install"] is expected_repairable
             )
             assert any(expected_issue in issue for issue in checks["Runtime Config Target"].issues)
 

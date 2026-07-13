@@ -20,6 +20,8 @@ from gpd.adapters import get_adapter
 from gpd.adapters.install_utils import (
     _inject_command_visibility_sections_from_frontmatter,
     _is_hook_command_for_script,
+    _replace_execution_context_with_shim,
+    _replace_workflow_include_with_shim,
     build_hook_command,
     build_runtime_install_repair_command,
     cleanup_settings_json_managed_entries,
@@ -79,6 +81,37 @@ _DOLLAR_TEMPLATE_RUNTIMES = tuple(
 _NON_DOLLAR_TEMPLATE_RUNTIMES = tuple(
     descriptor.runtime_name for descriptor in _RUNTIME_DESCRIPTORS if not descriptor.agent_prompt_uses_dollar_templates
 )
+
+
+@pytest.mark.parametrize(
+    "replacement",
+    (
+        r"C:\Users\Unit\workflow",
+        r"C:\temp\1\g<name>",
+        "C:\\research space\\unicode-\u7269\u7406",
+    ),
+)
+def test_compact_shim_regex_replacements_preserve_windows_paths_literally(replacement: str) -> None:
+    workflow_id = "plan-phase"
+    include_line = f"@{{GPD_INSTALL_DIR}}/workflows/{workflow_id}.md"
+    expected = f"<execution_context>\n{replacement}\n</execution_context>"
+
+    assert (
+        _replace_execution_context_with_shim(
+            f"<execution_context>\ncontext\n{include_line}\n</execution_context>",
+            workflow_id=workflow_id,
+            shim=replacement,
+        )
+        == expected
+    )
+    assert (
+        _replace_workflow_include_with_shim(
+            f"<execution_context>\n{include_line}\n</execution_context>",
+            workflow_id=workflow_id,
+            shim=replacement,
+        )
+        == expected
+    )
 
 
 def _bundled_hook_text(name: str) -> str:

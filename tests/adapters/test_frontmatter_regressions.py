@@ -25,7 +25,7 @@ def test_codex_skill_conversion_preserves_inline_triple_dash_in_description() ->
     converted = _convert_to_codex_skill(content, "test")
 
     assert "description: before --- after" in converted
-    assert "allowed-tools:\n  - shell" in converted
+    assert "allowed-tools:" not in converted.split("---", 2)[1]
     assert "<!-- Managed by Get Physics Done (GPD). -->" in converted
     assert converted.endswith("Body\n")
 
@@ -60,15 +60,7 @@ def test_opencode_frontmatter_conversion_preserves_inline_triple_dash_in_descrip
 
 
 def test_codex_skill_conversion_preserves_crlf_frontmatter_delimiters() -> None:
-    content = (
-        "---\r\n"
-        "name: test\r\n"
-        "description: before --- after\r\n"
-        "allowed-tools:\r\n"
-        "  - shell\r\n"
-        "---\r\n"
-        "Body\r\n"
-    )
+    content = "---\r\nname: test\r\ndescription: before --- after\r\nallowed-tools:\r\n  - shell\r\n---\r\nBody\r\n"
 
     converted = _convert_to_codex_skill(content, "test")
 

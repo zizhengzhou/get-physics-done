@@ -34,6 +34,7 @@ GPD-FIX-REPORT*/
 GPD/state.json.bak
 GPD/state.json.lock
 .mcp.json
+!src/gpd/specs/plugin/codex/.mcp.json
 # Runtime-owned local mirrors/config snapshots.
 .agents/
 .claude/

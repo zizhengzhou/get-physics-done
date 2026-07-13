@@ -10,6 +10,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
 from gpd.adapters import base as base_adapter
 from gpd.adapters.codex import (
@@ -52,6 +53,28 @@ CODEX_RUNTIME_NOTE_RE = re.compile(r"<codex_runtime_notes>\n.*?</codex_runtime_n
 @pytest.fixture()
 def adapter() -> CodexAdapter:
     return CodexAdapter()
+
+
+def test_manifest_artifact_resolver_uses_recorded_external_skills_root(
+    adapter: CodexAdapter,
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / ".codex"
+    skills = tmp_path / ".agents" / "skills"
+    artifact = skills / "gpd-help" / "SKILL.md"
+
+    resolved = adapter.resolve_manifest_artifact_path(
+        target,
+        "skills/gpd-help/SKILL.md",
+        {"codex_skills_dir": str(skills)},
+    )
+
+    assert resolved == artifact.resolve(strict=False)
+    assert adapter.resolve_manifest_artifact_path(
+        target,
+        "skills/../../outside.txt",
+        {"codex_skills_dir": str(skills)},
+    ) is None
 
 
 def expected_codex_bridge(target: Path, *, is_global: bool = False, explicit_target: bool = False) -> str:
@@ -296,6 +319,12 @@ class TestConvertCodexToolName:
 
 
 class TestConvertToCodexSkill:
+    @staticmethod
+    def _frontmatter(result: str) -> dict[str, object]:
+        parsed = yaml.safe_load(result.split("---", 2)[1])
+        assert isinstance(parsed, dict)
+        return parsed
+
     def test_no_frontmatter_wraps(self) -> None:
         result = _convert_to_codex_skill("Just body text", "gpd-help")
         assert result.startswith("---\n")
@@ -313,12 +342,10 @@ class TestConvertToCodexSkill:
         result = _convert_to_codex_skill(content, "gpd-test")
         assert "color:" not in result
 
-    def test_allowed_tools_converted(self) -> None:
+    def test_allowed_tools_are_not_projected_as_codex_frontmatter(self) -> None:
         content = "---\nname: test\ndescription: D\nallowed-tools:\n  - Read\n  - Bash\n---\nBody"
         result = _convert_to_codex_skill(content, "gpd-test")
-        assert "allowed-tools:" in result
-        assert "read_file" in result
-        assert "shell" in result
+        assert self._frontmatter(result) == {"name": "gpd-test", "description": "D"}
 
     def test_task_excluded_from_tools(self) -> None:
         content = "---\nname: test\ndescription: D\nallowed-tools:\n  - Read\n  - Task\n---\nBody"
@@ -361,24 +388,12 @@ class TestConvertToCodexSkill:
     def test_missing_description_added(self) -> None:
         content = "---\nname: test\n---\nBody"
         result = _convert_to_codex_skill(content, "gpd-test")
-        assert "description: GPD skill - gpd-test" in result
+        assert "description: Run the gpd-test GPD research workflow." in result
 
-    def test_duplicate_tools_deduplicated(self) -> None:
-        """Tools appearing in both tools: and allowed-tools: are deduplicated."""
+    def test_all_tool_metadata_is_removed(self) -> None:
         content = "---\nname: test\ndescription: D\ntools: Read, Bash\nallowed-tools:\n  - Read\n  - Write\n---\nBody"
         result = _convert_to_codex_skill(content, "gpd-test")
-        # Extract allowed-tools entries from the frontmatter
-        fm = result.split("---")[1]
-        tool_entries = [line.strip()[2:] for line in fm.splitlines() if line.strip().startswith("- ")]
-        assert tool_entries == ["read_file", "shell", "write_file"]
-
-    def test_duplicate_tools_in_allowed_tools_only(self) -> None:
-        """Duplicate entries within allowed-tools: alone are deduplicated."""
-        content = "---\nname: test\ndescription: D\nallowed-tools:\n  - Read\n  - Bash\n  - Read\n---\nBody"
-        result = _convert_to_codex_skill(content, "gpd-test")
-        fm = result.split("---")[1]
-        tool_entries = [line.strip()[2:] for line in fm.splitlines() if line.strip().startswith("- ")]
-        assert tool_entries == ["read_file", "shell"]
+        assert self._frontmatter(result) == {"name": "gpd-test", "description": "D"}
 
     def test_review_contract_is_prepended_to_skill_body(self) -> None:
         content = compile_review_contract_fixture_for_runtime("codex", command_name="test")
@@ -423,8 +438,8 @@ class TestConvertToCodexSkill:
 
         assert "name: gpd-respond-to-referees" in frontmatter
         assert "description: D" in frontmatter
-        assert "allowed-tools:" in frontmatter
-        assert "read_file" in frontmatter
+        assert set(self._frontmatter(result)) == {"name", "description"}
+        assert "allowed-tools:" not in frontmatter
         assert "argument-hint:" not in frontmatter
         assert "context_mode:" not in frontmatter
         assert "requires:" not in frontmatter
@@ -809,7 +824,10 @@ class TestInstall:
         real_config = tmp_path / "config-real.toml"
         real_config.write_text('model = "gpt-5"\n', encoding="utf-8")
         config_path = target / "config.toml"
-        config_path.symlink_to(real_config)
+        try:
+            config_path.symlink_to(real_config)
+        except OSError as exc:
+            pytest.skip(f"file symlinks unavailable: {exc}")
         skills = tmp_path / "skills"
         skills.mkdir()
 
@@ -1637,6 +1655,14 @@ class TestRuntimePermissions:
         adapter.install(gpd_root, target, skills_dir=skills)
 
         manifest = json.loads((target / "gpd-file-manifest.json").read_text(encoding="utf-8"))
+        assert manifest["manifest_schema_version"] == 2
+        assert set(manifest["source"]) == {"commit", "dirty"}
+        assert manifest["build"]["package_version"] == manifest["version"]
+        assert manifest["projection"] == {
+            "runtime": "codex",
+            "adapter_version": 1,
+            "schema_version": 1,
+        }
         assert manifest["codex_skills_dir"] == str(skills)
         assert "skills_dir" not in manifest
         assert manifest["codex_generated_skill_dirs"]

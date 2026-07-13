@@ -262,6 +262,17 @@ def update_package_json_text(package_json_text: str, new_version: str) -> str:
     return json.dumps(package_json, indent=2) + "\n"
 
 
+def update_plugin_manifest_version_text(plugin_manifest_text: str, new_version: str) -> str:
+    try:
+        manifest = json.loads(plugin_manifest_text)
+    except json.JSONDecodeError as exc:
+        raise ReleaseError("Could not parse Codex plugin manifest.") from exc
+    if not isinstance(manifest, dict) or "version" not in manifest:
+        raise ReleaseError("Could not update Codex plugin manifest version.")
+    manifest["version"] = new_version
+    return json.dumps(manifest, indent=2) + "\n"
+
+
 def update_citation_version_text(citation_text: str, new_version: str) -> str:
     return _replace_once(
         citation_text,
@@ -320,12 +331,14 @@ def prepare_release(repo_root: Path, bump: str) -> ReleaseMetadata:
     changelog_path = repo_root / "CHANGELOG.md"
     citation_path = repo_root / "CITATION.cff"
     readme_path = repo_root / "README.md"
+    plugin_manifest_path = repo_root / "src" / "gpd" / "specs" / "plugin" / "codex" / ".codex-plugin" / "plugin.json"
 
     pyproject_text = _read_text(pyproject_path)
     package_json_text = _read_text(package_json_path)
     changelog_text = _read_text(changelog_path)
     citation_text = _read_text(citation_path)
     readme_text = _read_text(readme_path)
+    plugin_manifest_text = _read_text(plugin_manifest_path)
 
     previous_version = parse_current_version(pyproject_text)
     new_version = bump_version(previous_version, bump)
@@ -335,12 +348,14 @@ def prepare_release(repo_root: Path, bump: str) -> ReleaseMetadata:
     updated_changelog, release_notes = update_changelog_text(changelog_text, new_version)
     updated_citation = update_citation_version_text(citation_text, new_version)
     updated_readme = update_readme_version_text(readme_text, new_version)
+    updated_plugin_manifest = update_plugin_manifest_version_text(plugin_manifest_text, new_version)
 
     _write_text(pyproject_path, updated_pyproject)
     _write_text(package_json_path, updated_package_json)
     _write_text(changelog_path, updated_changelog)
     _write_text(citation_path, updated_citation)
     _write_text(readme_path, updated_readme)
+    _write_text(plugin_manifest_path, updated_plugin_manifest)
 
     return ReleaseMetadata(
         previous_version=previous_version,

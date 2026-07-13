@@ -400,6 +400,13 @@ class TestProtocolsServerIntegration:
         assert isinstance(result["content"], str)
         assert len(result["content"]) > 100
 
+    def test_hypothesis_driven_protocol_uses_document_title(self):
+        from gpd.mcp.servers.protocols_server import get_protocol
+
+        result = get_protocol("hypothesis-driven-research")
+
+        assert result["title"] == "Hypothesis-Driven Research"
+
     def test_route_protocol_finds_perturbation(self):
         from gpd.mcp.servers.protocols_server import route_protocol
 

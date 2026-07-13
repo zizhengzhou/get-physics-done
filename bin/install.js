@@ -316,7 +316,8 @@ function validateSourceHashes(sourceHashes, options = {}) {
       } catch (err) {
         throw new Error(`Cannot read metadata source ${normalizedSourcePath}: ${err.message}`);
       }
-      const actualHash = crypto.createHash("sha256").update(sourceBytes).digest("hex");
+      const canonicalSource = sourceBytes.toString("utf8").replace(/\r\n/g, "\n");
+      const actualHash = crypto.createHash("sha256").update(canonicalSource, "utf8").digest("hex");
       if (actualHash !== expectedHash) {
         throw new Error(
           `bootstrap installer metadata source hash mismatch for ${normalizedSourcePath}: `
