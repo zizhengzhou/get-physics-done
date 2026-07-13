@@ -164,6 +164,7 @@ jobs:
           uv run pytest -n 0 -q
           tests/test_install_utils_edge.py
           tests/adapters/test_codex.py
+          tests/adapters/test_delegation_projection.py
           tests/adapters/test_install_roundtrip.py
           tests/adapters/test_command_projection.py
           tests/adapters/test_shell_fence_projection.py

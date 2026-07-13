@@ -24,7 +24,13 @@
       "prompt_free_requires_relaunch": true,
       "statusline_surface": "explicit",
       "statusline_config_surface": "settings.json:statusLine",
-      "supports_context_meter": true
+      "supports_context_meter": true,
+      "delegation_surface": "registered-role",
+      "supports_named_agent_type": true,
+      "supports_model_override": true,
+      "supports_readonly_flag": true,
+      "supports_background_fanout": true,
+      "supports_write_scope_enforcement": true
     },
     "hook_payload": {
       "workspace_keys": ["cwd", "current_dir", "path", "workspace_dir"],
@@ -133,7 +139,9 @@
       "supports_usage_tokens": true,
       "supports_cost_usd": true,
       "supports_structured_child_results": true,
-      "continuation_surface": "explicit"
+      "continuation_surface": "explicit",
+      "delegation_surface": "generic-child",
+      "supports_background_fanout": true
     },
     "hook_payload": {
       "notify_event_types": ["agent-turn-complete"],

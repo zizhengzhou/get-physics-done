@@ -35,6 +35,7 @@ from gpd.adapters.command_projection import (
     render_projected_command_shell_fences,
     rewrite_projection_shell_bridge,
 )
+from gpd.adapters.delegation_projection import project_delegation_for_runtime
 from gpd.adapters.install_utils import (
     CACHE_DIR_NAME,
     COMMANDS_DIR_NAME,
@@ -765,6 +766,7 @@ def _render_codex_command_skill(
     snippet_path = _codex_runtime_snippet_path(path_prefix)
     content = _convert_to_codex_skill(content, skill_name)
     content = convert_tool_references_in_body(content, _TOOL_REFERENCE_MAP)
+    content = project_delegation_for_runtime(content, get_runtime_descriptor("codex").capabilities)
     content = render_projected_command_shell_fences(content, bridge_command=launcher)
     content = _normalize_codex_questioning(content, snippet_path=snippet_path)
     return _inject_codex_command_runtime_note(content, launcher, snippet_path=snippet_path)
@@ -991,6 +993,10 @@ class CodexAdapter(RuntimeAdapter):
                 install_scope=install_scope,
             )
             translated = _rewrite_codex_gpd_cli_invocations(translated, launcher)
+            translated = project_delegation_for_runtime(
+                translated,
+                get_runtime_descriptor("codex").capabilities,
+            )
             return _normalize_codex_questioning(
                 translated,
                 snippet_path=_codex_runtime_snippet_path(prefix),
@@ -1770,6 +1776,7 @@ def _copy_agents_as_agent_files(
             protect_agent_prompt_body=True,
         )
         content = convert_tool_references_in_body(content, _TOOL_REFERENCE_MAP)
+        content = project_delegation_for_runtime(content, get_runtime_descriptor("codex").capabilities)
         content = _rewrite_codex_gpd_cli_invocations(content, launcher)
         content = _normalize_codex_questioning(
             content,

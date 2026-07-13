@@ -69,6 +69,7 @@ REPO_GPD_ROOT = Path(__file__).resolve().parents[2] / "src" / "gpd"
 COMMANDS_DIR = REPO_GPD_ROOT / "commands"
 WORKFLOWS_DIR = REPO_GPD_ROOT / "specs" / "workflows"
 RUNTIME_ALIAS_MAP = build_canonical_alias_map(adapter.tool_name_map for adapter in iter_adapters())
+_LEGACY_TASK_CALL_RE = re.compile(r"\btask\(\s*(?=(?:prompt|subagent_type)\s*=)")
 FULL_RUNTIME_MATRIX = tuple(descriptor.runtime_name for descriptor in iter_runtime_descriptors())
 FLAT_COMMAND_RUNTIME_MATRIX = tuple(
     descriptor.runtime_name
@@ -1153,7 +1154,8 @@ class TestCodexRoundtrip:
         assert "<codex_questioning>" in workflow
         assert "ask_user([" in workflow
         assert "AskUserQuestion" not in workflow
-        assert "task(" in workflow
+        assert "handoff(" in workflow
+        assert _LEGACY_TASK_CALL_RE.search(workflow) is None
         assert "Task(" not in workflow
         assert "web_search" in reference
         assert "WebSearch" not in reference

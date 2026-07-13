@@ -40,7 +40,8 @@ SOURCE_PATHS = (
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    canonical_text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    return hashlib.sha256(canonical_text.encode("utf-8")).hexdigest()
 
 
 def _source_hashes(*, repo_root: Path = REPO_ROOT) -> dict[str, str]:

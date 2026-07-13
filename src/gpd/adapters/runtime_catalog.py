@@ -131,6 +131,12 @@ class RuntimeCapabilityPolicy:
     checkpoint_stop_semantics: str = "stop"
     supports_runtime_session_payload_attribution: bool = False
     supports_agent_payload_attribution: bool = False
+    delegation_surface: str = "none"
+    supports_named_agent_type: bool = False
+    supports_model_override: bool = False
+    supports_readonly_flag: bool = False
+    supports_background_fanout: bool = False
+    supports_write_scope_enforcement: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +200,11 @@ _RUNTIME_CAPABILITY_BOOL_FIELDS = frozenset(
         "supports_structured_child_results",
         "supports_runtime_session_payload_attribution",
         "supports_agent_payload_attribution",
+        "supports_named_agent_type",
+        "supports_model_override",
+        "supports_readonly_flag",
+        "supports_background_fanout",
+        "supports_write_scope_enforcement",
     }
 )
 _RUNTIME_CAPABILITY_RUNTIME_SURFACE_LABEL_FIELDS = (
@@ -536,6 +547,12 @@ def _capability_policy_from_values(values: dict[str, object]) -> RuntimeCapabili
         checkpoint_stop_semantics=values["checkpoint_stop_semantics"],
         supports_runtime_session_payload_attribution=values["supports_runtime_session_payload_attribution"],
         supports_agent_payload_attribution=values["supports_agent_payload_attribution"],
+        delegation_surface=values["delegation_surface"],
+        supports_named_agent_type=values["supports_named_agent_type"],
+        supports_model_override=values["supports_model_override"],
+        supports_readonly_flag=values["supports_readonly_flag"],
+        supports_background_fanout=values["supports_background_fanout"],
+        supports_write_scope_enforcement=values["supports_write_scope_enforcement"],
     )
 
 
@@ -640,7 +657,7 @@ def _load_runtime_catalog_schema_shape() -> dict[str, object]:
     schema_version = _strict_require_schema_version(
         raw_schema.get("schema_version"),
         label="runtime catalog schema.schema_version",
-        expected=1,
+        expected=2,
         invalid_message="Unsupported runtime catalog schema_version: {value!r}",
     )
 
@@ -1457,6 +1474,16 @@ def _normalize_global_config_dir(path: Path) -> Path:
     return path.expanduser().resolve(strict=False)
 
 
+def _config_path_with_home(value: str, tilde_home: Path) -> Path:
+    """Expand a leading tilde against the effective environment home."""
+    normalized = value.replace("\\", "/")
+    if normalized == "~":
+        return tilde_home
+    if normalized.startswith("~/"):
+        return tilde_home / normalized[2:]
+    return Path(value)
+
+
 def _home_global_config_dir(home: Path | None, home_subpath: str) -> Path:
     return _normalize_global_config_dir((home or Path.home()) / home_subpath)
 
@@ -1468,26 +1495,27 @@ def resolve_global_config_dir(
     environ: dict[str, str] | None = None,
 ) -> Path:
     env = os.environ if environ is None else environ
+    tilde_home = Path(env.get("HOME") or os.environ.get("HOME") or Path.home())
     policy = descriptor.global_config
     if policy.strategy == "env_or_home":
         if policy.env_var:
             override = env.get(policy.env_var)
             if override:
-                return _normalize_global_config_dir(Path(override))
+                return _normalize_global_config_dir(_config_path_with_home(override, tilde_home))
         return _home_global_config_dir(home, policy.home_subpath)
 
     if policy.strategy == "xdg_app":
         if policy.env_dir_var:
             override = env.get(policy.env_dir_var)
             if override:
-                return _normalize_global_config_dir(Path(override))
+                return _normalize_global_config_dir(_config_path_with_home(override, tilde_home))
         if policy.env_file_var:
             config_path = env.get(policy.env_file_var)
             if config_path:
-                return _normalize_global_config_dir(Path(config_path).expanduser().parent)
+                return _normalize_global_config_dir(_config_path_with_home(config_path, tilde_home).parent)
         xdg_home = env.get("XDG_CONFIG_HOME")
         if xdg_home and policy.xdg_subdir:
-            return _normalize_global_config_dir(Path(xdg_home) / policy.xdg_subdir)
+            return _normalize_global_config_dir(_config_path_with_home(xdg_home, tilde_home) / policy.xdg_subdir)
         return _home_global_config_dir(home, policy.home_subpath)
 
     raise ValueError(f"Unsupported global config strategy: {policy.strategy}")
