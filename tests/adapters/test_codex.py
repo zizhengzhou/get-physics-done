@@ -809,7 +809,10 @@ class TestInstall:
         real_config = tmp_path / "config-real.toml"
         real_config.write_text('model = "gpt-5"\n', encoding="utf-8")
         config_path = target / "config.toml"
-        config_path.symlink_to(real_config)
+        try:
+            config_path.symlink_to(real_config)
+        except OSError as exc:
+            pytest.skip(f"file symlinks unavailable: {exc}")
         skills = tmp_path / "skills"
         skills.mkdir()
 

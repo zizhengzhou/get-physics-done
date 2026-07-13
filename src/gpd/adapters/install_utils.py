@@ -1196,7 +1196,7 @@ def _replace_execution_context_with_shim(content: str, *, workflow_id: str, shim
         rf"<execution_context>.*?{re.escape(include_line)}.*?</execution_context>",
         re.DOTALL,
     )
-    replaced, count = block_re.subn(replacement_block, content, count=1)
+    replaced, count = _subn_literal(block_re, replacement_block, content, count=1)
     if count:
         return replaced
     if include_line not in content:
@@ -1219,12 +1219,17 @@ def _replace_workflow_include_with_shim(
             rf"<execution_context>\s*{re.escape(include_line)}\s*</execution_context>",
             re.DOTALL,
         )
-        replaced, count = block_re.subn(replacement_block, content, count=1)
+        replaced, count = _subn_literal(block_re, replacement_block, content, count=1)
         if count:
             return replaced
         if include_line in content:
             return content.replace(include_line, shim, 1)
     return None
+
+
+def _subn_literal(pattern: re.Pattern[str], replacement: str, content: str, *, count: int = 0) -> tuple[str, int]:
+    """Substitute literal text without interpreting replacement backslashes."""
+    return pattern.subn(lambda _match: replacement, content, count=count)
 
 
 def _rewrite_compact_shim_followup_guidance(content: str) -> str:
