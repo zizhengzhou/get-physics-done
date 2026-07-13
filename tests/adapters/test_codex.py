@@ -55,6 +55,28 @@ def adapter() -> CodexAdapter:
     return CodexAdapter()
 
 
+def test_manifest_artifact_resolver_uses_recorded_external_skills_root(
+    adapter: CodexAdapter,
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / ".codex"
+    skills = tmp_path / ".agents" / "skills"
+    artifact = skills / "gpd-help" / "SKILL.md"
+
+    resolved = adapter.resolve_manifest_artifact_path(
+        target,
+        "skills/gpd-help/SKILL.md",
+        {"codex_skills_dir": str(skills)},
+    )
+
+    assert resolved == artifact.resolve(strict=False)
+    assert adapter.resolve_manifest_artifact_path(
+        target,
+        "skills/../../outside.txt",
+        {"codex_skills_dir": str(skills)},
+    ) is None
+
+
 def expected_codex_bridge(target: Path, *, is_global: bool = False, explicit_target: bool = False) -> str:
     return runtime_bridge_command("codex", target, is_global=is_global, explicit_target=explicit_target)
 

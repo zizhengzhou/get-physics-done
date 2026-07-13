@@ -8,6 +8,7 @@ from pathlib import Path
 from gpd.adapters.codex import CodexAdapter
 from gpd.adapters.delegation_projection import project_delegation_for_runtime
 from gpd.adapters.runtime_catalog import get_runtime_descriptor
+from tests.assertion_taxonomy_support import assert_prompt_contracts, machine_exact
 
 _LEGACY_TASK_CALL_RE = re.compile(r"\btask\(\s*(?=(?:prompt|subagent_type)\s*=)")
 
@@ -29,14 +30,22 @@ def test_codex_delegation_projection_preserves_handoff_contract_without_fake_api
 
     projected = project_delegation_for_runtime(source, capabilities)
 
-    assert "<runtime_delegation>" in projected
-    assert "```text\nhandoff(" in projected
-    assert 'role="gpd-executor"' in projected
-    assert 'model_policy="runtime-default"' in projected
-    assert 'write_scope="scoped-write"' in projected
-    assert "parallelizable=true" in projected
-    assert "<spawn_contract>" in projected
-    assert "gpd_return" in projected
+    assert_prompt_contracts(
+        projected,
+        machine_exact(
+            "projected delegation contract",
+            (
+                "<runtime_delegation>",
+                "```text\nhandoff(",
+                'role="gpd-executor"',
+                'model_policy="runtime-default"',
+                'write_scope="scoped-write"',
+                "parallelizable=true",
+                "<spawn_contract>",
+                "gpd_return",
+            ),
+        ),
+    )
     assert _LEGACY_TASK_CALL_RE.search(projected) is None
     for legacy_parameter in ("subagent_type", "readonly=false", "run_in_background=true"):
         assert legacy_parameter not in projected
@@ -79,9 +88,21 @@ def test_real_codex_install_contains_only_semantic_handoff_declarations(tmp_path
 def test_runtime_catalog_describes_codex_generic_delegation_surface() -> None:
     capabilities = get_runtime_descriptor("codex").capabilities
 
-    assert capabilities.delegation_surface == "generic-child"
-    assert capabilities.supports_named_agent_type is False
-    assert capabilities.supports_model_override is False
-    assert capabilities.supports_readonly_flag is False
-    assert capabilities.supports_background_fanout is True
-    assert capabilities.supports_write_scope_enforcement is False
+    observed = {
+        "delegation_surface": capabilities.delegation_surface,
+        "supports_named_agent_type": capabilities.supports_named_agent_type,
+        "supports_model_override": capabilities.supports_model_override,
+        "supports_readonly_flag": capabilities.supports_readonly_flag,
+        "supports_background_fanout": capabilities.supports_background_fanout,
+        "supports_write_scope_enforcement": capabilities.supports_write_scope_enforcement,
+    }
+    expected = {
+        "delegation_surface": "generic-child",
+        "supports_named_agent_type": False,
+        "supports_model_override": False,
+        "supports_readonly_flag": False,
+        "supports_background_fanout": True,
+        "supports_write_scope_enforcement": False,
+    }
+    mismatches = {key: (observed[key], value) for key, value in expected.items() if observed[key] != value}
+    assert not mismatches

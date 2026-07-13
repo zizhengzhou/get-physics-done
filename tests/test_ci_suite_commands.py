@@ -274,6 +274,26 @@ def test_ci_workflow_uses_current_action_versions() -> None:
     assert "actions/setup-node@v5" not in action_uses
 
 
+def test_ci_builds_and_uploads_codex_plugin_preview() -> None:
+    workflow = _workflow_data()
+    build_step = workflow_step_by_name(workflow, "ruff", "Build Codex plugin preview")
+    upload_step = workflow_step_by_name(workflow, "ruff", "Upload Codex plugin preview")
+    windows_tests = workflow_step_by_name(
+        workflow,
+        "windows-adapter-install",
+        "Run Windows projection and lifecycle regressions",
+    )
+
+    assert build_step["run"] == "uv run python scripts/build_codex_plugin.py --force"
+    assert upload_step["uses"] == "actions/upload-artifact@v7"
+    assert upload_step["with"] == {
+        "name": "codex-plugin-preview",
+        "path": "dist/get-physics-done-codex-plugin-preview.zip",
+        "if-no-files-found": "error",
+    }
+    assert "tests/adapters/test_codex_plugin.py" in windows_tests["run"]
+
+
 def test_github_workflows_pin_setup_uv_tool_version() -> None:
     setup_uv_step_count = 0
     for path in _workflow_paths():

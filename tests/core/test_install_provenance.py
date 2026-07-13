@@ -6,7 +6,10 @@ import json
 from pathlib import Path
 
 from gpd.adapters.install_utils import write_manifest
+from gpd.adapters.runtime_catalog import iter_runtime_descriptors
 from gpd.core.health import CheckStatus, _doctor_check_install_provenance
+
+_RUNTIME = iter_runtime_descriptors()[0]
 
 
 def _packaged_source(tmp_path: Path) -> Path:
@@ -26,7 +29,7 @@ def _packaged_source(tmp_path: Path) -> Path:
 
 
 def _write_v2_install(tmp_path: Path) -> tuple[Path, Path]:
-    target = tmp_path / ".codex"
+    target = tmp_path / _RUNTIME.config_dir_name
     content = target / "get-physics-done"
     content.mkdir(parents=True)
     (content / "probe.md").write_text("probe\n", encoding="utf-8")
@@ -34,7 +37,7 @@ def _write_v2_install(tmp_path: Path) -> tuple[Path, Path]:
     write_manifest(
         target,
         "9.9.9",
-        runtime="codex",
+        runtime=_RUNTIME.runtime_name,
         install_scope="local",
         explicit_target=True,
         gpd_root=source,
@@ -47,7 +50,7 @@ def test_install_provenance_reports_valid_source_projection_and_hashes(tmp_path:
 
     check, report = _doctor_check_install_provenance(
         target,
-        runtime="codex",
+        runtime=_RUNTIME.runtime_name,
         current_gpd_root=source,
     )
 
@@ -65,7 +68,7 @@ def test_install_provenance_fails_when_manifest_tracked_file_is_modified(tmp_pat
 
     check, report = _doctor_check_install_provenance(
         target,
-        runtime="codex",
+        runtime=_RUNTIME.runtime_name,
         current_gpd_root=source,
     )
 
@@ -75,16 +78,16 @@ def test_install_provenance_fails_when_manifest_tracked_file_is_modified(tmp_pat
 
 
 def test_install_provenance_accepts_v1_manifest_as_legacy(tmp_path: Path) -> None:
-    target = tmp_path / ".codex"
+    target = tmp_path / _RUNTIME.config_dir_name
     target.mkdir()
     (target / "gpd-file-manifest.json").write_text(
-        json.dumps({"version": "1.2.2", "runtime": "codex", "files": {}}),
+        json.dumps({"version": "1.2.2", "runtime": _RUNTIME.runtime_name, "files": {}}),
         encoding="utf-8",
     )
 
     check, report = _doctor_check_install_provenance(
         target,
-        runtime="codex",
+        runtime=_RUNTIME.runtime_name,
         current_gpd_root=None,
     )
 

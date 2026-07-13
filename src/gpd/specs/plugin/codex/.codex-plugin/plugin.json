@@ -1,0 +1,37 @@
+{
+  "name": "get-physics-done",
+  "version": "1.2.2",
+  "description": "Opt-in Codex plugin preview for rigorous physics research workflows",
+  "author": {
+    "name": "Physical Superintelligence PBC",
+    "url": "https://github.com/psi-oss"
+  },
+  "homepage": "https://github.com/psi-oss/get-physics-done",
+  "repository": "https://github.com/psi-oss/get-physics-done",
+  "license": "Apache-2.0",
+  "keywords": [
+    "physics",
+    "research",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Get Physics Done",
+    "shortDescription": "Structured physics research workflows for Codex.",
+    "longDescription": "Preview GPD skills and core MCP tools for planning, executing, and verifying physics research in Codex.",
+    "developerName": "Physical Superintelligence PBC",
+    "category": "Productivity",
+    "capabilities": [
+      "Skills",
+      "MCP"
+    ],
+    "websiteURL": "https://github.com/psi-oss/get-physics-done",
+    "defaultPrompt": [
+      "Use GPD to choose the right first action for this physics project.",
+      "Plan the next research phase with explicit verification criteria.",
+      "Audit this physics result for assumptions, limits, and evidence gaps."
+    ],
+    "brandColor": "#2563EB"
+  }
+}

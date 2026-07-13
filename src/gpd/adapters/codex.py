@@ -863,6 +863,24 @@ class CodexAdapter(RuntimeAdapter):
     def runtime_name(self) -> str:
         return "codex"
 
+    def resolve_manifest_artifact_path(
+        self,
+        target_dir: Path,
+        relpath: str,
+        payload: Mapping[str, object],
+    ) -> Path | None:
+        """Resolve manifest-tracked skills from Codex's external skill root."""
+
+        parts = Path(relpath).parts
+        if not parts or parts[0] != "skills":
+            return super().resolve_manifest_artifact_path(target_dir, relpath, payload)
+        raw_skills_dir = payload.get(_MANIFEST_CODEX_SKILLS_DIR_KEY)
+        if not isinstance(raw_skills_dir, str) or not raw_skills_dir:
+            return None
+        root = Path(raw_skills_dir).expanduser().resolve(strict=False)
+        candidate = root.joinpath(*parts[1:]).resolve(strict=False)
+        return candidate if candidate.is_relative_to(root) else None
+
     def project_markdown_surface(
         self,
         content: str,
@@ -1732,6 +1750,28 @@ def _render_commands_as_skills(
             (skill_dir / "SKILL.md").write_text(content, encoding="utf-8")
             _write_codex_skill_ui_metadata(skill_dir, skill_name, content)
     return generated_skill_dirs
+
+
+def project_codex_plugin_skills(
+    gpd_root: Path,
+    skills_dir: Path,
+    *,
+    launcher: str = "gpd",
+) -> tuple[str, ...]:
+    """Project portable Codex skills for the opt-in plugin artifact."""
+
+    skills_dir.mkdir(parents=True, exist_ok=True)
+    generated = _render_commands_as_skills(
+        gpd_root / "commands",
+        skills_dir,
+        "gpd",
+        "",
+        skills_dir.parent / ".codex-plugin-projection",
+        gpd_root / "specs",
+        None,
+        launcher=launcher,
+    )
+    return tuple(sorted(generated))
 
 
 def _copy_agents_as_agent_files(

@@ -1963,20 +1963,6 @@ def _doctor_runtime_target_details(
     return details
 
 
-def _provenance_artifact_path(target_dir: Path, relpath: str, payload: dict[str, object]) -> Path | None:
-    parts = Path(relpath).parts
-    if parts and parts[0] == "skills":
-        raw_skills_dir = payload.get("codex_skills_dir")
-        if not isinstance(raw_skills_dir, str) or not raw_skills_dir:
-            return None
-        root = Path(raw_skills_dir).expanduser().resolve(strict=False)
-        candidate = root.joinpath(*parts[1:]).resolve(strict=False)
-    else:
-        root = target_dir.resolve(strict=False)
-        candidate = root.joinpath(*parts).resolve(strict=False)
-    return candidate if candidate.is_relative_to(root) else None
-
-
 def _doctor_check_install_provenance(
     target_dir: Path,
     *,
@@ -1984,6 +1970,9 @@ def _doctor_check_install_provenance(
     current_gpd_root: Path | None,
 ) -> tuple[HealthCheck, InstallProvenanceReport]:
     """Validate manifest provenance without conflating it with file presence."""
+    from gpd.adapters import get_adapter
+
+    adapter = get_adapter(runtime)
     snapshot = load_install_manifest_snapshot(target_dir)
     if snapshot.parse_state == "missing":
         report = InstallProvenanceReport(state="absent")
@@ -2078,7 +2067,7 @@ def _doctor_check_install_provenance(
         manifest_files = {}
     else:
         for relpath, expected_hash in manifest_files.items():
-            artifact = _provenance_artifact_path(target_dir, relpath, payload)
+            artifact = adapter.resolve_manifest_artifact_path(target_dir, relpath, payload)
             if artifact is None or not artifact.is_file():
                 mismatched_files.append(relpath)
                 continue

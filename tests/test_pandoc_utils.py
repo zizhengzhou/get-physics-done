@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
 import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -22,7 +21,7 @@ from gpd.utils.pandoc import (
     run_pandoc,
 )
 
-HAS_PANDOC = shutil.which("pandoc") is not None
+HAS_PANDOC = detect_pandoc().available
 
 
 # ─── Unit tests: version parsing ─────────────────────────────────────────────

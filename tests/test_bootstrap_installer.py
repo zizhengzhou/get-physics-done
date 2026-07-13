@@ -688,6 +688,8 @@ def _run_bootstrap_with_fake_python(
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
 

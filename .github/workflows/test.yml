@@ -77,8 +77,18 @@ jobs:
       - name: Check bootstrap installer metadata generated artifacts
         run: uv run python scripts/render_bootstrap_installer_metadata.py --check
 
+      - name: Build Codex plugin preview
+        run: uv run python scripts/build_codex_plugin.py --force
+
       - name: Run ruff check
         run: uv run ruff check .
+
+      - name: Upload Codex plugin preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: codex-plugin-preview
+          path: dist/get-physics-done-codex-plugin-preview.zip
+          if-no-files-found: error
 
   python-compatibility:
     name: python compatibility (${{ matrix.python-version }})
@@ -164,6 +174,7 @@ jobs:
           uv run pytest -n 0 -q
           tests/test_install_utils_edge.py
           tests/adapters/test_codex.py
+          tests/adapters/test_codex_plugin.py
           tests/adapters/test_delegation_projection.py
           tests/adapters/test_install_roundtrip.py
           tests/adapters/test_command_projection.py

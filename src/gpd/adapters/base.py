@@ -727,6 +727,19 @@ class RuntimeAdapter(abc.ABC):
             return {}
         return parsed if isinstance(parsed, dict) else {}
 
+    def resolve_manifest_artifact_path(
+        self,
+        target_dir: Path,
+        relpath: str,
+        payload: Mapping[str, object],
+    ) -> Path | None:
+        """Resolve one manifest artifact under the runtime's owned install root."""
+
+        del payload
+        root = target_dir.resolve(strict=False)
+        candidate = root.joinpath(*Path(relpath).parts).resolve(strict=False)
+        return candidate if candidate.is_relative_to(root) else None
+
     def _write_install_manifest_payload(self, target_dir: Path, manifest: dict[str, object]) -> None:
         """Persist a normalized install manifest payload."""
         manifest_path = target_dir / MANIFEST_NAME

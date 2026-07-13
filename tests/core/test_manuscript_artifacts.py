@@ -70,7 +70,8 @@ def _artifact_manifest_json(
 
 def test_resolve_current_manuscript_artifacts_prefers_manifest_declared_entrypoint(tmp_path: Path) -> None:
     manuscript_content = "\\documentclass{article}\\begin{document}Hi\\end{document}\n"
-    _write(tmp_path / "paper" / "curvature_flow_bounds.tex", manuscript_content)
+    manuscript_path = tmp_path / "paper" / "curvature_flow_bounds.tex"
+    _write(manuscript_path, manuscript_content)
     _write(
         tmp_path / "paper" / "ARTIFACT-MANIFEST.json",
         json.dumps(
@@ -79,8 +80,8 @@ def test_resolve_current_manuscript_artifacts_prefers_manifest_declared_entrypoi
                 "paper_title": "Curvature Flow Bounds",
                 "journal": "prl",
                 "created_at": "2026-04-02T00:00:00+00:00",
-                "manuscript_sha256": _sha256_text(manuscript_content),
-                "manuscript_mtime_ns": (tmp_path / "paper" / "curvature_flow_bounds.tex").stat().st_mtime_ns,
+                "manuscript_sha256": hashlib.sha256(manuscript_path.read_bytes()).hexdigest(),
+                "manuscript_mtime_ns": manuscript_path.stat().st_mtime_ns,
                 "artifacts": [
                     {
                         "artifact_id": "tex-paper",
