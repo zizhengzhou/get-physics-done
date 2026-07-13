@@ -219,7 +219,11 @@ def _planned_agent_surface_paths(adapter: RuntimeAdapter, gpd_root: Path, target
         return ()
     agents_dest = target_dir / AGENTS_DIR_NAME
     paths = [agents_dest / entry.name for entry in sorted(agents_src.glob("*.md"))]
-    paths.extend(agents_dest / f"{agent.name}.toml" for agent in adapter.load_runtime_agents(gpd_root))
+    paths.extend(
+        agents_dest / f"{agent.name}.toml"
+        for agent in adapter.load_runtime_agents(gpd_root)
+        if adapter.should_install_agent_as_discoverable_surface(agent)
+    )
     return tuple(paths)
 
 

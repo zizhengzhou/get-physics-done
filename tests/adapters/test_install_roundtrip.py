@@ -16,10 +16,11 @@ from functools import cache
 from pathlib import Path
 
 import pytest
+import yaml
 
 from gpd.adapters import get_adapter, iter_adapters
 from gpd.adapters.claude_code import ClaudeCodeAdapter
-from gpd.adapters.codex import CodexAdapter
+from gpd.adapters.codex import _CODEX_DEFAULT_REGISTERED_AGENT_NAMES, CodexAdapter
 from gpd.adapters.copilot_cli import CopilotCliAdapter
 from gpd.adapters.gemini import GeminiAdapter
 from gpd.adapters.install_utils import (
@@ -1073,8 +1074,22 @@ class TestCodexRoundtrip:
             assert content.startswith("---"), f"{skill_dir.name}/SKILL.md missing frontmatter"
             end = content.find("---", 3)
             fm = content[3:end]
-            assert "name:" in fm, f"{skill_dir.name} missing name field"
-            assert "description:" in fm, f"{skill_dir.name} missing description field"
+            metadata = yaml.safe_load(fm)
+            assert set(metadata) == {"name", "description"}, f"{skill_dir.name} has unsupported frontmatter"
+            assert metadata["name"] == skill_dir.name
+            assert isinstance(metadata["description"], str) and metadata["description"]
+
+    def test_skill_ui_metadata_matches_skill_identity(self, installed: tuple[Path, Path]) -> None:
+        """Each generated skill has deterministic Codex UI metadata."""
+        _, skills = installed
+        for skill_dir in sorted(skills.glob("gpd-*")):
+            metadata_path = skill_dir / "agents" / "openai.yaml"
+            assert metadata_path.is_file(), f"{skill_dir.name} missing agents/openai.yaml"
+            payload = yaml.safe_load(metadata_path.read_text(encoding="utf-8"))
+            interface = payload["interface"]
+            assert set(interface) == {"display_name", "short_description", "default_prompt"}
+            assert 25 <= len(interface["short_description"]) <= 64
+            assert f"${skill_dir.name}" in interface["default_prompt"]
 
     def test_generated_skills_stay_within_budget_and_basic_hygiene(self, installed: tuple[Path, Path]) -> None:
         """Generated Codex skills stay bounded and have no unresolved install syntax."""
@@ -1090,7 +1105,7 @@ class TestCodexRoundtrip:
             if has_staged_shim_sentinel(content):
                 assert line_count <= 300, f"{skill_md.parent.name} staged shim has {line_count} lines"
                 assert char_count <= 20_000, f"{skill_md.parent.name} staged shim has {char_count} chars"
-            assert line_count <= 2_700, f"{skill_md.parent.name} has {line_count} lines"
+            assert line_count <= 500, f"{skill_md.parent.name} has {line_count} lines"
             assert char_count <= 145_000, f"{skill_md.parent.name} has {char_count} chars"
             assert content.count("<codex_runtime_notes>") == 1, skill_md.parent.name
             assert content.count("</codex_runtime_notes>") == 1, skill_md.parent.name
@@ -1123,12 +1138,11 @@ class TestCodexRoundtrip:
         assert dest_agents == src_agents
 
     def test_agent_role_configs_installed(self, installed: tuple[Path, Path]) -> None:
-        """Each installed Codex agent also gets a role config TOML."""
+        """Only the core Codex agents get default role config TOMLs."""
         target, _ = installed
         agents_dir = target / "agents"
-        src_agent_names = sorted(f.stem for f in (REPO_GPD_ROOT / "agents").glob("*.md"))
         dest_role_names = sorted(f.stem for f in agents_dir.glob("gpd-*.toml"))
-        assert dest_role_names == src_agent_names
+        assert dest_role_names == sorted(_CODEX_DEFAULT_REGISTERED_AGENT_NAMES)
 
     def test_shared_content_tool_references_are_translated(self, installed: tuple[Path, Path]) -> None:
         """Shared markdown content should use Codex runtime tool names."""
@@ -1169,6 +1183,7 @@ class TestCodexRoundtrip:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         assert "version" in manifest
         assert "files" in manifest
+        assert any(path.endswith("/agents/openai.yaml") for path in manifest["files"])
 
 
 @pytest.mark.parametrize("runtime", FULL_RUNTIME_MATRIX)

@@ -27,6 +27,8 @@ import tomllib
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 
+import yaml
+
 from gpd.adapters.base import RuntimeAdapter
 from gpd.adapters.command_projection import (
     prepend_projection_note,
@@ -102,6 +104,17 @@ _MANIFEST_CODEX_SKILLS_DIR_KEY = "codex_skills_dir"
 _CODEX_DEFAULT_SANDBOX_MODE = "workspace-write"
 _CODEX_YOLO_APPROVAL_POLICY = "never"
 _CODEX_YOLO_SANDBOX_MODE = "danger-full-access"
+_CODEX_DEFAULT_REGISTERED_AGENT_NAMES = frozenset(
+    {
+        "gpd-executor",
+        "gpd-notation-coordinator",
+        "gpd-paper-writer",
+        "gpd-phase-researcher",
+        "gpd-planner",
+        "gpd-referee",
+        "gpd-verifier",
+    }
+)
 
 
 def _codex_runtime_config_shape_is_valid(config: dict[str, object]) -> bool:
@@ -147,10 +160,7 @@ _TOOL_REFERENCE_MAP = reference_translation_map(
 _CODEX_MCP_STARTUP_TIMEOUT_SEC = 30
 _CODEX_RUNTIME_SNIPPET_RELATIVE_PATH = f"{GPD_INSTALL_DIR_NAME}/references/tooling/runtime-command-snippets.md"
 _CODEX_COMMAND_RUNTIME_NOTE_TEMPLATE = (
-    "<codex_runtime_notes>\n"
-    "Ref: `{snippet_path}#runtime-shell-bridge`; bridge `{launcher}`; "
-    "labels `gpd ...`/`{public_prefix}...`.\n"
-    "</codex_runtime_notes>\n\n"
+    "<codex_runtime_notes>\n`{snippet_path}#runtime-shell-bridge`; bridge `{launcher}`.\n</codex_runtime_notes>\n\n"
 )
 _CODEX_COMMAND_RUNTIME_NOTE_BLOCK_RE = re.compile(
     r"<codex_runtime_notes>\n.*?</codex_runtime_notes>\n*",
@@ -634,117 +644,71 @@ def _rewrite_codex_command_references(content: str) -> str:
 
 
 def _convert_to_codex_skill(content: str, skill_name: str) -> str:
-    """Convert Claude Code markdown command/agent to Codex SKILL.md format.
-
-    Codex skills use SKILL.md with YAML frontmatter:
-    - name: must be hyphen-case (a-z0-9-)
-    - description: primary triggering mechanism (1-1024 chars)
-    - allowed-tools: optional tool restrictions
-    - color: removed (not supported by Codex CLI)
-    """
+    """Convert canonical command markdown to a Codex skill surface."""
     converted = _rewrite_codex_command_references(content)
 
     preamble, frontmatter, separator, body = split_markdown_frontmatter(converted)
+    source_metadata: object = {}
+    if frontmatter:
+        try:
+            source_metadata = yaml.safe_load(frontmatter) or {}
+        except yaml.YAMLError:
+            source_metadata = {}
+    source_description = source_metadata.get("description") if isinstance(source_metadata, dict) else None
+    description = _normalize_codex_skill_description(source_description, skill_name=skill_name)
+    new_frontmatter = yaml.safe_dump(
+        {"name": skill_name, "description": description},
+        allow_unicode=True,
+        sort_keys=False,
+        width=4096,
+    ).strip()
     if not frontmatter:
-        return f"---\nname: {skill_name}\ndescription: GPD skill - {skill_name}\n---\n{_GPD_CODEX_SKILL_MARKER}\n{converted}"
-
-    fm_lines = frontmatter.split("\n")
-    new_lines: list[str] = []
-    in_allowed_tools = False
-    skipping_unsupported_block = False
-    tools: list[str] = []
-    has_name = False
-    has_description = False
-
-    for line in fm_lines:
-        trimmed = line.strip()
-        top_level_key_match = re.match(r"^([A-Za-z0-9_-]+):", line)
-
-        if skipping_unsupported_block:
-            if top_level_key_match is None:
-                continue
-            skipping_unsupported_block = False
-        if top_level_key_match is not None and not trimmed.startswith("allowed-tools:"):
-            in_allowed_tools = False
-
-        # Convert name to hyphen-case for Codex
-        if trimmed.startswith("name:"):
-            has_name = True
-            new_lines.append(f"name: {skill_name}")
-            continue
-
-        # Keep description
-        if trimmed.startswith("description:"):
-            has_description = True
-            new_lines.append(line)
-            continue
-
-        # Strip color field (not supported by Codex CLI)
-        if trimmed.startswith("color:"):
-            continue
-
-        # Strip command-only metadata after compile_markdown_for_runtime has
-        # rendered the model-visible Command Requirements / Review Contract body.
-        if top_level_key_match is not None:
-            key = top_level_key_match.group(1)
-            if key not in {"name", "description", "allowed-tools", "tools"}:
-                skipping_unsupported_block = True
-                continue
-
-        # Convert allowed-tools YAML array
-        if trimmed.startswith("allowed-tools:"):
-            in_allowed_tools = True
-            continue
-
-        # Handle inline tools: field
-        if trimmed.startswith("tools:"):
-            tools_value = trimmed[6:].strip()
-            if tools_value:
-                parsed = [t.strip() for t in tools_value.split(",") if t.strip()]
-                for t in parsed:
-                    mapped = _convert_codex_tool_name(t)
-                    if mapped:
-                        tools.append(mapped)
-            else:
-                in_allowed_tools = True
-            continue
-
-        # Collect array items
-        if in_allowed_tools:
-            if trimmed.startswith("- "):
-                mapped = _convert_codex_tool_name(trimmed[2:].strip())
-                if mapped:
-                    tools.append(mapped)
-                continue
-            elif trimmed and not trimmed.startswith("-"):
-                in_allowed_tools = False
-
-        if not in_allowed_tools:
-            new_lines.append(line)
-
-    # Ensure required fields
-    if not has_name:
-        new_lines.insert(0, f"name: {skill_name}")
-    if not has_description:
-        new_lines.insert(1, f"description: GPD skill - {skill_name}")
-
-    # Deduplicate tools while preserving order
-    seen: set[str] = set()
-    unique_tools: list[str] = []
-    for tool in tools:
-        if tool not in seen:
-            seen.add(tool)
-            unique_tools.append(tool)
-
-    # Add allowed-tools as YAML array
-    if unique_tools:
-        new_lines.append("allowed-tools:")
-        for tool in unique_tools:
-            new_lines.append(f"  - {tool}")
-
-    new_frontmatter = "\n".join(new_lines).strip()
+        body = converted
     managed_body = f"{_GPD_CODEX_SKILL_MARKER}\n{body.lstrip()}" if body else f"{_GPD_CODEX_SKILL_MARKER}\n"
     return render_markdown_frontmatter(preamble, new_frontmatter, separator or "\n", managed_body)
+
+
+def _normalize_codex_skill_description(value: object, *, skill_name: str) -> str:
+    """Return a compact Codex trigger description within the supported limit."""
+    description = " ".join(str(value).split()) if isinstance(value, str) else ""
+    if not description:
+        description = f"Run the {skill_name} GPD research workflow."
+    if len(description) > 1024:
+        description = description[:1021].rstrip() + "..."
+    return description
+
+
+def _codex_skill_interface_metadata(skill_name: str, content: str) -> dict[str, str]:
+    """Build deterministic UI metadata from a rendered skill."""
+    _, frontmatter, _, _ = split_markdown_frontmatter(content)
+    try:
+        parsed = yaml.safe_load(frontmatter) or {}
+    except yaml.YAMLError:
+        parsed = {}
+    description = _normalize_codex_skill_description(
+        parsed.get("description") if isinstance(parsed, dict) else None,
+        skill_name=skill_name,
+    )
+    display_words = skill_name.removeprefix("gpd-").replace("-", " ").title()
+    short_description = description.rstrip(". ")
+    if len(short_description) < 25:
+        short_description = f"{short_description} with GPD research workflows"
+    if len(short_description) > 64:
+        short_description = short_description[:61].rstrip() + "..."
+    return {
+        "display_name": f"GPD {display_words}",
+        "short_description": short_description,
+        "default_prompt": f"Use ${skill_name} to {description.rstrip('. ')}.",
+    }
+
+
+def _write_codex_skill_ui_metadata(skill_dir: Path, skill_name: str, content: str) -> None:
+    """Write the Codex UI metadata recommended for discoverable skills."""
+    agents_dir = skill_dir / "agents"
+    agents_dir.mkdir(parents=True, exist_ok=True)
+    payload = {"interface": _codex_skill_interface_metadata(skill_name, content)}
+    rendered = yaml.safe_dump(payload, allow_unicode=True, sort_keys=False, width=4096)
+    (agents_dir / "openai.yaml").write_text(rendered, encoding="utf-8")
 
 
 def _toml_string(value: str) -> str:
@@ -1051,6 +1015,9 @@ class CodexAdapter(RuntimeAdapter):
         gpd_specs_root = gpd_root / "specs"
         launcher = self._gpd_shell_launcher(target_dir)
         runtime_agents = self.load_runtime_agents(gpd_root)
+        registered_agents = tuple(
+            agent for agent in runtime_agents if self.should_install_agent_as_discoverable_surface(agent)
+        )
         agent_count = len(runtime_agents)
 
         # Install agents only as Codex role briefs plus role config TOMLs.
@@ -1064,13 +1031,17 @@ class CodexAdapter(RuntimeAdapter):
                 self._current_install_scope_flag(),
                 launcher=launcher,
             )
-            _write_codex_agent_role_files(agents_dest, runtime_agents)
+            _write_codex_agent_role_files(agents_dest, registered_agents)
             if verify_installed(agents_dest):
                 logger.info("Installed Codex agent role files")
             else:
                 failures.append("agents")
 
         return agent_count
+
+    def should_install_agent_as_discoverable_surface(self, agent: AgentDef) -> bool:
+        """Register only the small core role set; keep all briefs available."""
+        return agent.name in _CODEX_DEFAULT_REGISTERED_AGENT_NAMES
 
     def _configure_runtime(self, target_dir: Path, is_global: bool) -> dict[str, object]:
         project_cwd = None if is_global or getattr(self, "_install_explicit_target", False) else target_dir.parent
@@ -1355,7 +1326,8 @@ class CodexAdapter(RuntimeAdapter):
         installed_role_names = {
             path.stem for path in agents_dir.glob("gpd-*.toml") if _codex_agent_file_is_owned(target_dir, path)
         }
-        if installed_agent_names and installed_role_names != installed_agent_names:
+        expected_role_names = installed_agent_names & _CODEX_DEFAULT_REGISTERED_AGENT_NAMES
+        if installed_role_names != expected_role_names:
             raise RuntimeError("Codex install incomplete: GPD agent role files are not installed")
         config_toml = target_dir / "config.toml"
         if not config_toml.exists():
@@ -1370,7 +1342,7 @@ class CodexAdapter(RuntimeAdapter):
             if isinstance(agents, dict)
             else set()
         )
-        if installed_agent_names and not installed_agent_names.issubset(registered_roles):
+        if not expected_role_names.issubset(registered_roles):
             raise RuntimeError("Codex install incomplete: GPD agent roles are not registered")
 
     def install_completeness_relpaths(self) -> tuple[str, ...]:
@@ -1751,6 +1723,7 @@ def _render_commands_as_skills(
             )
 
             (skill_dir / "SKILL.md").write_text(content, encoding="utf-8")
+            _write_codex_skill_ui_metadata(skill_dir, skill_name, content)
     return generated_skill_dirs
 
 
@@ -1773,10 +1746,15 @@ def _copy_agents_as_agent_files(
     source_root = gpd_content_dir or agents_src.parent / "specs"
 
     new_agent_names = {entry.name for entry in agents_src.iterdir() if entry.is_file() and entry.suffix == ".md"}
+    planned_role_names = {
+        f"{Path(name).stem}.toml"
+        for name in new_agent_names
+        if Path(name).stem in _CODEX_DEFAULT_REGISTERED_AGENT_NAMES
+    }
     _assert_no_unowned_planned_codex_agent_collisions(
         agents_dest,
         planned_agent_names=new_agent_names,
-        planned_role_names={f"{Path(name).stem}.toml" for name in new_agent_names},
+        planned_role_names=planned_role_names,
     )
 
     for entry in sorted(agents_src.iterdir()):
@@ -2168,6 +2146,8 @@ def _write_codex_agent_roles_toml(target_dir: Path) -> int:
     managed_sections: list[str] = []
     registered_count = 0
     for _, agent in sorted(installed_agents.items()):
+        if agent.name not in _CODEX_DEFAULT_REGISTERED_AGENT_NAMES:
+            continue
         agent_markdown_path = target_dir / "agents" / f"{agent.name}.md"
         if not agent.name.startswith("gpd-") or not _codex_agent_file_is_owned(target_dir, agent_markdown_path):
             continue

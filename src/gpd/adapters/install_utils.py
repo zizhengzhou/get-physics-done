@@ -998,7 +998,7 @@ def _render_compact_staged_command_shim(
         f'{COMPACT_STAGED_COMMAND_SHIM_SENTINEL} command="{public_label}" workflow="{workflow_id}" '
         f'first_stage="{first_stage_id}" stage_count="{stage_count}" '
         f'payload_contract_version="{_COMPACT_STAGED_PAYLOAD_CONTRACT_VERSION}">\n'
-        f"source: `workflows/{workflow_id}.md` is loaded by staged init, not inlined.\n"
+        f"source: staged init loads `workflows/{workflow_id}.md`; it is not inlined.\n"
         f"{_runtime_label_rule_for_public_label(public_label, workflow_id)}\n\n"
         "```yaml\n"
         "stage_loader:\n"
@@ -1021,8 +1021,8 @@ def _render_compact_staged_command_shim(
         "```bash\n"
         f"{init_command}\n"
         "```\n\n"
-        f"{_compact_staged_argument_note(workflow_id)} Treat the returned JSON as the only active-stage payload; "
-        "do not guess missing fields or invent workflow state."
+        f"{_compact_staged_argument_note(workflow_id)} Treat the returned JSON as the active-stage payload; "
+        "do not guess missing fields or state."
         f"{bundle_hint}\n"
         "</gpd_staged_bootstrap_shim>"
     )
@@ -1153,15 +1153,13 @@ def _render_compact_workflow_reference_shim(
     workflow_guardrails = _compact_workflow_reference_guardrails(workflow_id)
     return (
         f'{COMPACT_WORKFLOW_COMMAND_SHIM_SENTINEL} command="{public_label}" workflow="{workflow_id}">\n'
-        "This non-native runtime cannot resolve command workflow includes natively, so this command prompt names "
-        "the installed workflow authorities instead of inlining them.\n\n"
+        "Non-native runtime: read the installed authorities instead of inlining the workflow.\n\n"
         f"{_runtime_label_rule_for_public_label(public_label, workflow_id)}\n\n"
         "Read these installed authority files before acting:\n\n"
         f"{authorities}\n\n"
-        f"Treat `{{GPD_INSTALL_DIR}}/workflows/{workflow_id}.md` as the workflow source of truth. "
-        "Use the wrapper sections outside this block only for launch arguments, public command context, and "
-        "command-specific constraints. If an authority file is missing or unreadable, stop and report the broken "
-        "install instead of reconstructing the workflow from memory.\n"
+        f"Treat `{{GPD_INSTALL_DIR}}/workflows/{workflow_id}.md` as authoritative. Wrapper sections supply launch "
+        "arguments and command constraints. If an authority is missing or unreadable, stop and report the broken "
+        "install; do not reconstruct it from memory.\n"
         f"{workflow_guardrails}"
         "</gpd_workflow_reference_shim>"
     )
@@ -2502,9 +2500,10 @@ def write_manifest(
                     continue
                 if managed_names and entry.name not in managed_names:
                     continue
-                skill_md = entry / "SKILL.md"
-                if skill_md.exists():
-                    files[f"skills/{entry.name}/SKILL.md"] = file_hash(skill_md)
+                for skill_relpath in ("SKILL.md", "agents/openai.yaml"):
+                    skill_file = entry / skill_relpath
+                    if skill_file.is_file():
+                        files[f"skills/{entry.name}/{skill_relpath}"] = file_hash(skill_file)
 
     manifest["files"] = files
     if metadata:

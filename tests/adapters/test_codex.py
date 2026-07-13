@@ -10,6 +10,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
 from gpd.adapters import base as base_adapter
 from gpd.adapters.codex import (
@@ -296,6 +297,12 @@ class TestConvertCodexToolName:
 
 
 class TestConvertToCodexSkill:
+    @staticmethod
+    def _frontmatter(result: str) -> dict[str, object]:
+        parsed = yaml.safe_load(result.split("---", 2)[1])
+        assert isinstance(parsed, dict)
+        return parsed
+
     def test_no_frontmatter_wraps(self) -> None:
         result = _convert_to_codex_skill("Just body text", "gpd-help")
         assert result.startswith("---\n")
@@ -313,12 +320,10 @@ class TestConvertToCodexSkill:
         result = _convert_to_codex_skill(content, "gpd-test")
         assert "color:" not in result
 
-    def test_allowed_tools_converted(self) -> None:
+    def test_allowed_tools_are_not_projected_as_codex_frontmatter(self) -> None:
         content = "---\nname: test\ndescription: D\nallowed-tools:\n  - Read\n  - Bash\n---\nBody"
         result = _convert_to_codex_skill(content, "gpd-test")
-        assert "allowed-tools:" in result
-        assert "read_file" in result
-        assert "shell" in result
+        assert self._frontmatter(result) == {"name": "gpd-test", "description": "D"}
 
     def test_task_excluded_from_tools(self) -> None:
         content = "---\nname: test\ndescription: D\nallowed-tools:\n  - Read\n  - Task\n---\nBody"
@@ -361,24 +366,12 @@ class TestConvertToCodexSkill:
     def test_missing_description_added(self) -> None:
         content = "---\nname: test\n---\nBody"
         result = _convert_to_codex_skill(content, "gpd-test")
-        assert "description: GPD skill - gpd-test" in result
+        assert "description: Run the gpd-test GPD research workflow." in result
 
-    def test_duplicate_tools_deduplicated(self) -> None:
-        """Tools appearing in both tools: and allowed-tools: are deduplicated."""
+    def test_all_tool_metadata_is_removed(self) -> None:
         content = "---\nname: test\ndescription: D\ntools: Read, Bash\nallowed-tools:\n  - Read\n  - Write\n---\nBody"
         result = _convert_to_codex_skill(content, "gpd-test")
-        # Extract allowed-tools entries from the frontmatter
-        fm = result.split("---")[1]
-        tool_entries = [line.strip()[2:] for line in fm.splitlines() if line.strip().startswith("- ")]
-        assert tool_entries == ["read_file", "shell", "write_file"]
-
-    def test_duplicate_tools_in_allowed_tools_only(self) -> None:
-        """Duplicate entries within allowed-tools: alone are deduplicated."""
-        content = "---\nname: test\ndescription: D\nallowed-tools:\n  - Read\n  - Bash\n  - Read\n---\nBody"
-        result = _convert_to_codex_skill(content, "gpd-test")
-        fm = result.split("---")[1]
-        tool_entries = [line.strip()[2:] for line in fm.splitlines() if line.strip().startswith("- ")]
-        assert tool_entries == ["read_file", "shell"]
+        assert self._frontmatter(result) == {"name": "gpd-test", "description": "D"}
 
     def test_review_contract_is_prepended_to_skill_body(self) -> None:
         content = compile_review_contract_fixture_for_runtime("codex", command_name="test")
@@ -423,8 +416,8 @@ class TestConvertToCodexSkill:
 
         assert "name: gpd-respond-to-referees" in frontmatter
         assert "description: D" in frontmatter
-        assert "allowed-tools:" in frontmatter
-        assert "read_file" in frontmatter
+        assert set(self._frontmatter(result)) == {"name", "description"}
+        assert "allowed-tools:" not in frontmatter
         assert "argument-hint:" not in frontmatter
         assert "context_mode:" not in frontmatter
         assert "requires:" not in frontmatter
