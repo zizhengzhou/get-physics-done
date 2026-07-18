@@ -1113,7 +1113,6 @@ class CodexAdapter(RuntimeAdapter):
     def _configure_runtime(self, target_dir: Path, is_global: bool) -> dict[str, object]:
         project_cwd = None if is_global or getattr(self, "_install_explicit_target", False) else target_dir.parent
         python_path = hook_python_interpreter()
-        managed_optional_mcp_servers = _build_managed_optional_mcp_servers(cwd=project_cwd, python_path=python_path)
         _configure_config_toml(
             target_dir,
             is_global,
@@ -1142,7 +1141,6 @@ class CodexAdapter(RuntimeAdapter):
 
         # Built-in MCP is opt-in through the explicit legacy-mcp profile.
         mcp_servers = build_runtime_managed_mcp_servers(cwd=project_cwd, python_path=python_path)
-        mcp_servers.update(managed_optional_mcp_servers)
         mcp_count = 0
         if mcp_servers:
             mcp_count = _write_mcp_servers_codex_toml(target_dir, mcp_servers)

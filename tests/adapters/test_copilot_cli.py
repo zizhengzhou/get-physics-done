@@ -272,6 +272,33 @@ class TestInstall:
         config = json.loads(config_path.read_text(encoding="utf-8"))
         assert isinstance(config, dict)
 
+    def test_install_defaults_to_zero_mcp_and_legacy_profile_is_explicit(
+        self,
+        adapter: CopilotCliAdapter,
+        gpd_root: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        target = tmp_path / ".copilot"
+        target.mkdir()
+        monkeypatch.delenv("GPD_MCP_PROFILE", raising=False)
+
+        default_result = adapter.install(gpd_root, target)
+        default_config = json.loads((target / "copilot.json").read_text(encoding="utf-8"))
+
+        assert default_result["mcpServers"] == 0
+        assert "gpd-state" not in default_config.get("mcp", {})
+
+        legacy_target = tmp_path / "legacy-copilot"
+        legacy_target.mkdir()
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
+
+        legacy_result = adapter.install(gpd_root, legacy_target)
+        legacy_config = json.loads((legacy_target / "copilot.json").read_text(encoding="utf-8"))
+
+        assert legacy_result["mcpServers"] > 0
+        assert "gpd-state" in legacy_config["mcp"]
+
     def test_install_manifest_uses_catalog_generated_command_key(
         self,
         adapter: CopilotCliAdapter,

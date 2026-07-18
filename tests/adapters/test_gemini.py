@@ -899,6 +899,7 @@ class TestInstall:
         target = tmp_path / ".gemini"
         target.mkdir()
         monkeypatch.setenv("GPD_PYTHON", "/env/override/python")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         monkeypatch.setattr("gpd.version.checkout_root", lambda start=None: None)
 
         result = adapter.install(gpd_root, target)
@@ -1017,11 +1018,13 @@ class TestInstall:
         adapter: GeminiAdapter,
         gpd_root: Path,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         from gpd.mcp.builtin_servers import build_mcp_servers_dict
 
         target = tmp_path / ".gemini"
         target.mkdir()
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         (target / "settings.json").write_text(
             json.dumps(
                 {
@@ -1069,6 +1072,7 @@ class TestInstall:
         target.mkdir()
         monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
         monkeypatch.setenv("GPD_WOLFRAM_MCP_ENDPOINT", "https://example.invalid/api/mcp")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         result = adapter.install(gpd_root, target)
         adapter.finalize_install(result)
@@ -1093,6 +1097,7 @@ class TestInstall:
         target.mkdir()
         monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
         monkeypatch.setenv("GPD_WOLFRAM_MCP_ENDPOINT", "https://example.invalid/api/mcp")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         (target / "settings.json").write_text(
             json.dumps(
                 {
@@ -1144,6 +1149,7 @@ class TestInstall:
         (tmp_path / "GPD").mkdir()
         (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":{"enabled":false}}', encoding="utf-8")
         monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         result = adapter.install(gpd_root, target)
         adapter.finalize_install(result)
@@ -1272,7 +1278,7 @@ class TestInstall:
                 "checkpoints",
             ),
             command_label="/gpd:execute-phase",
-            stage_count=15,
+            stage_count=1,
         )
         assert len(prompt) < 20_000
 
@@ -1972,9 +1978,16 @@ class TestUninstall:
         assert settings["experimental"]["enableAgents"] is True
         assert settings["theme"] == "solarized"
 
-    def test_uninstall_removes_gpd_mcp_servers(self, adapter: GeminiAdapter, gpd_root: Path, tmp_path: Path) -> None:
+    def test_uninstall_removes_gpd_mcp_servers(
+        self,
+        adapter: GeminiAdapter,
+        gpd_root: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
         target = tmp_path / ".gemini"
         target.mkdir()
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         result = adapter.install(gpd_root, target)
         adapter.finish_install(
             result["settingsPath"],

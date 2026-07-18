@@ -213,12 +213,14 @@ class TestInstall:
         adapter: ClaudeCodeAdapter,
         gpd_root: Path,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         target = tmp_path / "target" / ".claude"
         target.mkdir(parents=True)
         mcp_config_path = target.parent / ".mcp.json"
         mcp_config_path.write_text('{"mcpServers": [\n', encoding="utf-8")
         before = mcp_config_path.read_text(encoding="utf-8")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         with pytest.raises(RuntimeError, match="malformed"):
             adapter.install(gpd_root, target)
@@ -231,12 +233,14 @@ class TestInstall:
         adapter: ClaudeCodeAdapter,
         gpd_root: Path,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         target = tmp_path / "target" / ".claude"
         target.mkdir(parents=True)
         mcp_config_path = target.parent / ".mcp.json"
         mcp_config_path.write_text(json.dumps({"mcpServers": []}), encoding="utf-8")
         before = mcp_config_path.read_text(encoding="utf-8")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         with pytest.raises(RuntimeError, match="malformed"):
             adapter.install(gpd_root, target)
@@ -580,11 +584,13 @@ class TestInstall:
         adapter: ClaudeCodeAdapter,
         gpd_root: Path,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         from gpd.mcp.builtin_servers import build_mcp_servers_dict
 
         target = tmp_path / "workspace" / ".claude"
         target.mkdir(parents=True)
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         mcp_config = target.parent / ".mcp.json"
         mcp_config.write_text(
             json.dumps(
@@ -653,6 +659,7 @@ class TestInstall:
         )
         monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "claude-test-key")
         monkeypatch.setenv(WOLFRAM_MCP_ENDPOINT_ENV_VAR, "https://example.invalid/api/mcp")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         result = adapter.install(gpd_root, target)
 
@@ -682,6 +689,7 @@ class TestInstall:
         (tmp_path / "GPD").mkdir()
         (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":{"enabled":false}}', encoding="utf-8")
         monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "claude-test-key")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         adapter.install(gpd_root, target)
 

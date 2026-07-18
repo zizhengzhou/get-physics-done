@@ -1270,6 +1270,7 @@ class TestInstall:
         )
         monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "codex-test-key")
         monkeypatch.setenv(WOLFRAM_MCP_ENDPOINT_ENV_VAR, "https://example.invalid/api/mcp")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         result = adapter.install(gpd_root, target, skills_dir=skills)
 
@@ -1284,7 +1285,7 @@ class TestInstall:
         }
         assert parsed["mcp_servers"]["custom-server"] == {"command": "node", "args": ["custom.js"]}
         assert "codex-test-key" not in (target / "config.toml").read_text(encoding="utf-8")
-        assert result["mcpServers"] == 1
+        assert result["mcpServers"] == len(build_mcp_servers_dict(python_path=hook_python_interpreter())) + 1
 
     def test_install_omits_managed_wolfram_when_project_override_disables_it(
         self,
@@ -1300,6 +1301,7 @@ class TestInstall:
         (tmp_path / "GPD").mkdir()
         (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":{"enabled":false}}', encoding="utf-8")
         monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "codex-test-key")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         adapter.install(gpd_root, target, is_global=False, skills_dir=skills)
 

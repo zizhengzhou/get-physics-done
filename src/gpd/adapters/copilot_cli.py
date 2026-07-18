@@ -42,6 +42,7 @@ from gpd.adapters.install_utils import (
     PATCHES_DIR_NAME,
     UPDATE_CACHE_FILENAME,
     compile_markdown_for_runtime,
+    build_runtime_managed_mcp_servers,
     compute_path_prefix,
     convert_tool_references_in_body,
     hook_python_interpreter,
@@ -389,9 +390,10 @@ def configure_copilot_mcp(config_dir: Path) -> bool:
         raise RuntimeError("Copilot CLI copilot.json is malformed; refusing to overwrite it during install.")
     config = config or {}
 
-    from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
-    mcp_servers = build_mcp_servers_dict(python_path=hook_python_interpreter())
+    mcp_servers = build_runtime_managed_mcp_servers(
+        cwd=config_dir.parent,
+        python_path=hook_python_interpreter(),
+    )
     if not mcp_servers:
         return False
 
@@ -775,17 +777,17 @@ class CopilotCliAdapter(RuntimeAdapter):
         if config_parse_error is not None:
             raise RuntimeError("Copilot CLI copilot.json is malformed; refusing to overwrite it during install.")
 
-        # Wire MCP servers into copilot.json.
-        from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
-        mcp_servers = build_mcp_servers_dict(python_path=hook_python_interpreter())
+        # Built-in MCP is opt-in through the explicit legacy-mcp profile.
         project_cwd = None if is_global or getattr(self, "_install_explicit_target", False) else target_dir.parent
-        managed_mcp_servers = _project_managed_mcp_servers(cwd=project_cwd)
-        if managed_mcp_servers:
-            mcp_servers.update(managed_mcp_servers)
+        mcp_servers = build_runtime_managed_mcp_servers(
+            cwd=project_cwd,
+            python_path=hook_python_interpreter(),
+        )
         mcp_count = 0
         if mcp_servers:
             mcp_count = _write_mcp_servers_copilot(target_dir, mcp_servers)
+        elif not (target_dir / "copilot.json").exists():
+            _write_copilot_config(target_dir, {})
 
         return {
             "target": str(target_dir),

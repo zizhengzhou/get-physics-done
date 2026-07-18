@@ -996,11 +996,13 @@ class TestInstall:
         adapter: OpenCodeAdapter,
         gpd_root: Path,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         from gpd.mcp.builtin_servers import build_mcp_servers_dict
 
         target = tmp_path / ".opencode"
         target.mkdir()
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         (target / "opencode.json").write_text(
             json.dumps(
                 {
@@ -1048,6 +1050,7 @@ class TestInstall:
         target.mkdir()
         monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
         monkeypatch.setenv("GPD_WOLFRAM_MCP_ENDPOINT", "https://example.invalid/api/mcp")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         adapter.install(gpd_root, target)
 
@@ -1071,6 +1074,7 @@ class TestInstall:
         target.mkdir()
         monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
         monkeypatch.setenv("GPD_WOLFRAM_MCP_ENDPOINT", "https://example.invalid/api/mcp")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         (target / "opencode.json").write_text(
             json.dumps(
                 {
@@ -1120,6 +1124,7 @@ class TestInstall:
         (tmp_path / "GPD").mkdir()
         (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":{"enabled":false}}', encoding="utf-8")
         monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         adapter.install(gpd_root, target)
 

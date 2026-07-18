@@ -283,8 +283,8 @@ def build_runtime_managed_mcp_servers(
 
     Built-in MCP servers are opt-in. Set ``GPD_MCP_PROFILE=legacy-mcp`` for
     compatibility with older installs, or pass ``include_builtin=True`` from
-    an explicitly selected legacy profile. Optional integrations remain
-    independently gated by their own credentials and project configuration.
+    an explicitly selected legacy profile. Built-in and GPD-managed optional
+    MCP integrations are both absent from the default runtime projection.
     """
     from gpd.mcp import managed_integrations as _managed_integrations
     from gpd.mcp.builtin_servers import build_mcp_servers_dict
@@ -295,13 +295,13 @@ def build_runtime_managed_mcp_servers(
     servers: dict[str, dict[str, object]] = {}
     if include_builtin:
         servers.update(build_mcp_servers_dict(python_path=resolved_python_path))
-    servers.update(
-        _managed_integrations.projected_managed_optional_mcp_servers(
-            env,
-            cwd=cwd,
-            python_path=resolved_python_path,
+        servers.update(
+            _managed_integrations.projected_managed_optional_mcp_servers(
+                env,
+                cwd=cwd,
+                python_path=resolved_python_path,
+            )
         )
-    )
     return servers
 
 
