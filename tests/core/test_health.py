@@ -2776,6 +2776,21 @@ class TestCheckLatestReturn:
         assert result.status == CheckStatus.FAIL
         assert any("No gpd_return YAML block found" in issue for issue in result.issues)
 
+    def test_legacy_bare_summary_without_return_warns_without_rewriting(self, tmp_path: Path) -> None:
+        cwd = _bootstrap_health_project(tmp_path)
+        phase_dir = cwd / "GPD" / "phases" / "01-setup"
+        phase_dir.mkdir(parents=True)
+        summary = phase_dir / "SUMMARY.md"
+        summary.write_text("# Legacy Summary\n\nResearch result.\n", encoding="utf-8")
+        before = (summary.read_bytes(), summary.stat().st_mtime_ns)
+
+        result = check_latest_return(cwd)
+
+        assert result.status == CheckStatus.WARN
+        assert result.details["legacy_summary"] is True
+        assert "explicit migration" in result.warnings[0]
+        assert (summary.read_bytes(), summary.stat().st_mtime_ns) == before
+
     def test_summary_with_malformed_return_envelope_propagates_validator_failure(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

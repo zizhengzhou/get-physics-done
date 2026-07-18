@@ -799,11 +799,40 @@ def check_latest_return(cwd: Path) -> HealthCheck:
     try:
         validation = cmd_validate_return(summary_path)
     except ValidationError as exc:
-        issues.append(f"{summary_name}: {exc}")
+        message = str(exc)
+        if summary_path.name == "SUMMARY.md" and "No gpd_return YAML block found" in message:
+            details["legacy_summary"] = True
+            warnings.append(
+                f"{summary_name}: legacy SUMMARY.md has no gpd_return envelope; "
+                "preserve it as research evidence and add a canonical return only during an explicit migration"
+            )
+            return HealthCheck(
+                status=CheckStatus.WARN,
+                label="Latest Return Envelope",
+                details=details,
+                warnings=warnings,
+            )
+        issues.append(f"{summary_name}: {message}")
         return HealthCheck(status=CheckStatus.FAIL, label="Latest Return Envelope", details=details, issues=issues)
 
     details["fields_found"] = sorted(validation.fields.keys())
     details["validator_warning_count"] = validation.warning_count
+    legacy_missing_return = (
+        summary_path.name == "SUMMARY.md"
+        and any("No gpd_return YAML block found" in error for error in validation.errors)
+    )
+    if legacy_missing_return:
+        details["legacy_summary"] = True
+        warnings.append(
+            f"{summary_name}: legacy SUMMARY.md has no gpd_return envelope; "
+            "preserve it as research evidence and add a canonical return only during an explicit migration"
+        )
+        return HealthCheck(
+            status=CheckStatus.WARN,
+            label="Latest Return Envelope",
+            details=details,
+            warnings=warnings,
+        )
     if validation.passed:
         warnings.extend(
             f"{summary_name}: {warning}"
