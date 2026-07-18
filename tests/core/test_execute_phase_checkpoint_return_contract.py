@@ -200,12 +200,14 @@ def test_closeout_readiness_renders_blocked_next_action_before_exit() -> None:
     assert _contains_text(closeout, 'gpd json get .next_up.rendered_markdown --default "$CLOSEOUT_READINESS"')
 
 
-def test_execute_phase_bootstrap_binds_phase_aliases_before_plan_validation() -> None:
+def test_execute_phase_bootstrap_resolves_phase_before_plan_validation() -> None:
     bootstrap = _stage("phase-bootstrap.md")
+    compact = " ".join(bootstrap.split())
 
-    alias_binding = _text_position(bootstrap, "Bind `phase_dir` and `phase_number` from `BOOTSTRAP_INIT`")
-    plan_loop = _text_position(bootstrap, 'for plan in "$phase_dir"/*-PLAN.md; do')
-    wave_gate = _text_position(bootstrap, 'gpd phase validate-waves "$phase_number"')
+    init_at = _text_position(compact, 'gpd --raw init execute-phase "$PHASE" --stage phase_bootstrap')
+    read_at = _text_position(compact, "Read the approved PLAN files")
+    gate_at = _text_position(compact, "Stop on missing plans, invalid plan contracts")
 
-    assert alias_binding < plan_loop < wave_gate
-    assert _contains_text(bootstrap, "default phase number to `PHASE_ARG`")
+    assert init_at < read_at < gate_at
+    assert "validate-waves" not in bootstrap
+    assert "for plan in" not in bootstrap

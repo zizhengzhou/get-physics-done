@@ -1,6 +1,6 @@
 ---
 name: gpd:discuss-phase
-description: Gather phase context through adaptive questioning before planning
+description: Gather user-approved phase decisions through structured adaptive discussion
 argument-hint: "<phase> [--auto|--compact]"
 context_mode: project-required
 allowed-tools:
@@ -19,10 +19,9 @@ help:
 
 
 <objective>
-Route phase-context intake to the workflow-owned discussion flow. The wrapper
-owns the public entrypoint and late-read template boundary only; the workflow
-owns phase validation, `--auto` / `--compact` behavior, gray-area discovery,
-question loops, scope guardrails, context writing, and next-step copy.
+Gather user-approved phase decisions before planning. Questions are structured
+and grouped into topic rounds, but the discussion has no arbitrary depth or
+round cap.
 </objective>
 
 <execution_context>
@@ -38,17 +37,16 @@ Phase number: $ARGUMENTS (required)
 </context>
 
 <process>
-Execute the included workflow. Preserve its late-read rule for
-`{GPD_INSTALL_DIR}/templates/context.md` only when writing or updating
-`{phase}-CONTEXT.md`; do not preload the template during discovery or intake.
+Execute the included workflow. Do not write or commit CONTEXT.md until the user
+approves the final decision record. Preserve the late-read template rule.
   </process>
 
 <success_criteria>
 
 - Gray areas identified through intelligent analysis of the physics
-- User chose which areas to discuss
-- Each selected area explored until satisfied
+- Questions used numbered, lettered options with recommendations and reasons
+- Topic rounds remained manageable while follow-up depth stayed adaptive
 - Scope creep redirected to deferred ideas
 - CONTEXT.md captures decisions, not vague aspirations
-- User knows next steps
+- User approved and committed the final context when commit policy enabled it
   </success_criteria>

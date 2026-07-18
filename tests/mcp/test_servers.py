@@ -24,6 +24,18 @@ _TASK_OVERLAY_BODY_KEYS = frozenset(
 )
 
 
+def test_runtime_managed_mcp_defaults_to_zero_and_legacy_profile_is_explicit(monkeypatch: pytest.MonkeyPatch) -> None:
+    from gpd.adapters.install_utils import build_runtime_managed_mcp_servers
+
+    monkeypatch.delenv("GPD_MCP_PROFILE", raising=False)
+    assert build_runtime_managed_mcp_servers(env={}, python_path=sys.executable) == {}
+
+    monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
+    legacy = build_runtime_managed_mcp_servers(env={}, python_path=sys.executable)
+    assert "gpd-state" in legacy
+    assert "gpd-verification" in legacy
+
+
 def _assert_semantic_surface(
     text: str,
     label: str,

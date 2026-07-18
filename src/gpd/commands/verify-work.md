@@ -1,6 +1,6 @@
 ---
 name: gpd:verify-work
-description: Verify research results through physics consistency checks
+description: Verify an executed phase with a user-confirmed risk-matched check set
 argument-hint: "[phase] [--dimensional] [--limits] [--convergence] [--regression] [--all]"
 context_mode: project-required
 requires:
@@ -37,9 +37,6 @@ allowed-tools:
   - file_edit
   - file_write
   - task
-  - mcp__gpd_verification__get_bundle_checklist
-  - mcp__gpd_verification__suggest_contract_checks
-  - mcp__gpd_verification__run_contract_check
 help:
   group: Validation and analysis
   order: 290
@@ -49,7 +46,8 @@ help:
 ---
 
 <objective>
-Run the staged verification workflow for an executed phase.
+Run user-confirmed checks for an executed phase and write one authoritative
+VERIFICATION.md. Do not auto-plan, auto-repair, auto-execute, or auto-close.
 
 Output: `GPD/phases/XX-name/XX-VERIFICATION.md`. This workflow is only valid once the phase has reached the `phase_executed` state.
 </objective>
@@ -66,9 +64,7 @@ Phase: $ARGUMENTS (optional)
 </context>
 
 <process>
-**CRITICAL: First, read the included session-router stage authority using the file_read tool.**
-Follow the included first-stage authority exactly. Later stage loading and field
-access are owned by the staged workflow.
-
-The staged workflow authorities own the detailed check taxonomy; this wrapper only bootstraps the canonical verification surface and delegates the physics checks.
+Follow the included authority. Inventory risk, ask a lettered multi-select,
+confirm the exact set, and only then run the selected checks. MCP is not a
+required path.
   </process>

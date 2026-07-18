@@ -373,24 +373,11 @@ def _assert_workflow_calls_staged_init_for_manifest_stages(workflow_id: str, wor
 COMMAND_SPAWN_TOKENS = {
     "explain.md": ["gpd-explainer", "gpd-bibliographer"],
     "debug.md": ["gpd-debugger"],
-    "plan-phase.md": ["gpd-planner"],
-    "quick.md": ["gpd-planner", "gpd-executor"],
 }
 
 WORKFLOW_SPAWN_TOKENS = {
     "derive-equation.md": ["gpd-check-proof"],
     "explain.md": ["gpd-explainer", "gpd-bibliographer"],
-    "plan-phase.md": ["gpd-phase-researcher", "gpd-planner", "gpd-plan-checker"],
-    "execute-phase.md": [
-        "gpd-executor",
-        "gpd-check-proof",
-        "gpd-debugger",
-        "gpd-verifier",
-        "gpd-consistency-checker",
-        "gpd-notation-coordinator",
-        "gpd-experiment-designer",
-    ],
-    "verify-work.md": ["gpd-check-proof", "gpd-verifier", "gpd-planner", "gpd-plan-checker"],
     "write-paper.md": ["gpd-paper-writer", "gpd-bibliographer", "gpd-referee"],
     "peer-review.md": [
         "gpd-review-reader",
@@ -829,19 +816,11 @@ def test_continuation_format_scopes_clear_to_resolved_runtime_followups() -> Non
     _f(continuation, "continuation format stale clear recovery wording", "/clear")
 
 
-def test_plan_phase_applies_planner_roadmap_updates_in_orchestrator() -> None:
+def test_plan_phase_does_not_accept_planner_roadmap_updates() -> None:
     plan_phase = _workflow_authority_text("plan-phase")
 
-    _sf(
-        plan_phase,
-        "gpd_return.roadmap_updates",
-        "planner returns",
-        "roadmap edits",
-        "orchestrator applies",
-        "GPD/ROADMAP.md",
-        "fresh `*-PLAN.md` artifacts",
-        context="plan-phase roadmap update orchestration",
-    )
+    _ff(plan_phase, "gpd_return.roadmap_updates", "planner returns", context="plan-phase no planner roadmap update")
+    _sf(plan_phase, "Do not spawn a planner", "user-approved PLAN.md", context="plan-phase current-thread output")
 
 
 def test_plan_phase_uses_manifest_owned_staged_init_access() -> None:
@@ -849,27 +828,10 @@ def test_plan_phase_uses_manifest_owned_staged_init_access() -> None:
     manifest = load_workflow_stage_manifest("plan-phase")
 
     _assert_workflow_calls_staged_init_for_manifest_stages("plan-phase", plan_phase)
-    _f(plan_phase, "plan-phase staged init manifest access", "bind_plan_phase_init")
-    assert all(
-        "project_contract_gate" in manifest.stage(stage_id).required_init_fields
-        for stage_id in ("phase_bootstrap", "checker_revision")
-    )
-    _assert_prompt_concepts(
-        plan_phase,
-        {
-            "manifest owns active field access": (
-                "Stage authorities and the manifest own required fields",
-                "later stage loading is manifest-owned",
-            ),
-        },
-        context="plan-phase staged init manifest access",
-    )
-    _mf(
-        plan_phase,
-        'gpd --raw init plan-phase "$PHASE" --stage planner_authoring',
-        'gpd --raw init plan-phase "$PHASE" --stage checker_revision',
-        context="plan-phase staged init manifest access",
-    )
+    assert manifest.stage_ids() == ("phase_bootstrap",)
+    assert "project_contract_gate" in manifest.stage("phase_bootstrap").required_init_fields
+    _m(plan_phase, "plan-phase single staged init", 'gpd --raw init plan-phase "$PHASE" --stage phase_bootstrap')
+    _ff(plan_phase, "--stage planner_authoring", "--stage checker_revision", context="plan-phase removed stages")
 
 
 def test_executor_completion_examples_use_command_based_next_actions() -> None:
@@ -2453,14 +2415,11 @@ def test_discuss_and_assumption_workflows_surface_anchors_and_fast_falsifiers() 
 
     _sf(
         discuss_text,
-        "prior output",
-        "benchmark",
-        "reference",
-        "look wrong or incomplete early",
-        "## User Guidance To Preserve",
-        "## Contract Coverage",
-        "## Active Anchor Registry",
-        "## Skeptical Review",
+        "Required Anchors / Prior Results",
+        "decisive comparisons",
+        "fast falsifiers",
+        "forbidden false-progress proxies",
+        "Required Anchors / Prior Results",
         context="discuss-phase anchor and falsifier intake",
     )
     _pf(
@@ -2477,27 +2436,17 @@ def test_discuss_and_plan_workflows_resolve_roadmap_only_phases() -> None:
     discuss_text = (WORKFLOWS_DIR / "discuss-phase.md").read_text(encoding="utf-8")
     plan_text = _workflow_authority_text("plan-phase")
 
-    _f(discuss_text, "discuss-phase stale roadmap phase failure", "Phase [X] not found in roadmap.")
-    _mf(
-        discuss_text,
-        'ROADMAP_INFO=$(gpd --raw roadmap get-phase "${PHASE}")',
-        'phase_slug=$(gpd slug "$phase_name")',
-        context="discuss-phase roadmap-only phase resolution",
-    )
-    _s(discuss_text, "discuss-phase roadmap-only phase resolution", "check_existing", "roadmap-derived phase metadata")
+    _mf(discuss_text, 'gpd --raw init phase-op "$PHASE"', "roadmap", context="discuss phase resolution")
     _mf(
         plan_text,
-        'REQUESTED_PHASE="${PHASE}"',
-        'PHASE=$(echo "$INIT" | gpd json get .phase_number --default "${REQUESTED_PHASE}")',
+        'gpd --raw init plan-phase "$PHASE" --stage phase_bootstrap',
         context="plan-phase roadmap-only phase resolution",
     )
     _sf(
         plan_text,
         "roadmap",
-        "phase_number",
-        "phase_name",
-        "goal",
-        "PHASE_DIR",
+        "requested or next unplanned phase",
+        "roadmap/state conflict",
         context="plan-phase roadmap-only phase resolution",
     )
 
@@ -2520,23 +2469,14 @@ def test_planning_and_phase_templates_surface_active_reference_context() -> None
         context="planner prompt active reference placeholders",
     )
     assert "@path/to/reference-or-benchmark-anchor.md" in phase_prompt
-    assert "Planning requires an approved scoping contract in `GPD/state.json`" in workflow_text
-    assert "project_contract_gate" in workflow_text
-    assert "project_contract_validation" in workflow_text
-    assert "project_contract_load_info" in workflow_text
     _sf(
         workflow_text,
-        "project_contract_gate.authoritative",
-        "Use `contract_gate_stop`",
-        "Planning requires an approved scoping contract in `GPD/state.json`",
-        "**Anchor and protocol coverage:**",
-        "Required references",
+        "approved CONTEXT.md",
+        "non-authoritative project contract",
+        "required prior outputs",
+        "benchmark/reference anchors",
+        "direct evidence",
         context="plan-phase active reference context",
-    )
-    _assert_init_placeholders_visible(
-        workflow_text,
-        ("project_contract", "active_reference_context"),
-        context="plan-phase active reference placeholders",
     )
 
 
@@ -2619,7 +2559,6 @@ def test_planning_prompts_keep_contract_gate_in_light_mode_and_all_modes() -> No
     planner_agent = (AGENTS_DIR / "gpd-planner.md").read_text(encoding="utf-8")
     checker_agent = (AGENTS_DIR / "gpd-plan-checker.md").read_text(encoding="utf-8")
     workflow_text = _workflow_authority_text("plan-phase")
-    checker_routing = (WORKFLOWS_DIR / "plan-phase" / "checker-return-routing.md").read_text(encoding="utf-8")
 
     assert "{GPD_INSTALL_DIR}/templates/plan-contract-schema.md" in planner_prompt
     assert (
@@ -2642,12 +2581,11 @@ def test_planning_prompts_keep_contract_gate_in_light_mode_and_all_modes() -> No
     )
     _sf(
         workflow_text,
-        "All modes",
-        "contract completeness",
-        "decisive outputs",
-        "required anchors",
-        "forbidden-proxy",
-        "disconfirming paths",
+        "--light",
+        "change breadth, not the scientific acceptance contract",
+        "decisive comparisons",
+        "forbidden proxies",
+        "fast falsifiers",
         context="plan-phase all-mode contract completeness",
     )
     assert "gpd_return.status: completed" in planner_prompt
@@ -2659,15 +2597,7 @@ def test_planning_prompts_keep_contract_gate_in_light_mode_and_all_modes() -> No
         "human-readable labels only",
         context="planner presentation headings are non-authority",
     )
-    assert "gpd_return.status: completed" in workflow_text
-    _sf(
-        checker_routing,
-        "Checker presentation headings",
-        "non-authority",
-        "`gpd_return.status`",
-        "structured `approved_plans`",
-        context="plan-phase checker presentation headings are non-authority",
-    )
+    _sf(workflow_text, "user, not a checker", "exactly one risk-matched check", context="lean plan check")
     _s(checker_agent, "plan checker contract completeness", "Human review", "does not replace", "requirements")
 
 
@@ -2692,21 +2622,18 @@ def test_stable_knowledge_remains_background_only_across_planning_verification_a
     )
     _sf(
         plan_phase,
-        "Stable knowledge docs",
+        "stable knowledge documents",
         "advisory",
-        "explicit `knowledge_deps`",
-        "never override",
-        "`convention_lock`",
-        "`project_contract`",
+        "active conventions",
         "direct evidence",
         context="plan-phase stable knowledge boundary",
     )
     _sf(
         verify_workflow,
-        "Stable knowledge docs",
-        "reviewed background synthesis",
-        "stronger sources",
-        "never as decisive evidence",
+        "stable knowledge documents",
+        "advisory synthesis only",
+        "cannot override direct evidence",
+        "primary sources",
         context="verify-work stable knowledge boundary",
     )
     _sf(
@@ -2729,13 +2656,11 @@ def test_stable_knowledge_remains_background_only_across_planning_verification_a
     )
     _sf(
         execute_phase,
-        "Stable knowledge docs",
-        "shared reference surfaces",
-        "reviewed background",
-        "not become a separate authority tier",
-        "do not override",
-        "proof audits",
-        "decisive evidence",
+        "stable knowledge documents",
+        "advisory background",
+        "never override",
+        "direct evidence",
+        "decisive prior results",
         context="execute-phase stable knowledge boundary",
     )
 
@@ -2765,25 +2690,13 @@ def test_plan_checker_requires_contract_gate_and_reference_artifacts() -> None:
         "proxy_only_success_path",
         context="plan checker contract dimensions",
     )
-    _assert_init_placeholders_visible(
-        workflow_text,
-        (
-            "project_contract_gate",
-            "project_contract_load_info",
-            "project_contract_validation",
-            "contract_intake",
-            "effective_reference_intake",
-            "reference_artifact_files",
-        ),
-        context="plan-phase contract gate placeholders",
-    )
-    _s(workflow_text, "plan-phase decisive output checks", "Decisive outputs", "decisive claims and deliverables")
     _sf(
         workflow_text,
-        "Acceptance tests",
-        "executable or reviewable test",
-        "Forbidden proxies",
-        "Proxy-only success conditions",
+        "non-authoritative project contract",
+        "decisive comparisons",
+        "forbidden proxies",
+        "acceptance criteria",
+        "validation evidence",
         context="plan-phase decisive acceptance and proxy checks",
     )
 
@@ -3267,9 +3180,9 @@ def test_workflows_use_raw_json_when_shell_snippets_pipe_cli_output_into_gpd_jso
         (
             _workflow_authority_text("execute-phase"),
             (
-                "Load plan inventory with wave grouping from `gpd phase index {phase_number}`.",
-                "`objective`",
-                "summary-extract for one-liners",
+                'gpd --raw init execute-phase "$PHASE" --stage phase_bootstrap',
+                "apply-return-updates RETURN_1.md RETURN_2.md",
+                "Root alone performs the resulting shared-state write",
             ),
             "execute-phase raw json plumbing",
         ),
@@ -3316,10 +3229,13 @@ def test_workflows_use_raw_json_when_shell_snippets_pipe_cli_output_into_gpd_jso
         'gpd --raw roadmap get-phase "${phase_number}"',
         context="verify-phase raw json plumbing",
     )
-    _m(
-        _workflow_authority_text("verify-work"),
-        "verify-work raw json plumbing",
-        'gpd --raw roadmap get-phase "${PHASE_ARG}"',
+    verify_work = _workflow_authority_text("verify-work")
+    _mf(
+        verify_work,
+        'gpd --raw init verify-work "$PHASE" --stage session_router',
+        "Question 1",
+        "one authoritative VERIFICATION.md",
+        context="verify-work staged raw json plumbing",
     )
 
     for text, fragments, context in (
@@ -3483,43 +3399,19 @@ def test_phase_research_and_verification_surfaces_keep_anchor_checks_mandatory()
     _assert_prompt_concepts(
         verify_workflow,
         {
-            "mandatory contract anchors": ("anchor obligations", "explicit"),
-            "blocked contract repair": ("visible-but-blocked contract", "repaired", "authoritative verification scope"),
+            "mandatory contract anchors": ("contract-critical benchmark/reference anchors", "verification gap"),
+            "blocked contract repair": ("blocking and non-blocking gaps", "gap plan", "do not invoke a planner"),
         },
         context="verify-work anchor checks",
-    )
-    assert "active_references" in verify_workflow
-    assert "project_contract_gate" in verify_workflow
-    assert "project_contract_validation" in verify_workflow
-    assert "project_contract_load_info" in verify_workflow
-    assert "suggest_contract_checks(contract, project_dir=...)" in verify_workflow
-    _assert_prompt_contracts(
-        verify_workflow,
-        fragment_count(
-            "verify-work raw project contract gate block count",
-            "**Project Contract Gate:** {project_contract_gate}",
-            expected_count=2,
-            context="verify-work contract gate block",
-        ),
-    )
-    _s(
-        verify_workflow_expanded,
-        "expanded verify-work contract gate block",
-        "**Project Contract Gate:** {project_contract_gate}",
     )
     _assert_prompt_concepts(
         verify_workflow,
         {
-            "structured anchor source": (
-                "effective_reference_intake",
-                "structured source",
-                "carry-forward anchors",
-                "active_references",
-                "compact routing handles",
-            ),
+            "structured anchor source": ("CONTEXT", "PLAN", "SUMMARY", "referenced results/code"),
         },
         context="verify-work effective reference intake",
     )
+    assert "@ include not resolved:" not in verify_workflow_expanded.lower()
 
 
 def test_phase_researcher_prompt_keeps_the_one_shot_handoff_and_return_contract_visible() -> None:
@@ -3561,11 +3453,14 @@ def test_workflows_surface_structured_proof_review_statuses() -> None:
     respond_to_referees = _workflow_authority_text("respond-to-referees")
     arxiv_submission = _workflow_authority_text("arxiv-submission")
 
-    _m(
+    _sf(
         verify_workflow,
-        "verify-work proof review status",
-        "phase_proof_review_status",
-        "proof-review freshness summary",
+        "proof check",
+        "passed",
+        "failed",
+        "blocked",
+        "not selected",
+        context="verify-work proof review status",
     )
     for text, context in (
         (verify_phase, "verify-phase proof review status"),
@@ -3604,16 +3499,13 @@ def test_verify_phase_and_gap_reverify_prompts_surface_contract_context_before_c
         context="verify-phase contract context fields",
     )
     assert verify_phase.index("project_contract_gate") < verify_phase.index("suggest_contract_checks(contract)")
-    _mf(
+    _sf(
         execute_phase,
-        "{GPD_INSTALL_DIR}/workflows/verify-phase.md",
-        "{GPD_INSTALL_DIR}/templates/verification-report.md",
-        "{GPD_INSTALL_DIR}/templates/contract-results-schema.md",
-        "gpd --raw init phase-op {PHASE_NUMBER}",
-        "active_references",
-        "protocol_bundle_load_manifest",
-        "protocol_bundle_verifier_extensions",
-        context="execute-phase verify-phase wiring",
+        "do not invoke `gpd:verify-work`",
+        "generate VERIFICATION.md",
+        "mark the phase verified",
+        "run `gpd:verify-work ${PHASE}`",
+        context="execute-phase verification boundary",
     )
 
 
@@ -3746,21 +3638,18 @@ def test_plan_tool_preflight_surfaces_across_planning_and_execution_prompts() ->
     _mf(plan_checker, "declare them in `tool_requirements`", context="plan checker tools")
     _m(
         executor_agent,
-        "executor plan-preflight",
-        "Run `gpd validate plan-preflight <PLAN.md path>` from the local CLI.",
+        "executor tool preflight",
+        "When executing a real `PLAN.md`",
+        "tool_requirements",
+        "gpd validate plan-preflight",
     )
-    _m(
-        execute_plan,
-        "execute-plan plan-preflight",
-        'PLAN_PREFLIGHT=$(gpd --raw validate plan-preflight "${PLAN_PATH}")',
-    )
-    _ff(execute_plan, "gpd validate plan-preflight <PLAN.md>", context="execute-plan stale preflight spelling")
+    _ff(execute_plan, "gpd validate plan-preflight", context="execute-plan legacy preflight route")
     _s(phase_prompt, "phase-prompt tool fallback semantics", "fallback", "missing required tool", "non-blocking")
-    _mf(
+    _sf(
         execute_phase,
-        'PLAN_PREFLIGHT=$(gpd --raw validate plan-preflight "$plan")',
-        "Repair invalid plans with `gpd:plan-phase {N}`",
-        context="execute-phase plan-preflight",
+        "Before execution-side computations, dispatches, or writes",
+        "Route an invalid plan to `gpd:plan-phase`",
+        context="execute-phase plan preflight",
     )
     _sf(
         planner_prompt_template,
@@ -3773,267 +3662,18 @@ def test_plan_tool_preflight_surfaces_across_planning_and_execution_prompts() ->
         json.loads((REPO_ROOT / "src/gpd/specs/workflows/plan-phase-stage-manifest.json").read_text(encoding="utf-8")),
         expected_workflow_id="plan-phase",
     )
-    assert plan_phase_manifest.stage_ids() == (
-        "phase_bootstrap",
-        "research_routing",
-        "planner_authoring",
-        "checker_revision",
-    )
+    assert plan_phase_manifest.stage_ids() == ("phase_bootstrap",)
     assert plan_phase_manifest.stages[0].loaded_authorities == ("workflows/plan-phase/phase-bootstrap.md",)
-    assert "templates/planner-subagent-prompt.md" in plan_phase_manifest.stage("planner_authoring").loaded_authorities
-    checker_conditionals = {
-        authority
-        for conditional in plan_phase_manifest.stage("checker_revision").conditional_authorities
-        for authority in conditional.authorities
-    }
-    assert "templates/planner-subagent-prompt.md" in checker_conditionals
+    assert plan_phase_manifest.stage("phase_bootstrap").next_stages == ()
 
     _sf(
         execute_phase,
-        "`VERIFICATION.md`",
-        "schema-owned ledgers",
-        "`plan_contract_ref`",
-        "`contract_results`",
-        "`comparison_verdicts`",
-        "`suggested_contract_checks`",
-        "verifier-local aliases",
-        context="execute-phase verification contract fields",
+        "SUMMARY.md",
+        "actual method",
+        "evidence and limitations",
+        "Do not claim verification merely because tests pass",
+        context="execute-phase summary evidence boundary",
     )
-    _mf(tooling_ref, "declare it as `tool: wolfram` in `tool_requirements`", context="tool integration requirements")
-    _ff(
-        summary_template,
-        "must_haves",
-        "verification_inputs",
-        "contract_evidence",
-        "independently_confirmed",
-        context="summary removed verification aliases",
-    )
-    _sf(
-        summary_template,
-        "`suggested_contract_checks`",
-        "verification-only",
-        "does not belong in summaries",
-        context="summary contract fields",
-    )
-    _sf(
-        verification_template,
-        "contract_results",
-        "machine-readable surface",
-        "schema-owned ledgers",
-        "verification-side `suggested_contract_checks`",
-        context="verification report schema fields",
-    )
-    _assert_prompt_contracts(
-        research_verification,
-        machine_exact(
-            "research verification report template path",
-            "{GPD_INSTALL_DIR}/templates/verification-report.md",
-        ),
-        semantic_anchor(
-            "research verification uses canonical frontmatter contract",
-            ("canonical verification frontmatter contract",),
-            context="research verification template",
-        ),
-    )
-    _mf(
-        research_verification,
-        "status: gaps_found",
-        "# Allowed status values: passed|gaps_found|expert_needed|human_needed",
-        "comparison_verdicts:",
-        "subject_role: decisive",
-        "comparison_kind: benchmark",
-        "`comparison_kind`: benchmark|prior_work|experiment|cross_method|baseline|other",
-        "suggested_contract_checks:",
-        "uncertainty_markers:",
-        context="research verification schema examples",
-    )
-    _assert_prompt_contracts(
-        verify_workflow,
-        fragment_count(
-            "verify-work planner template authority count",
-            "templates/planner-subagent-prompt.md",
-            expected_count=2,
-            context="verify-work planner wiring",
-        ),
-        fragment_count(
-            "verify-work planner role instruction count",
-            "First, read {GPD_AGENTS_DIR}/gpd-planner.md for your role and instructions.",
-            expected_count=1,
-            context="verify-work planner wiring",
-        ),
-    )
-    _mf(
-        verify_workflow,
-        "tool_requirements",
-        "gap_closure",
-        "Use `templates/planner-subagent-prompt.md`",
-        "Run `gpd validate verification-contract",
-        context="verify-work planner and schema wiring",
-    )
-    _ff(
-        verify_workflow,
-        "## CHECKPOINT REACHED",
-        "The shared planner template owns the canonical planning policy and contract gate.",
-        "The shared planner template owns the canonical planning and revision policy.",
-        "status: gaps_found",
-        "uncertainty_markers:",
-        "Allowed body enum values:",
-        "suggested_contract_checks:",
-        "`suggested_contract_check`",
-        "independently_confirmed",
-        context="verify-work stale duplicated schema content",
-    )
-    _mf(
-        verify_phase,
-        "Return status (`passed` | `gaps_found` | `expert_needed` | `human_needed`)",
-        "gpd verification-report skeleton PLAN.md --write --output",
-        "contract_results",
-        "Verification targets must stay user-visible",
-        "request_template",
-        "required_request_fields",
-        "supported_binding_fields",
-        "run_contract_check(request=..., project_dir=...)",
-        "copy the returned `check_key` into the frontmatter `check` field",
-        "schema_required_request_fields",
-        "schema_required_request_anyof_fields",
-        "project_dir",
-        context="verify-phase schema and helper wiring",
-    )
-    _sf(
-        verify_phase,
-        "helper owns frontmatter shape",
-        "`plan_contract_ref`",
-        "`contract_results`",
-        "`comparison_verdicts`",
-        "`suggested_contract_checks`",
-        "validation",
-        context="verify-phase verification helper",
-    )
-    _ff(
-        verify_phase,
-        "frontmatter (phase/timestamp/status/score",
-        "independently_confirmed",
-        "`suggested_contract_check`",
-        "must_haves",
-        context="verify-phase removed schema aliases",
-    )
-    _mf(
-        verifier_agent,
-        "Use the verification-report helper to serialize the gap ledger",
-        "The body must still make every gap actionable",
-        "Verification Status:** {passed | gaps_found | expert_needed | human_needed}",
-        "schema_required_request_fields",
-        "schema_required_request_anyof_fields",
-        "project_dir",
-        context="verifier schema helper wiring",
-    )
-    _f(verifier_agent, "verifier removed schema aliases", "Each gap has: `subject_kind`", "`suggested_contract_check`")
-    _mf(
-        execute_plan,
-        "`contract_results` is authoritative.",
-        "project_contract_validation",
-        "project_contract_load_info",
-        "visible-but-blocked contract is still not an approved execution contract",
-        context="execute-plan contract results wiring",
-    )
-    _sf(
-        execute_plan,
-        "Autonomy mode",
-        "profile",
-        "do NOT relax contract-result emission",
-        "comparison_verdicts`",
-        "decisive",
-        "required or attempted",
-        "emit `verdict: inconclusive`",
-        "`verdict: tension`",
-        "instead of omitting",
-        context="execute-plan comparison verdicts",
-    )
-    _assert_prompt_contracts(
-        execute_plan,
-        machine_exact(
-            "execute-plan contract results schema path",
-            "{GPD_INSTALL_DIR}/templates/contract-results-schema.md",
-        ),
-        semantic_anchor(
-            "execute-plan reapplies contract-results schema before frontmatter",
-            ("Immediately before writing frontmatter", "re-open", "apply it literally"),
-            context="execute-plan contract results",
-        ),
-    )
-    _mf(
-        compare_workflow,
-        "comparison_verdicts",
-        "project_contract_load_info",
-        "project_contract_validation",
-        "selected_protocol_bundle_ids",
-        "protocol_bundle_context",
-        "active_reference_context",
-        "subject_kind: claim",
-        "subject_role: decisive",
-        "comparison_kind: experiment",
-        "verdict: pass",
-        "omit `protocol_bundle_ids` and `bundle_expectations` entirely",
-        context="compare-experiment contract wiring",
-    )
-    _s(
-        compare_workflow,
-        "compare-experiment contract gate",
-        "approved contract",
-        "`project_contract_gate.authoritative`",
-        "true",
-    )
-    _ff(
-        compare_workflow,
-        "protocol_bundle_ids (optional):",
-        "bundle_expectations (optional):",
-        "subject_kind: claim|deliverable|acceptance_test|reference",
-        "comparison_kind: benchmark|prior_work|experiment|cross_method|baseline|other",
-        "verdict: pass | tension | fail | inconclusive",
-        context="compare-experiment removed comparison aliases",
-    )
-    for context, text, comparison_kind in (
-        ("experimental comparison template", comparison_template, "experiment"),
-        ("internal comparison template", internal_comparison_template, "cross_method"),
-    ):
-        _mf(
-            text,
-            "`comparison_verdicts` is a closed schema",
-            "subject_kind: claim",
-            "subject_role: decisive",
-            f"comparison_kind: {comparison_kind}",
-            "verdict: pass",
-            "omit `protocol_bundle_ids` and `bundle_expectations` entirely",
-            context=context,
-        )
-        _ff(
-            text,
-            "protocol_bundle_ids (optional):",
-            "bundle_expectations (optional):",
-            "subject_kind: claim|deliverable|acceptance_test|reference",
-            "comparison_kind: benchmark|prior_work|experiment|cross_method|baseline|other",
-            "verdict: pass | tension | fail | inconclusive",
-            "verdict: pass|tension|fail|inconclusive",
-            context=context,
-        )
-    _s(
-        executor_agent,
-        "executor contract results",
-        "Profiles",
-        "autonomy modes",
-        "do NOT relax contract-result emission",
-    )
-    _sf(
-        verifier_agent,
-        "Use claim IDs",
-        "deliverable IDs",
-        "acceptance test IDs",
-        "reference IDs",
-        "forbidden proxy IDs",
-        "directly from the `contract` block",
-        context="verifier contract IDs",
-    )
-
 
 def test_execute_phase_workflow_surfaces_project_contract_validation_gate() -> None:
     execute_workflow = _workflow_authority_text("execute-phase")
@@ -4041,94 +3681,39 @@ def test_execute_phase_workflow_surfaces_project_contract_validation_gate() -> N
     bootstrap_fields = set(execute_manifest.stage("phase_bootstrap").required_init_fields)
 
     assert {"project_contract_validation", "project_contract_load_info"} <= bootstrap_fields
-    assert "project_contract_gate" in execute_workflow
-    _mf(
+    _sf(
         execute_workflow,
-        "contract_gate_stop:",
-        "trigger=blocked load | invalid validation | non-authoritative gate",
-        "primary=gpd:sync-state|gpd:new-project",
-        "rerun=gpd:execute-phase ${PHASE_ARG}",
-        context="execute-phase contract gate stop tuple",
+        "Stop on missing plans",
+        "non-authoritative project contract",
+        context="execute-phase contract gate",
     )
-
-    # The claim<->deliverable alignment precheck is wired into execute-phase.md
-    # and references the helpers/CLI provided by the contract alignment layer.
-    alignment_step = _extract_between(
-        execute_workflow,
-        '<step name="claim_deliverable_alignment_check">',
-        "</step>",
-    )
-    _mf(
-        alignment_step,
-        "gpd contract alignment-status",
-        "gpd contract fingerprint",
-        "gpd contract context-fingerprint",
-        "gpd contract alignment-summary",
-        'gpd contract record-alignment --contract-hash "$CONTRACT_HASH" --context-hash "$CONTEXT_HASH"',
-        "claim_deliverable_alignment_check: skipped (already confirmed this session)",
-        context="execute-phase claim deliverable alignment commands",
-    )
+    _ff(execute_workflow, "contract alignment-status", "record-alignment", context="execute-phase no formal alignment loop")
 
 
 def test_execute_and_autonomous_gate_execution_before_plan_work() -> None:
     execute_phase = _workflow_authority_text("execute-phase")
     autonomous = _autonomous_authority_text()
 
-    execute_gate = _extract_between(
+    _sf(
         execute_phase,
-        '<step name="validate_selected_plans_before_execution" priority="first">',
-        "</step>",
-    )
-    _assert_prompt_concepts(
-        execute_gate,
-        {
-            "blocks execution-side work before validation": (
-                "workspace scripts",
-                "numerical computations",
-                "task dispatches",
-                "subagents",
-                "artifact writes",
-            ),
-            "plan repair route": ("gpd:plan-phase {N}", "Repair invalid plans"),
-        },
+        "Before execution-side computations, dispatches, or writes",
+        "Route an invalid plan to `gpd:plan-phase`",
+        "Do not create or repair plans inside execute",
         context="execute-phase selected-plan gate",
     )
-    _mf(
-        execute_gate,
-        'gpd validate plan-contract "$plan"',
-        'if ! gpd verify plan "$plan"; then',
-        'PLAN_PREFLIGHT=$(gpd --raw validate plan-preflight "$plan")',
-        'gpd verify references "$plan"',
-        'gpd phase validate-waves "$phase_number"',
-        context="execute-phase selected-plan gate commands",
-    )
-
-    _assert_prompt_concepts(
+    _sf(
         autonomous,
-        {
-            "lifecycle gate before execute-phase": (
-                "lifecycle gate",
-                "execute-phase",
-            ),
-            "stop before execution-side work": (
-                "stop before",
-                "workspace scripts",
-                "numerical computations",
-                "task dispatches",
-                "subagents",
-                "artifact writes",
-            ),
-            "repair goes through child commands": ("gpd:plan-phase ${PHASE_NUM}", "gpd:execute-phase ${PHASE_NUM}"),
-        },
-        context="autonomous execution-before-plan gate",
-    )
-    _mf(
-        autonomous,
-        'gpd --raw validate lifecycle-contract-gate execute-phase "${PHASE_NUM}"',
-        'gpd --raw validate lifecycle-contract-gate plan-phase "${PHASE_NUM}"',
         "gpd:plan-phase",
         "gpd:execute-phase",
-        context="autonomous lifecycle contract gate commands",
+        "gpd:verify-work",
+        context="autonomous lifecycle route",
+    )
+    _sf(execute_phase, "Never invoke `gpd-planner`", context="execute-phase no planner")
+    _sf(
+        execute_phase,
+        "do not invoke `gpd:verify-work`, generate\nVERIFICATION.md",
+        "mark the phase verified",
+        context="execute-phase no automatic verification",
     )
     _ff(execute_phase, "--revise", context="execute-phase stale revise flag")
     _ff(autonomous, "--revise", context="autonomous stale revise flag")
@@ -4151,10 +3736,11 @@ def test_execute_phase_and_execute_plan_surface_required_reference_and_state_own
     execute_workflow = _workflow_authority_text("execute-phase")
     execute_plan = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
 
-    _mf(
+    _mf(execute_workflow, "gpd --raw apply-return-updates", context="execute-phase state ownership wiring")
+    _sf(
         execute_workflow,
-        "{GPD_INSTALL_DIR}/references/orchestration/artifact-surfacing.md",
-        "gpd apply-return-updates",
+        "do not write `STATE.md`, `state.json`, `ROADMAP.md`, or Git",
+        "Root alone performs the resulting shared-state write",
         context="execute-phase state ownership wiring",
     )
     _mf(
@@ -4168,14 +3754,8 @@ def test_execute_phase_and_execute_plan_surface_required_reference_and_state_own
         "substitute the repository's actual default branch and remote names",
         context="execute-plan branch remote substitution guidance",
     )
-    _s(execute_command, "execute command state ownership summary", "update state, resume")
-    _sf(
-        execute_workflow,
-        "orchestrator applies them",
-        "after each agent completes",
-        "By the time the wave-complete report is emitted",
-        context="execute-phase return update timing",
-    )
+    _s(execute_command, "execute command state ownership summary", "Root owns", "batched shared-state")
+    _sf(execute_workflow, "Apply all accepted child return updates once", context="execute-phase return update timing")
     _f(execute_command, "execute command stale state update prose", "STATE.md is updated after each wave completes")
     _f(execute_plan, "execute-plan stale session update key", "session_update")
 
@@ -4406,20 +3986,17 @@ def test_verification_prompt_wiring_requires_suggested_checks_for_compare_requir
     )
 
 
-def test_verifier_entry_points_expose_contract_check_tools() -> None:
+def test_verifier_entry_points_expose_local_check_tools() -> None:
     verify_work_meta, _ = _parse_frontmatter((COMMANDS_DIR / "verify-work.md").read_text(encoding="utf-8"))
     verifier_meta, _ = _parse_frontmatter((AGENTS_DIR / "gpd-verifier.md").read_text(encoding="utf-8"))
 
     verify_work_tools = verify_work_meta.get("allowed-tools", [])
     verifier_tools = _parse_tools(verifier_meta.get("tools"))
 
-    for tool_name in (
-        "mcp__gpd_verification__get_bundle_checklist",
-        "mcp__gpd_verification__suggest_contract_checks",
-        "mcp__gpd_verification__run_contract_check",
-    ):
+    for tool_name in ("file_read", "file_write", "shell", "search_files", "find_files"):
         assert tool_name in verify_work_tools
         assert tool_name in verifier_tools
+    assert not any(tool.startswith("mcp__gpd_verification__") for tool in verify_work_tools)
 
 
 def test_manuscript_documentation_uses_current_manuscript_root_paths_only() -> None:
@@ -4430,9 +4007,10 @@ def test_manuscript_documentation_uses_current_manuscript_root_paths_only() -> N
 
     assert "GPD/paper/" not in explain
     assert "GPD/paper/" not in manuscript_outline
-    assert "paper/EXPERIMENTAL_COMPARISON.md" in execute_phase
+    assert "SUMMARY.md" in execute_phase
     assert "${PAPER_DIR}/EXPERIMENTAL_COMPARISON.md" not in execute_phase
     assert "GPD/paper/EXPERIMENTAL_COMPARISON.md" not in execute_phase
+    assert "paper/EXPERIMENTAL_COMPARISON.md" not in execute_phase
     assert "fig-main.pdf" not in figure_tracker
 
 
@@ -4496,8 +4074,8 @@ def test_review_and_verification_prompts_explicitly_surface_schema_sources_and_c
     referee = (AGENTS_DIR / "gpd-referee.md").read_text(encoding="utf-8")
     verify_work_staging = registry.get_command("verify-work").staged_loading
     assert verify_work_staging is not None
-    interactive_validation = next(stage for stage in verify_work_staging.stages if stage.id == "interactive_validation")
-    inventory_build = next(stage for stage in verify_work_staging.stages if stage.id == "inventory_build")
+    assert tuple(stage.id for stage in verify_work_staging.stages) == ("session_router",)
+    session_router = verify_work_staging.stages[0]
 
     _assert_fragment_groups(
         (
@@ -4579,31 +4157,21 @@ def test_review_and_verification_prompts_explicitly_surface_schema_sources_and_c
         verify_command,
         "verify-work",
         semantic_fragments=(
-            "staged workflow authorities own",
-            "detailed check taxonomy",
-            "bootstraps the canonical verification surface",
-            "delegates the physics checks",
+            "Follow the included authority",
+            "ask a lettered multi-select",
+            "MCP is not a required path",
         ),
         context="verify-work command wrapper",
     )
     _sf(
         verify_workflow,
-        "Load the staged researcher-session scaffold",
-        "session overlay frontmatter",
-        "compatible",
-        "authoritative verification report",
-        context="verify-work interactive validation stage",
+        "Build a compact risk inventory",
+        "User selects verification scope",
+        "one authoritative VERIFICATION.md",
+        context="verify-work session router",
     )
-    interactive_conditionals = tuple(
-        authority
-        for conditional in interactive_validation.conditional_authorities
-        for authority in conditional.authorities
-    )
-    assert {"templates/verification-report.md", "templates/contract-results-schema.md"} <= set(interactive_conditionals)
-    assert any(
-        "references/verification/meta/verification-independence.md" in row.authorities
-        for row in inventory_build.conditional_authorities
-    )
+    assert session_router.loaded_authorities == ("workflows/verify-work/session-router.md",)
+    assert session_router.produced_state == ("authoritative VERIFICATION.md",)
     _assert_fragment_groups(
         (
             _ff,
@@ -5240,73 +4808,21 @@ def test_research_verification_body_scaffold_keeps_body_only_subject_labels_dist
 
 def test_verify_work_workflow_uses_body_only_subject_kind_fields() -> None:
     verify_work = _workflow_authority_text("verify-work")
+    compact = " ".join(verify_work.split())
 
-    _mf(
-        verify_work,
-        "Load the staged researcher-session scaffold and canonical schema pack at this stage.",
-        "Keep body-only session-overlay fields aligned with the staged researcher-session scaffold.",
-        "Write to `${PHASE_DIR_ABS}/${phase_number}-VERIFICATION.md`",
-        'gpd validate verification-contract "${PHASE_DIR_ABS}/${phase_number}-VERIFICATION.md"',
-        'gpd commit "verify(${phase_number}): complete research validation - {passed} passed, {issues} issues" --files "${PHASE_DIR_ABS}/${phase_number}-VERIFICATION.md"',
-        "Use `phase_dir_abs` for shell/file IO",
-        "Read PLAN.md files in `${PHASE_DIR_ABS}/` with `file_read`.",
-        context="verify-work body-only subject and path wiring",
-    )
-    _sf(
-        verify_work,
-        "Use `forbidden_proxy_id`",
-        "explicit proxy-rejection checks",
-        "instead of inventing extra body subject kinds",
-        context="verify-work forbidden proxy subject boundary",
-    )
-    _ff(
-        verify_work,
-        "check_subject_kind: `claim|deliverable|acceptance_test|reference`",
-        "Allowed body enum values:",
-        "check_subject_kind: claim",
-        "`check_subject_kind`: claim|deliverable|acceptance_test|reference",
-        'gap_subject_kind: "claim"',
-        "# Allowed check_subject_kind values: claim|deliverable|acceptance_test|reference",
-        "check_subject_kind: [claim | deliverable | acceptance_test | reference]",
-        "{phase}",
-        "GPD/phases/{phase_dir}",
-        "${phase_dir}/",
-        "{phase_dir}/",
-        "\nsubject_kind: [claim | deliverable | acceptance_test | reference | forbidden_proxy | suggested_contract_check]",
-        "check_subject_kind: `claim | deliverable | acceptance_test | reference | forbidden_proxy | suggested_contract_check`",
-        "check_subject_kind: [claim | deliverable | acceptance_test | reference | forbidden_proxy | suggested_contract_check]",
-        context="verify-work removed body subject aliases",
-    )
+    assert "Write or replace only `GPD/phases/XX-name/XX-VERIFICATION.md`" in compact
+    assert "Run the report validator" in compact
+    assert "claim-by-claim verdicts" in compact
+    assert "Do not create competing verifier" in compact
 
 
-def test_verify_work_active_sessions_use_canonical_verification_path_and_keep_status_separate() -> None:
+def test_verify_work_asks_for_phase_instead_of_resuming_hidden_sessions() -> None:
     verify_work = _workflow_authority_text("verify-work")
+    compact = " ".join(verify_work.split())
 
-    _mf(
-        verify_work,
-        "active_verification_sessions",
-        "SESSION_ROUTER_INIT",
-        "session_status",
-        "validating",
-        "diagnosed",
-        "status",
-        "routing_status",
-        context="verify-work active session status fields",
-    )
-    _assert_semantic_concept(
-        verify_work,
-        "verify-work keeps session progress separate from canonical status",
-        required=(
-            "Active sessions are payload entries",
-            "Route on each entry's canonical",
-            "never let `session_status` overwrite `status`",
-        ),
-        forbidden=(
-            'gpd frontmatter get "$file" --field session_status',
-            "`session_status` if present, otherwise `status`",
-        ),
-        context="verify-work active session status separation",
-    )
+    assert "ask the user to choose an executed phase" in compact
+    assert "active_verification_sessions" not in verify_work
+    assert "session_status" not in verify_work
 
 
 def test_skill_surface_exposes_contract_references_for_paper_and_review_workflows() -> None:
@@ -5507,8 +5023,8 @@ def test_verification_and_agent_reference_prompts_expand_or_stage_required_refer
     planner = _expand_prompt_surface(AGENTS_DIR / "gpd-planner.md")
     verify_work_staging = registry.get_command("verify-work").staged_loading
     assert verify_work_staging is not None
-    inventory_build = next(stage for stage in verify_work_staging.stages if stage.id == "inventory_build")
-    interactive_validation = next(stage for stage in verify_work_staging.stages if stage.id == "interactive_validation")
+    assert tuple(stage.id for stage in verify_work_staging.stages) == ("session_router",)
+    session_router = verify_work_staging.stages[0]
 
     _ff(
         verify_work,
@@ -5516,16 +5032,8 @@ def test_verification_and_agent_reference_prompts_expand_or_stage_required_refer
         "# Contract Results Schema",
         context="verify-work staged reference raw include boundaries",
     )
-    assert any(
-        "references/verification/meta/verification-independence.md" in row.authorities
-        for row in inventory_build.conditional_authorities
-    )
-    interactive_conditionals = tuple(
-        authority
-        for conditional in interactive_validation.conditional_authorities
-        for authority in conditional.authorities
-    )
-    assert {"templates/contract-results-schema.md"} <= set(interactive_conditionals)
+    assert session_router.loaded_authorities == ("workflows/verify-work/session-router.md",)
+    assert session_router.conditional_authorities == ()
     _ff(
         verify_phase,
         "Verification Independence",
@@ -5839,7 +5347,7 @@ def test_contract_models_match_prompted_schema_contracts() -> None:
     assert VerificationEvidence.model_config.get("extra") == "forbid"
 
 
-def test_execution_surfaces_use_bounded_review_cadence_and_first_result_gates() -> None:
+def test_execution_surfaces_keep_flexible_scheduling_and_optional_checks() -> None:
     execute_phase = _workflow_authority_text("execute-phase")
     execute_plan = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
     resume_work = expand_at_includes(
@@ -5852,38 +5360,28 @@ def test_execution_surfaces_use_bounded_review_cadence_and_first_result_gates() 
     checkpoint_flow = (REFERENCES_DIR / "execution" / "execute-plan-checkpoints.md").read_text(encoding="utf-8")
     executor_agent = (AGENTS_DIR / "gpd-executor.md").read_text(encoding="utf-8")
 
-    _mf(
+    _sf(
         execute_phase,
-        "review_cadence",
-        "FIRST_RESULT_GATE_REQUIRED",
-        "probe_then_fanout",
-        "bounded_execution",
-        "pre_execution_specialists",
-        'gpd --raw init execute-phase "${PHASE_ARG}" --stage pre_execution_specialists',
-        context="execute-phase bounded review cadence",
-    )
-    _assert_prompt_contracts(
-        execute_plan,
-        semantic_anchor(
-            "execute-plan honors dense-forced first-result gate",
-            ("do not recompute", "treat `FIRST_RESULT_GATE_REQUIRED=true` as forced"),
-            mode="any",
-            context="execute-plan first-result gate",
-        ),
+        "The current thread owns scheduling",
+        "execute ordered, coupled, or small work directly",
+        "use one child for a bounded task",
+        "Do not impose a fixed wave count",
+        context="execute-phase flexible scheduling",
     )
     _sf(
-        execute_plan,
-        "autonomy",
-        "does NOT disable first-result sanity checks",
-        "Required first-result sanity gate",
-        "phase ordering",
-        "prior momentum",
-        "never waive",
-        "required bounded stop",
-        "`MAX_UNATTENDED_MINUTES_PER_PLAN`",
-        context="execute-plan bounded review cadence",
+        execute_phase,
+        "Independent post-execution check",
+        "Confirm the selected set before dispatch",
+        "Do not invoke `gpd:verify-work`",
+        context="execute-phase optional checks",
     )
-    _s(execute_phase, "execute-phase bounded review scope", "Do NOT narrow", "wave advanced", "one proxy passed")
+    _ff(
+        execute_phase,
+        "FIRST_RESULT_GATE_REQUIRED",
+        "pre_execution_specialists",
+        'gpd --raw init execute-phase "${PHASE_ARG}" --stage pre_execution_specialists',
+        context="execute-phase removed fixed cadence machinery",
+    )
     _ff(
         execute_phase,
         '# task(subagent_type="gpd-notation-coordinator"',
@@ -5906,20 +5404,16 @@ def test_execution_surfaces_use_bounded_review_cadence_and_first_result_gates() 
         "gpd init resume",
         context="resume-work stale continuation vocabulary",
     )
-    _mf(executor_agent, "Pattern D: Auto-bounded", context="executor bounded pattern")
+    _mf(executor_agent, "gpd_return", context="executor compact return")
     _mf(continuation, "execution_segment", context="continuation prompt bounded segment")
     _mf(checkpoints, "Required Checkpoint Payload", context="checkpoint payload prompt")
     _mf(checkpoint_flow, "rollback primitive", context="execute-plan checkpoint flow")
     _sf(
         execute_phase,
-        "`session_status: validating|completed|diagnosed`",
-        "conversational progress only",
+        "When all selected plans have accepted SUMMARY artifacts",
+        "Independent post-execution check",
+        "do not invoke `gpd:verify-work`",
         context="execute-phase verification status boundary",
-    )
-    _m(
-        execute_phase,
-        "execute-phase session status boundary",
-        "If the prior report carries `session_status: diagnosed`",
     )
 
 
@@ -5962,7 +5456,8 @@ def test_execute_phase_and_related_agents_surface_only_plan_scoped_verification_
     verifier = (AGENTS_DIR / "gpd-verifier.md").read_text(encoding="utf-8")
     audit_milestone = (WORKFLOWS_DIR / "audit-milestone.md").read_text(encoding="utf-8")
 
-    assert "- Verification: {phase_dir}/{phase}-VERIFICATION.md" in execute_phase
+    assert "do not invoke `gpd:verify-work`, generate\nVERIFICATION.md" in execute_phase
+    assert "SUMMARY.md" in execute_phase
     assert '"$phase_dir"/VERIFICATION.md "$phase_dir"/*-VERIFICATION.md' not in execute_phase
     assert 'ls "$phase_dir"/*-VERIFICATION.md 2>/dev/null' in planner_gap_policy
     assert 'find_files("$PHASE_DIR/*-VERIFICATION.md")' in verifier
@@ -6266,168 +5761,38 @@ def test_state_compaction_lifecycle_docs_do_not_claim_progress_mutates_state() -
 
 
 def test_protocol_bundle_context_surfaces_across_planning_execution_and_verification() -> None:
-    planner_prompt = (TEMPLATES_DIR / "planner-subagent-prompt.md").read_text(encoding="utf-8")
     plan_phase = _workflow_authority_text("plan-phase")
-    research_phase = _workflow_authority_text("research-phase")
     execute_phase = _workflow_authority_text("execute-phase")
-    execute_plan = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
-    verify_phase = (WORKFLOWS_DIR / "verify-phase.md").read_text(encoding="utf-8")
     verify_work = _workflow_authority_text("verify-work")
-    continuation = (TEMPLATES_DIR / "continuation-prompt.md").read_text(encoding="utf-8")
-    planner_agent = (AGENTS_DIR / "gpd-planner.md").read_text(encoding="utf-8")
-    checker_agent = (AGENTS_DIR / "gpd-plan-checker.md").read_text(encoding="utf-8")
-    executor_agent = (AGENTS_DIR / "gpd-executor.md").read_text(encoding="utf-8")
-    verifier_agent = (AGENTS_DIR / "gpd-verifier.md").read_text(encoding="utf-8")
-    executor_guide = (REFERENCES_DIR / "execution" / "executor-subfield-guide.md").read_text(encoding="utf-8")
 
-    bundle_fragments = (
-        "<selected_protocol_bundle_ids>",
-        "{selected_protocol_bundle_ids}",
-        "<protocol_bundle_load_manifest>",
-        "{protocol_bundle_load_manifest}",
-        "<protocol_bundle_context>",
-        "{protocol_bundle_context}",
-        "<protocol_bundle_verifier_extensions>",
-        "{protocol_bundle_verifier_extensions}",
-    )
-    for text in (planner_prompt, continuation):
-        _mf(text, *bundle_fragments, context="protocol bundle prompt placeholders")
-    assert "<protocol_bundles>" not in continuation
-
+    for name, text in (("plan-phase", plan_phase), ("execute-phase", execute_phase), ("verify-work", verify_work)):
+        _ff(text, "protocol_bundle", context=f"{name} removed protocol bundle plumbing")
     _sf(
         plan_phase,
-        "Use the protocol bundle handoff as the primary specialized method/domain surface",
-        context="plan-phase protocol bundle handoff semantics",
-    )
-    _mf(
-        plan_phase,
-        "- `{selected_protocol_bundle_ids}` -> {selected_protocol_bundle_ids}",
-        "- `{protocol_bundle_load_manifest}` -> {protocol_bundle_load_manifest}",
-        "- `{protocol_bundle_verifier_extensions}` -> {protocol_bundle_verifier_extensions}",
-        "<protocol_bundle_load_manifest>",
-        context="plan-phase protocol bundle fields",
-    )
-    _mf(
-        research_phase,
-        "`selected_protocol_bundle_ids`, `protocol_bundle_load_manifest`, and `protocol_bundle_verifier_extensions`",
-        "<protocol_bundle_verifier_extensions>",
-        context="research-phase protocol bundle fields",
+        "Fixed requirements",
+        "Suggested approach",
+        "leave these adaptable",
+        context="plan-phase lean method boundary",
     )
     _sf(
-        research_phase,
-        "selected_protocol_bundle_ids` is non-empty",
-        "protocol_bundle_load_manifest",
-        "verifier_extensions",
-        context="research-phase protocol bundle semantics",
-    )
-    _mf(
         execute_phase,
-        "<selected_protocol_bundle_ids>{selected_protocol_bundle_ids}</selected_protocol_bundle_ids>",
-        "<protocol_bundle_load_manifest>{protocol_bundle_load_manifest}</protocol_bundle_load_manifest>",
-        "<protocol_bundle_verifier_extensions>{protocol_bundle_verifier_extensions}</protocol_bundle_verifier_extensions>",
-        "`{protocol_bundle_verifier_extensions}`: From checkpoint_resume init JSON",
-        context="execute-phase protocol bundle fields",
-    )
-    _s(execute_phase, "execute-phase protocol bundle semantics", "protocol verifier extensions")
-    _m(
-        execute_plan,
-        "execute-plan protocol bundle fields",
-        "protocol_bundle_load_manifest",
-        "protocol_bundle_verifier_extensions",
-    )
-    _m(verify_phase, "verify-phase protocol bundle fields", "protocol_bundle_verifier_extensions")
-    _m(
-        verify_work,
-        "verify-work protocol bundle fields",
-        "protocol_bundle_verifier_extensions",
-        "<protocol_bundle_load_manifest>",
+        "The current thread owns scheduling",
+        "Load only the selected role brief",
+        context="execute-phase lean role routing",
     )
     _sf(
         verify_work,
-        "primary bundle-extension surface",
-        "protocol_bundle_verifier_extensions",
-        context="verify-work protocol bundle checklist source",
-    )
-    _sf(planner_agent, "selected protocol bundle context", context="planner protocol bundle context")
-    _mf(checker_agent, "protocol_bundle_coverage", context="plan checker protocol bundle field")
-    _s(
-        executor_agent,
-        "executor protocol bundle routing",
-        "additive routing hints",
-        "first additive specialization pass",
-    )
-    _sf(
-        verifier_agent,
-        "bundle checklist extensions",
-        "prefer `protocol_bundle_verifier_extensions`",
-        "`protocol_bundle_context` from init JSON",
-        context="verifier protocol bundle checklist",
-    )
-    _sf(
-        executor_guide,
-        "fallback index",
-        "manual cross-check",
-        "not a default route",
-        context="executor subfield guide protocol bundle fallback",
+        "user-confirmed",
+        "risk-matched",
+        "one authoritative VERIFICATION.md",
+        context="verify-work lean check routing",
     )
 
-
-def test_quick_reference_context_passes_protocol_bundle_fields_but_default_stays_free() -> None:
+def test_quick_keeps_reference_context_and_planner_stages_out_of_default_route() -> None:
     quick = _workflow_authority_text("quick")
 
-    planner_reference_branch = re.search(
-        r"If `TASK_AUTHORING_INIT\.staged_loading\.stage_id` is `reference_context`, append this selected reference payload:(.*?)</planning_context>",
-        quick,
-        flags=re.DOTALL,
-    )
-    assert planner_reference_branch is not None
-    _mf(
-        planner_reference_branch.group(1),
-        "<selected_protocol_bundle_ids>",
-        "{selected_protocol_bundle_ids}",
-        "<protocol_bundle_load_manifest>",
-        "{protocol_bundle_load_manifest}",
-        "<protocol_bundle_verifier_extensions>",
-        "{protocol_bundle_verifier_extensions}",
-        context="quick planner reference protocol bundle placeholders",
-    )
-    assert "<protocol_bundle_context>" not in planner_reference_branch.group(1)
-
-    executor_reference_branch = re.search(
-        r"If the selected planner stage was `reference_context`, pass through the selected reference payload:(.*?)<constraints>",
-        quick,
-        flags=re.DOTALL,
-    )
-    assert executor_reference_branch is not None
-    _mf(
-        executor_reference_branch.group(1),
-        "<selected_protocol_bundle_ids>",
-        "{selected_protocol_bundle_ids}",
-        "<protocol_bundle_load_manifest>",
-        "{protocol_bundle_load_manifest}",
-        "<protocol_bundle_verifier_extensions>",
-        "{protocol_bundle_verifier_extensions}",
-        context="quick executor reference protocol bundle placeholders",
-    )
-    assert "<protocol_bundle_context>" not in executor_reference_branch.group(1)
-
-    default_prefix = quick.split(
-        "If `TASK_AUTHORING_INIT.staged_loading.stage_id` is `reference_context`, append this selected reference payload:",
-        1,
-    )[0]
-    _m(default_prefix, "quick command task-authoring default reference runtime", "`task_authoring`")
-    _s(
-        default_prefix,
-        "quick command task-authoring default reference semantics",
-        "Default Reference Runtime",
-        "not loaded",
-    )
-    _ff(
-        default_prefix,
-        "{selected_protocol_bundle_ids}",
-        "{protocol_bundle_context}",
-        context="quick command pre-reference bundle placeholders",
-    )
+    _ff(quick, "reference_context", "task_authoring", context="quick removed stages")
+    _sf(quick, "Read the minimum project context", "Do not invoke `gpd-planner`", context="quick lean context")
 
 
 def test_executor_bundle_fallback_stays_generic_when_no_bundle_fits() -> None:
@@ -6458,99 +5823,34 @@ def test_runtime_parity_docs_use_canonical_model_resolution_and_generic_handoff_
     model_resolution = (REFERENCES_DIR / "orchestration" / "model-profile-resolution.md").read_text(encoding="utf-8")
     agent_delegation = (REFERENCES_DIR / "orchestration" / "agent-delegation.md").read_text(encoding="utf-8")
     execute_phase = _workflow_authority_text("execute-phase")
-    execute_plan = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
     quick = _workflow_authority_text("quick")
 
     _s(model_resolution, "model profile resolution", "Do not scrape", "`GPD/config.json`", "directly in workflows")
     _m(model_resolution, "model profile resolution commands", "gpd resolve-tier", "gpd resolve-model")
     _s(agent_delegation, "agent delegation parity", "Delegation Contract", "Return-envelope parity")
     _s(
-        execute_plan,
-        "execute-plan handoff authority",
-        "control decision authority throughout execution",
-        "Handoff verification",
+        execute_phase,
+        "execute-phase handoff authority",
+        "The current thread owns scheduling",
+        "compact `gpd_return`",
     )
-    _sf(execute_phase, "Handoff verification", context="execute-phase handoff authority")
     _s(
         execute_phase,
         "execute-phase false failure guard",
-        "false failure",
-        "delivered work",
-        "child-listed",
-        "artifacts",
+        "validate returned files and scientific claims",
+        "compact `gpd_return`",
     )
-    _m(quick, "quick planner delegation", "First, read {GPD_AGENTS_DIR}/gpd-planner.md for your role and instructions.")
-    _sf(quick, "Handoff verification", context="quick handoff verification")
-    _sf(
-        quick,
-        "staged quick init",
-        "task-bootstrap",
-        "default small-task path",
-        "`reference_context`",
-        "tasks that need active project anchors",
-        context="quick staged loading",
-    )
-    _mf(
-        quick,
-        'gpd --raw init quick "$DESCRIPTION" --stage task_bootstrap',
-        'gpd --raw init quick "$DESCRIPTION" --stage task_authoring',
-        'gpd --raw init quick "$DESCRIPTION" --stage reference_context',
-        "project_contract_load_info.status",
-        "project_contract_validation.valid",
-        "project_contract_validation",
-        "project_contract_load_info",
-        context="quick staged init commands and fields",
-    )
-    _sf(
-        quick,
-        "Quick mode",
-        "Inherit `project_contract`",
-        "`project_contract_gate.authoritative`",
-        "true",
-        context="quick project contract gate",
-    )
+    _sf(quick, "Do not invoke `gpd-planner`", "one SUMMARY", context="quick lean handoff")
 
-    _s(quick, "quick reference context", "default small-task path", "Reference runtime:", "not loaded")
-    _assert_init_placeholders_visible(
-        quick,
-        (
-            "project_contract_gate",
-            "project_contract_load_info",
-            "project_contract_validation",
-            "contract_intake",
-        ),
-        context="quick contract gate placeholders",
-    )
-    assert "gpd validate plan-preflight" in quick
-    assert "references/orchestration/continuation-boundary.md" in quick
-    assert "classifyHandoffIfNeeded" not in execute_phase
-    assert "classifyHandoffIfNeeded" not in execute_plan
-    assert "classifyHandoffIfNeeded" not in quick
-    assert "cat GPD/config.json" not in model_resolution
-    assert "print(c.get('model_profile', 'review'))" not in execute_phase
-
-
-def test_verify_work_gap_closure_delegation_surfaces_contract_gate_inputs() -> None:
+def test_verify_work_routes_gaps_without_gap_closure_delegation() -> None:
     verify_work = _workflow_authority_text("verify-work")
 
-    _assert_init_placeholders_visible(
+    _ff(verify_work, "tool_requirements", "contract_intake", "effective_reference_intake", context="verify-work no gap planner payload")
+    _sf(
         verify_work,
-        (
-            "project_contract_gate",
-            "project_contract_load_info",
-            "project_contract_validation",
-            "contract_intake",
-            "effective_reference_intake",
-        ),
-        context="verify-work contract gate placeholders",
-    )
-    _m(verify_work, "verify-work tool requirement key", "tool_requirements")
-    _assert_semantic_concept(
-        verify_work,
-        "verify-work owns local hard requirements",
-        required="hard requirements explicit",
-        forbidden="The shared planner template owns the canonical planning policy and contract gate.",
-        context="verify-work hard requirement planning boundary",
+        "offer numbered next actions",
+        "Do not invoke a planner, checker repair loop",
+        context="verify-work gap routing boundary",
     )
 
 
@@ -6598,13 +5898,11 @@ def test_decisive_comparisons_paper_quality_artifacts_and_profile_invariants_are
     _mf(new_project, '"review_cadence": "dense"', "Dense review cadence", context="dense review default")
     _sf(
         execute_phase,
-        "prior decisive `contract_results`",
-        "decisive `comparison_verdicts`",
+        "decisive prior results",
         "explicit approach lock",
+        "SUMMARY.md",
         context="execute-phase decisive prior evidence",
     )
-    _mf(execute_phase, "paper/FIGURE_TRACKER.md", context="execute-phase figure tracker path")
-    assert "GPD/paper/FIGURE_TRACKER.md" not in execute_phase
     _mf(scoring, "figure_registry", "manuscript-root `FIGURE_TRACKER.md`", context="scoring figure fields")
     _m(artifact_surfacing, "artifact surfacing paper outputs", "paper/<topic_stem>.tex", "paper/<topic_stem>.pdf")
     _mf(hypothesis_protocol, "ARTIFACT-MANIFEST.json", "MANUSCRIPT_TEX", context="hypothesis protocol manifest fields")
@@ -6813,7 +6111,7 @@ def test_adaptive_mode_and_review_cadence_docs_stay_aligned() -> None:
     _assert_semantic_concept(
         plan_phase,
         "plan-phase adaptive mode evidence gate",
-        required=("decisive evidence", "explicit approach lock"),
+        required=("decisive evidence", "explicitly locks one"),
         forbidden=("phase 1-2", "phase 3+", "N≥3"),
         context="plan-phase adaptive mode stale thresholds",
     )
@@ -6829,7 +6127,7 @@ def test_adaptive_mode_and_review_cadence_docs_stay_aligned() -> None:
         "repair the stored contract",
         context="new-milestone adaptive mode gate",
     )
-    _s(verify_work, "verify-work review cadence floor", "same contract-critical floor")
+    _s(verify_work, "verify-work selected check floor", "user-confirmed", "risk-matched")
     _m(set_profile, "set-profile review cadence field boundary", "does NOT rewrite `execution.review_cadence`")
     _f(set_profile, "set-profile stale cadence field", "verify_between_waves")
     _s(settings, "settings review cadence independence", "independent of `model_profile`", "`research_mode`")
@@ -6946,37 +6244,14 @@ def test_help_and_execution_surfaces_wire_tangent_control_path() -> None:
     assert re.search(
         r"gpd:tangent[^\n]*?(?:tangent|side investigation|alternative direction|parallel)", help_workflow, re.I
     )
-    _p(plan_phase, "plan-phase tangent command surface", "gpd:tangent")
-    assert re.search(r"gpd:tangent.*?(?:side|alternative|parallel|branch)", plan_phase, re.I | re.S)
-    _p(execute_phase, "execute-phase tangent command surface", "gpd:tangent")
-    assert re.search(r"gpd:tangent.*?(?:branch|follow-up|alternative)", execute_phase, re.I | re.S)
-    _m(execute_phase, "execute-phase tangent return fields", "tangent_summary", "tangent_decision")
-    _assert_prompt_concepts(
-        execute_phase,
-        {
-            "live execution tangent bridge": (
-                "tangent proposal",
-                "tangent_summary",
-                "tangent_decision",
-            ),
-            "no executor-initiated side work": ("executor initiative",),
-        },
-        context="execute-phase tangent control",
-    )
-    _m(execute_plan, "execute-plan tangent return fields", "tangent_summary", "tangent_decision")
-    _assert_prompt_concepts(
-        execute_plan,
-        {
-            "bounded stop tangent payload": (
-                "bounded stop",
-                "same execution payload",
-                "new event family",
-                "tangent_summary",
-                "tangent_decision",
-            ),
-            "telemetry cannot auto-branch": ("existing `execution` payload", "Do not auto-branch", "side work"),
-        },
-        context="execute-plan tangent control",
+    _ff(plan_phase, "gpd:tangent", context="plan-phase keeps tangent routing separate")
+    _ff(execute_phase, "gpd:tangent", context="execute-phase keeps tangent routing separate")
+    _sf(
+        tangent_workflow,
+        "Possible side investigation or alternative path",
+        "4-way decision model",
+        "proposal-first",
+        context="tangent dedicated chooser",
     )
     _mf(
         tangent_workflow,
@@ -7020,8 +6295,7 @@ def test_planner_and_plan_phase_keep_no_silent_branching_and_exploit_tangent_sup
     planner = (REPO_ROOT / "src/gpd/agents/gpd-planner.md").read_text(encoding="utf-8")
     tangent_model = (REFERENCES_DIR / "planning" / "planner-tangent-decision-model.md").read_text(encoding="utf-8")
     plan_phase = _workflow_authority_text("plan-phase")
-    for content in (planner + "\n" + tangent_model, plan_phase):
-        _s(content, "planner no silent tangent branching", "silently", "gpd:tangent", "gpd:branch-hypothesis")
+    _s(planner + "\n" + tangent_model, "planner no silent tangent branching", "silently", "gpd:tangent", "gpd:branch-hypothesis")
     _s(
         tangent_model,
         "planner tangent exploration boundary",
@@ -7046,17 +6320,8 @@ def test_planner_and_plan_phase_keep_no_silent_branching_and_exploit_tangent_sup
         },
         context="planner optional tangent suppression",
     )
-    _sf(
-        plan_phase,
-        "do not auto-create",
-        "git-backed branches",
-        "git.branching_strategy",
-        "suppresses optional tangents",
-        "user explicitly requests",
-        "gpd:branch-hypothesis",
-        "exploit mode",
-        context="plan-phase tangent suppression",
-    )
+    _sf(plan_phase, "Do not silently widen scope", "user", context="plan-phase tangent suppression")
+    _ff(plan_phase, "gpd:branch-hypothesis", "git.branching_strategy", context="plan-phase no branch machinery")
 
 
 def test_help_surfaces_describe_regression_check_as_metadata_scan_not_full_reverification() -> None:

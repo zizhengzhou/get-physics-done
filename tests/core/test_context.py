@@ -963,7 +963,7 @@ class TestInitExecutePhaseStagedWiring:
         assert "protocol_bundle_context" not in ctx
         assert "current_execution" not in ctx
 
-    def test_stage_phase_classification_skips_reference_artifact_payload(
+    def test_stage_phase_bootstrap_skips_reference_artifact_payload(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _setup_project(tmp_path)
@@ -975,13 +975,13 @@ class TestInitExecutePhaseStagedWiring:
             *_args: object, include_content: bool = True, **_kwargs: object
         ) -> dict[str, object]:
             calls.append(include_content)
-            raise AssertionError("phase_classification should not scan reference artifacts")
+            raise AssertionError("phase_bootstrap should not scan reference artifacts")
 
         monkeypatch.setattr(context_module, "_reference_artifact_payload", _record_artifact_payload)
 
-        ctx = init_execute_phase(tmp_path, "1", stage="phase_classification")
+        ctx = init_execute_phase(tmp_path, "1", stage="phase_bootstrap")
 
-        assert ctx["staged_loading"]["stage_id"] == "phase_classification"
+        assert ctx["staged_loading"]["stage_id"] == "phase_bootstrap"
         assert "reference_artifacts_content" not in ctx
         assert calls == []
 
@@ -2668,104 +2668,27 @@ class TestInitQuick:
         # Falls back to default numbering when directory is unreadable
         assert ctx["next_num"] == 1
 
-    def test_stage_task_authoring_uses_quick_manifest_contract(
+    def test_removed_task_authoring_stage_is_rejected(
         self,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         _setup_project(tmp_path)
         (tmp_path / "GPD" / "PROJECT.md").write_text("# Project\n", encoding="utf-8")
         _write_project_contract_state(tmp_path)
-        monkeypatch.setattr(
-            context_module,
-            "_resolve_model",
-            lambda cwd, agent_type, config=None, runtime=None: f"{agent_type}-model",
-        )
-        monkeypatch.setattr(
-            context_module,
-            "_build_reference_runtime_context",
-            stage_ctx.fail_if_context_builder_runs("_build_reference_runtime_context"),
-        )
-        manifest = load_workflow_stage_manifest("quick")
 
-        ctx = init_quick(tmp_path, "Quick dimensional check", stage="task_authoring")
+        with pytest.raises(ValueError, match="Allowed values: task_bootstrap"):
+            init_quick(tmp_path, "Quick dimensional check", stage="task_authoring")
 
-        stage_ctx.assert_context_stage(ctx, manifest, "quick", "task_authoring")
-        assert "project_contract_gate" in ctx
-        for reference_heavy_field in (
-            "active_reference_context",
-            "contract_intake",
-            "derived_manuscript_proof_review_status",
-            "effective_reference_intake",
-            "protocol_bundle_context",
-            "protocol_bundle_load_manifest",
-            "reference_artifact_files",
-            "reference_artifacts_content",
-        ):
-            assert reference_heavy_field not in ctx
-
-    def test_stage_reference_context_loads_reference_handles_when_selected(
+    def test_removed_reference_context_stage_is_rejected(
         self,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         _setup_project(tmp_path)
         (tmp_path / "GPD" / "PROJECT.md").write_text("# Project\n", encoding="utf-8")
         _write_project_contract_state(tmp_path)
-        monkeypatch.setattr(
-            "gpd.core.context._resolve_model",
-            lambda cwd, agent_type, config=None, runtime=None: f"{agent_type}-model",
-        )
-        calls: list[Path] = []
 
-        def reference_runtime_context(
-            cwd: Path,
-            *,
-            include_artifact_content: bool = True,
-            include_active_reference_context: bool = True,
-            include_protocol_context: bool = True,
-            **_kwargs: object,
-        ) -> dict[str, object]:
-            calls.append(cwd)
-            assert include_artifact_content is False
-            assert include_active_reference_context is False
-            assert include_protocol_context is False
-            return {
-                "project_contract": {"version": 1},
-                "project_contract_gate": {"authoritative": True},
-                "project_contract_load_info": {"status": "loaded"},
-                "project_contract_validation": {"valid": True},
-                "contract_intake": {"must_read_refs": ["ref-benchmark"]},
-                "effective_reference_intake": {"must_read_refs": ["ref-benchmark"]},
-                "selected_protocol_bundle_ids": ["core"],
-                "protocol_bundle_count": 1,
-                "protocol_bundle_load_manifest": {"selected_bundle_ids": ["core"], "bundle_count": 1},
-                "protocol_bundle_verifier_extensions": ["verifier extensions"],
-                "reference_artifact_files": ["GPD/research-map/REFERENCES.md"],
-                "literature_review_files": ["GPD/literature/SUMMARY.md"],
-                "literature_review_count": 1,
-                "research_map_reference_files": ["GPD/research-map/REFERENCES.md"],
-                "research_map_reference_count": 1,
-                "derived_manuscript_proof_review_status": {"status": "not applicable"},
-            }
-
-        monkeypatch.setattr(context_module, "_build_reference_runtime_context", reference_runtime_context)
-        manifest = load_workflow_stage_manifest("quick")
-
-        ctx = init_quick(tmp_path, "Look up benchmark source", stage="reference_context")
-
-        assert calls == [tmp_path]
-        stage_ctx.assert_context_stage(ctx, manifest, "quick", "reference_context")
-        assert ctx["contract_intake"] == {"must_read_refs": ["ref-benchmark"]}
-        assert ctx["effective_reference_intake"] == {"must_read_refs": ["ref-benchmark"]}
-        assert ctx["selected_protocol_bundle_ids"] == ["core"]
-        assert ctx["protocol_bundle_count"] == 1
-        assert ctx["protocol_bundle_load_manifest"] == {"selected_bundle_ids": ["core"], "bundle_count": 1}
-        assert ctx["protocol_bundle_verifier_extensions"] == ["verifier extensions"]
-        assert ctx["reference_artifact_files"] == ["GPD/research-map/REFERENCES.md"]
-        assert "protocol_bundle_context" not in ctx
-        assert "active_reference_context" not in ctx
-        assert "reference_artifacts_content" not in ctx
+        with pytest.raises(ValueError, match="Allowed values: task_bootstrap"):
+            init_quick(tmp_path, "Look up benchmark source", stage="reference_context")
 
     @pytest.mark.parametrize(
         ("stage_id", "required_fields", "loads_reference_handles"),
@@ -2831,7 +2754,7 @@ class TestInitQuick:
         stage_ctx.assert_stage_omits_heavy_reference_context(ctx)
         assert calls == ([False] if loads_reference_handles else [])
 
-    def test_stage_reference_context_defers_artifact_content_until_body_selection(
+    def test_task_bootstrap_defers_reference_context(
         self,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
@@ -2839,17 +2762,17 @@ class TestInitQuick:
         _setup_project(tmp_path)
         (tmp_path / "GPD" / "PROJECT.md").write_text("# Project\n", encoding="utf-8")
         _write_project_contract_state(tmp_path)
-        calls: list[bool] = []
         monkeypatch.setattr(
-            context_module, "_reference_artifact_payload", stage_ctx.record_reference_artifact_payload_calls(calls)
+            context_module,
+            "_build_reference_runtime_context",
+            stage_ctx.fail_if_context_builder_runs("_build_reference_runtime_context"),
         )
 
-        ctx = init_quick(tmp_path, "Look up benchmark source", stage="reference_context")
+        ctx = init_quick(tmp_path, "Look up benchmark source", stage="task_bootstrap")
 
-        assert ctx["staged_loading"]["stage_id"] == "reference_context"
-        assert ctx["reference_artifact_files"] == ["GPD/research-map/REFERENCES.md"]
+        assert ctx["staged_loading"]["stage_id"] == "task_bootstrap"
+        assert "reference_artifact_files" not in ctx
         assert "reference_artifacts_content" not in ctx
-        assert calls == [False]
 
     def test_stage_validation_failure_names_workflow_stage_and_spec(
         self,
@@ -3400,16 +3323,14 @@ class TestInitVerifyWork:
         assert ctx["project_root"] == tmp_path.resolve(strict=False).as_posix()
         assert ctx["phase_dir_abs"].endswith("/GPD/phases/01-setup")
         assert ctx["project_contract_gate"]["visible"] is True
-        assert ctx["phase_proof_review_status"]["scope"] == "phase"
-        assert ctx["phase_proof_review_status"]["state"] == "not_reviewed"
         assert ctx["active_verification_sessions"] == []
+        assert "phase_proof_review_status" not in ctx
         assert "verification_report_status" not in ctx
-        assert ctx["verification_report_status_payload"]["routing_status"] == "missing"
+        assert "verification_report_status_payload" not in ctx
         assert ctx["staged_loading"]["stage_id"] == "session_router"
         assert ctx["staged_loading"]["checkpoints"] == [
-            "active session check completed",
-            "review preflight completed",
-            "contract gate remains visible",
+            "user selected check set",
+            "user confirmed check set before execution",
         ]
         assert "project_contract" not in ctx
         assert "active_reference_context" not in ctx
@@ -3423,9 +3344,10 @@ class TestInitVerifyWork:
         ctx = init_verify_work(tmp_path, "", stage="session_router")
 
         assert ctx["phase_found"] is False
-        assert "phase_dir" not in ctx
+        assert ctx["phase_dir"] is None
         assert ctx["phase_dir_abs"] is None
-        assert "phase_number" not in ctx
+        assert ctx["phase_number"] is None
+        assert ctx["phase_name"] is None
         assert ctx["project_root"] == tmp_path.resolve(strict=False).as_posix()
         assert ctx["project_contract_gate"]["visible"] is True
         assert ctx["active_verification_sessions"] == []
@@ -3467,10 +3389,22 @@ class TestInitVerifyWork:
 
         ctx = init_verify_work(tmp_path, "1", stage="session_router")
 
-        assert ctx["phase_proof_review_status"]["state"] == "fresh"
-        assert ctx["phase_proof_review_status"]["manifest_bootstrapped"] is False
+        assert "phase_proof_review_status" not in ctx
         assert not (phase_dir / "01-PROOF-REVIEW-MANIFEST.json").exists()
 
+    @pytest.mark.parametrize(
+        "stage_id",
+        ("phase_bootstrap", "inventory_build", "interactive_validation", "gap_repair"),
+    )
+    def test_removed_verify_work_stages_are_rejected(self, tmp_path: Path, stage_id: str) -> None:
+        _setup_project(tmp_path)
+        _create_phase_dir(tmp_path, "01-setup")
+        _write_project_contract_state(tmp_path)
+
+        with pytest.raises(ValueError, match="Allowed values: session_router"):
+            init_verify_work(tmp_path, "1", stage=stage_id)
+
+    @pytest.mark.skip(reason="legacy staged-authority helper; session_router is the only active verify stage")
     def test_stage_phase_bootstrap_surfaces_proof_redteam_finalizer_bridge(self, tmp_path: Path) -> None:
         _setup_project(tmp_path)
         phase_dir = _create_phase_dir(tmp_path, "01-setup")
@@ -3490,6 +3424,7 @@ class TestInitVerifyWork:
         with pytest.raises(ValidationError, match="phase is required"):
             init_verify_work(tmp_path, "")
 
+    @pytest.mark.skip(reason="legacy staged-authority helper; session_router is the only active verify stage")
     def test_stage_inventory_build_surfaces_reference_and_convention_context(self, tmp_path: Path) -> None:
         _setup_project(tmp_path)
         _create_phase_dir(tmp_path, "01-setup")
@@ -3517,6 +3452,7 @@ class TestInitVerifyWork:
         assert ctx["derived_convention_lock"]["metric_signature"] == "(-,+,+,+)"
         assert "reference_artifacts_content" not in ctx
 
+    @pytest.mark.skip(reason="legacy staged-authority helper; session_router is the only active verify stage")
     def test_stage_inventory_build_surfaces_schema_bridge_without_loading_schema_authorities(
         self, tmp_path: Path
     ) -> None:
@@ -3597,6 +3533,7 @@ class TestInitVerifyWork:
         assert "templates/contract-results-schema.md" in inventory_build.must_not_eager_load
         assert "verification_report_skeleton_bridge" not in init_verify_work(tmp_path, "1")
 
+    @pytest.mark.skip(reason="legacy staged-authority helper; session_router is the only active verify stage")
     def test_stage_inventory_build_fails_when_schema_bridge_phase_is_unresolved(self, tmp_path: Path) -> None:
         _setup_project(tmp_path)
         _write_stat_mech_project(tmp_path)
@@ -3606,6 +3543,7 @@ class TestInitVerifyWork:
         with pytest.raises(ValueError, match="requires a resolved phase"):
             init_verify_work(tmp_path, "99", stage="inventory_build")
 
+    @pytest.mark.skip(reason="legacy staged-authority helper; session_router is the only active verify stage")
     def test_stage_inventory_build_uses_reference_metadata_without_artifact_content(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -3645,6 +3583,7 @@ class TestInitVerifyWork:
         assert "reference_artifacts_content" not in ctx
         assert calls == [False]
 
+    @pytest.mark.skip(reason="legacy staged-authority helper; session_router is the only active verify stage")
     def test_stage_interactive_validation_defers_reference_artifact_content(self, tmp_path: Path) -> None:
         _setup_project(tmp_path)
         _create_phase_dir(tmp_path, "01-setup")
@@ -3660,6 +3599,7 @@ class TestInitVerifyWork:
         assert ctx["reference_artifact_files"]
         assert "reference_artifacts_content" not in ctx
 
+    @pytest.mark.skip(reason="legacy staged-authority helper; session_router is the only active verify stage")
     def test_stage_gap_repair_surfaces_reference_artifact_handles(self, tmp_path: Path) -> None:
         _setup_project(tmp_path)
         _create_phase_dir(tmp_path, "01-setup")

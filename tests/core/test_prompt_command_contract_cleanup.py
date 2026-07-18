@@ -317,16 +317,23 @@ def test_export_logs_uses_raw_prefixless_command_context_preflight() -> None:
     _assert_forbidden(workflow, "export-logs no runtime-prefixed command example", "gpd:export-logs --command gpd:execute-phase")
 
 
-def test_execute_phase_routes_convention_repair_to_validate_conventions_not_inline_notation() -> None:
+def test_execute_phase_keeps_convention_repair_out_of_execution() -> None:
     workflow = _read(WORKFLOWS_DIR / "execute-phase.md")
 
     _assert_forbidden(workflow, "execute-phase no inline notation spawn", 'subagent_type="gpd-notation-coordinator"')
-    _assert_machine(workflow, "execute-phase notation repair command route", "route through `gpd:validate-conventions`")
+    _assert_forbidden(workflow, "execute-phase no automatic notation workflow", "gpd:validate-conventions")
+    _assert_semantic(
+        workflow,
+        "execute-phase convention check is user selected",
+        "Choose specific check type(s)",
+        "conventions",
+        "Confirm the selected set before dispatch",
+    )
     _assert_semantic(
         workflow,
         "execute-phase notation repair boundary",
-        "Do not spawn `gpd-notation-coordinator` from `execute-phase`",
-        "fresh continuation handoff owns any notation-coordinator work",
+        "execute performs no automatic notation repair",
+        "Route any repair that changes the convention authority",
     )
     _assert_forbidden(workflow, "execute-phase no stale convention markers", "CONVENTION UPDATE", "CONVENTION CONFLICT")
 

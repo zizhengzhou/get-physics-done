@@ -21,9 +21,11 @@ from gpd.contracts import (
 )
 from gpd.core.child_return_application import (
     RETURN_MALFORMED_BLOCKING_FAILURE_CLASS,
+    ApplyChildReturnBatchResult,
     ApplyChildReturnFailure,
     ApplyChildReturnResult,
     apply_child_return_updates,
+    apply_child_return_updates_batch,
 )
 from gpd.core.constants import (
     PHASES_DIR_NAME,
@@ -58,6 +60,7 @@ from gpd.core.utils import (
 
 __all__ = [
     "ApplyChildReturnResult",
+    "ApplyChildReturnBatchResult",
     "CurrentTimestampResult",
     "DecisionEntry",
     "GenerateSlugResult",
@@ -73,6 +76,7 @@ __all__ = [
     "cmd_generate_slug",
     "cmd_history_digest",
     "cmd_apply_return_updates",
+    "cmd_apply_return_updates_batch",
     "cmd_regression_check",
     "cmd_summary_extract",
     "cmd_validate_return",
@@ -853,6 +857,56 @@ def cmd_apply_return_updates(
     result = apply_child_return_updates(cwd, validation.envelope, checkpoint_resume_file=checkpoint_resume_file)
     if validation.warnings:
         result.warnings.extend(warning for warning in validation.warnings if warning not in result.warnings)
+    return result
+
+
+@instrument_gpd_function("commands.apply_return_updates_batch")
+def cmd_apply_return_updates_batch(
+    cwd: Path,
+    file_paths: list[Path],
+    *,
+    checkpoint_resume_files: list[str | Path | None] | None = None,
+    dry_run: bool = False,
+    expected_revision: str | None = None,
+) -> ApplyChildReturnBatchResult:
+    """Validate every return first, then apply the batch with one state write."""
+
+    if not file_paths:
+        return ApplyChildReturnBatchResult(passed=False, status="failed", errors=["at least one return file is required"])
+
+    envelopes = []
+    warnings: list[str] = []
+    for path in file_paths:
+        content = safe_read_file(path)
+        if content is None:
+            return ApplyChildReturnBatchResult(
+                passed=False,
+                status="failed",
+                return_count=len(file_paths),
+                errors=[f"File not found: {path}"],
+                dry_run=dry_run,
+            )
+        validation = validate_gpd_return_markdown(content)
+        if not validation.passed or validation.envelope is None:
+            return ApplyChildReturnBatchResult(
+                passed=False,
+                status="failed",
+                return_count=len(file_paths),
+                errors=[f"{path}: {error}" for error in validation.errors],
+                warnings=list(validation.warnings),
+                dry_run=dry_run,
+            )
+        envelopes.append(validation.envelope)
+        warnings.extend(validation.warnings)
+
+    result = apply_child_return_updates_batch(
+        cwd,
+        envelopes,
+        checkpoint_resume_files=checkpoint_resume_files,
+        dry_run=dry_run,
+        expected_revision=expected_revision,
+    )
+    result.warnings.extend(warning for warning in warnings if warning not in result.warnings)
     return result
 
 

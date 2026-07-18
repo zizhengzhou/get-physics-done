@@ -35,13 +35,14 @@ def test_execute_phase_uses_canonical_apply_return_updates_path() -> None:
     assert "WARNING: validate-return failed" not in text
 
 
-def test_execute_phase_keeps_artifact_gates_explicit() -> None:
+def test_execute_phase_keeps_artifact_acceptance_root_owned_without_auto_proof_gate() -> None:
     text = _read(EXECUTE_PHASE)
 
-    assert "proof_redteam_gate" in text
-    assert "-PROOF-REDTEAM.md" in text
-    assert "status: passed" in text
-    assert "gpd-check-proof" in text
+    assert "proof_redteam_gate" not in text
+    assert "gpd-check-proof" not in text
+    assert "validate returned files and scientific claims before accepting them" in " ".join(text.split())
+    assert "apply-return-updates" in text
+    assert "Root alone performs the resulting shared-state write" in text
 
 
 def test_execute_plan_update_current_position_uses_canonical_applicator() -> None:

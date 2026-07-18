@@ -77,6 +77,7 @@ _ARXIV_EXTRA_PREREQUISITE = (
     "Install GPD with the `arxiv` Python extra in the same environment before enabling gpd-arxiv."
 )
 _EXPECTED_OPTIONAL_DEPENDENCIES = {
+    "mcp": ["mcp>=1.27.0"],
     "paper": ["cairosvg>=2.7.0", "pypdf>=5.0"],
     "arxiv": ["arxiv-mcp-server[pdf]>=0.4.11", "arxiv>=2.4.1", "httpx>=0.27", "cairosvg>=2.7.0", "pypdf>=5.0"],
 }
@@ -97,6 +98,7 @@ _EXPECTED_OPTIONAL_IMPORT_LOCATIONS = {
     "pypdf": {"src/gpd/core/artifact_text.py", "src/gpd/mcp/paper/compiler.py"},
 }
 _EXPECTED_OPTIONAL_DEPENDENCY_EXTRAS = {
+    "mcp": {"mcp"},
     "arxiv": {"arxiv"},
     "arxiv-mcp-server": {"arxiv"},
     "cairosvg": {"arxiv", "paper"},
@@ -423,7 +425,6 @@ def _string_constant_assignments(repo_root: Path, relative_path: str) -> dict[st
 def _expected_runtime_dependency_names() -> set[str]:
     return {
         "jinja2",
-        "mcp",
         "pillow",
         "pybtex",
         "pydantic",
@@ -1475,7 +1476,8 @@ def test_public_runtime_dependency_surface_stays_curated() -> None:
     optional = project.get("optional-dependencies", {})
 
     assert _normalized_dependency_names(dependencies) == _expected_runtime_dependency_names()
-    assert "mcp>=1.27.0" in dependencies
+    assert "mcp>=1.27.0" not in dependencies
+    assert "mcp>=1.27.0" in optional.get("mcp", [])
     assert not any(item.startswith("mcp[") for item in dependencies)
     assert optional == _EXPECTED_OPTIONAL_DEPENDENCIES
 
@@ -1491,9 +1493,9 @@ def test_uv_lock_tracks_runtime_dependency_extras() -> None:
     requires_dist = metadata.get("requires-dist")
     assert isinstance(requires_dist, list)
 
-    assert [item for item in dependencies if isinstance(item, dict) and item.get("name") == "mcp"] == [{"name": "mcp"}]
+    assert [item for item in dependencies if isinstance(item, dict) and item.get("name") == "mcp"] == []
     assert [item for item in requires_dist if isinstance(item, dict) and item.get("name") == "mcp"] == [
-        {"name": "mcp", "specifier": ">=1.27.0"}
+        {"name": "mcp", "specifier": ">=1.27.0", "marker": "extra == 'mcp'"}
     ]
 
 

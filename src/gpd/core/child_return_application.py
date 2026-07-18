@@ -13,6 +13,9 @@ fail-closed:
 
 from __future__ import annotations
 
+import json
+import shutil
+import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,7 +27,6 @@ from gpd.core.checkpoint_intent import (
     CheckpointIntentResolutionContext,
     resolve_checkpoint_intent_bounded_segment,
 )
-from gpd.core.constants import ProjectLayout
 from gpd.core.continuation import (
     RESUMABLE_SEGMENT_STATUSES,
     ContinuationBoundedSegment,
@@ -41,6 +43,7 @@ from gpd.core.return_contract import (
 )
 from gpd.core.state import (
     StateUpdateResult,
+    _write_state_pair_locked,
     load_state_json_readonly,
     state_add_blocker,
     state_add_decision,
@@ -48,7 +51,10 @@ from gpd.core.state import (
     state_clear_continuation_bounded_segment,
     state_record_metric,
     state_record_session,
+    state_revision,
     state_set_continuation_bounded_segment,
+    state_storage_override,
+    state_storage_paths,
     state_update_progress,
 )
 from gpd.core.utils import atomic_write, file_lock
@@ -56,6 +62,7 @@ from gpd.core.utils import atomic_write, file_lock
 __all__ = [
     "APPLICATOR_FAILED_FAILURE_CLASS",
     "ApplyChildReturnResult",
+    "ApplyChildReturnBatchResult",
     "ApplyChildReturnFailure",
     "SUPPORTED_CONTINUATION_UPDATE_FIELDS",
     "SUPPORTED_STATE_UPDATE_FIELDS",
@@ -63,6 +70,7 @@ __all__ = [
     "RETURN_MALFORMED_REPAIRABLE_FAILURE_CLASS",
     "RETURN_MISSING_FAILURE_CLASS",
     "apply_child_return_updates",
+    "apply_child_return_updates_batch",
 ]
 
 
@@ -147,6 +155,22 @@ class ApplyChildReturnResult(BaseModel):
     primary_failure_class: str | None = None
     failure_classes: list[str] = Field(default_factory=list)
     failures: list[ApplyChildReturnFailure] = Field(default_factory=list)
+
+
+class ApplyChildReturnBatchResult(BaseModel):
+    """Outcome of an isolated, all-or-nothing batch of child returns."""
+
+    passed: bool
+    status: str
+    mutated: bool = False
+    return_count: int = 0
+    items: list[ApplyChildReturnResult] = Field(default_factory=list)
+    files_written: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    revision_before: str | None = None
+    revision_after: str | None = None
+    dry_run: bool = False
 
 
 def apply_child_return_updates(
@@ -584,10 +608,128 @@ def _validate_checkpoint_bounded_segment_resume(
 
 
 def _capture_state_mutation_snapshot(cwd: Path) -> tuple[_FileSnapshot, ...]:
-    layout = ProjectLayout(cwd)
     return tuple(
         _capture_file_snapshot(path)
-        for path in (layout.state_json, layout.state_md, layout.state_json_backup, layout.state_intent)
+        for path in state_storage_paths(cwd)
+    )
+
+
+def apply_child_return_updates_batch(
+    cwd: Path,
+    envelopes: list[GpdReturnEnvelope],
+    *,
+    checkpoint_resume_files: list[str | Path | None] | None = None,
+    dry_run: bool = False,
+    expected_revision: str | None = None,
+) -> ApplyChildReturnBatchResult:
+    """Apply several returns in an isolated state pair, then commit once.
+
+    Each child applicator still uses the canonical validation and rollback
+    rules, but its writes are redirected to a temporary state pair.  The real
+    project receives one atomic dual-file write only after every return passes.
+    """
+
+    actual_paths = state_storage_paths(cwd)
+    revision_before = state_revision(cwd)
+    if expected_revision is not None and expected_revision != revision_before:
+        return ApplyChildReturnBatchResult(
+            passed=False,
+            status="failed",
+            return_count=len(envelopes),
+            errors=["revision_conflict"],
+            revision_before=revision_before,
+            revision_after=revision_before,
+            dry_run=dry_run,
+        )
+
+    items: list[ApplyChildReturnResult] = []
+    errors: list[str] = []
+    warnings: list[str] = []
+    files_written: list[str] = []
+    checkpoint_files = checkpoint_resume_files or [None] * len(envelopes)
+    if len(checkpoint_files) != len(envelopes):
+        return ApplyChildReturnBatchResult(
+            passed=False,
+            status="failed",
+            return_count=len(envelopes),
+            errors=["checkpoint_resume_files must match return_count"],
+            revision_before=revision_before,
+            revision_after=revision_before,
+            dry_run=dry_run,
+        )
+
+    with tempfile.TemporaryDirectory(dir=actual_paths[0].parent, prefix=".gpd-return-batch-") as temp_dir:
+        temp_root = Path(temp_dir)
+        for source in actual_paths[:3]:
+            if source.exists():
+                shutil.copyfile(source, temp_root / source.name)
+
+        with state_storage_override(temp_root):
+            for envelope, checkpoint_file in zip(envelopes, checkpoint_files, strict=True):
+                item = apply_child_return_updates(cwd, envelope, checkpoint_resume_file=checkpoint_file)
+                items.append(item)
+                files_written.extend(item.files_written)
+                warnings.extend(item.warnings)
+                if not item.passed:
+                    errors.extend(f"return[{len(items) - 1}]: {error}" for error in item.errors)
+                    return ApplyChildReturnBatchResult(
+                        passed=False,
+                        status="failed",
+                        return_count=len(envelopes),
+                        items=items,
+                        files_written=list(dict.fromkeys(files_written)),
+                        errors=errors,
+                        warnings=list(dict.fromkeys(warnings)),
+                        revision_before=revision_before,
+                        revision_after=revision_before,
+                        dry_run=dry_run,
+                    )
+
+            final_json_path = temp_root / actual_paths[0].name
+            final_md_path = temp_root / actual_paths[1].name
+            try:
+                final_state = json.loads(final_json_path.read_text(encoding="utf-8"))
+                final_md = final_md_path.read_text(encoding="utf-8")
+            except (FileNotFoundError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                return ApplyChildReturnBatchResult(
+                    passed=False,
+                    status="failed",
+                    return_count=len(envelopes),
+                    items=items,
+                    errors=[f"batch state preview failed: {exc}"],
+                    revision_before=revision_before,
+                    revision_after=revision_before,
+                    dry_run=dry_run,
+                )
+
+        if not dry_run:
+            with file_lock(actual_paths[0]):
+                if expected_revision is not None and state_revision(cwd) != revision_before:
+                    return ApplyChildReturnBatchResult(
+                        passed=False,
+                        status="failed",
+                        return_count=len(envelopes),
+                        items=items,
+                        errors=["revision_conflict"],
+                        revision_before=revision_before,
+                        revision_after=state_revision(cwd),
+                        dry_run=dry_run,
+                    )
+                _write_state_pair_locked(cwd, state_obj=final_state, md_content=final_md)
+
+    mutated = any(item.mutated for item in items)
+    return ApplyChildReturnBatchResult(
+        passed=True,
+        status="completed",
+        mutated=mutated,
+        return_count=len(envelopes),
+        items=items,
+        files_written=list(dict.fromkeys([*files_written, "GPD/state.json", "GPD/STATE.md", "GPD/state.json.bak"])),
+        errors=errors,
+        warnings=list(dict.fromkeys(warnings)),
+        revision_before=revision_before,
+        revision_after=revision_before if dry_run else state_revision(cwd),
+        dry_run=dry_run,
     )
 
 

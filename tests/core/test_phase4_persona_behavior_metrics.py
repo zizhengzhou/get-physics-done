@@ -154,13 +154,11 @@ def test_verify_work_session_router_no_phase_routes_are_runtime_only() -> None:
         encoding="utf-8"
     )
 
-    assert "No-phase routing is choice-only:" in router
-    assert "active sessions present: ask the user to choose one numbered session" in router
-    assert "no active sessions present: ask for a phase and show the runtime route `gpd:verify-work <phase>`" in router
-    assert "replaces shell loops over `GPD/phases`" in router
-    assert "never render `gpd verify phase` or bare `gpd-verify-work`" in router
-    assert 'PHASE_INFO=$(gpd --raw roadmap get-phase "${PHASE_ARG}")' in router
-    assert '"${phase_number}"' not in router
+    compact = " ".join(router.split())
+    assert "Resolve the explicit phase or ask the user to choose an executed phase" in compact
+    assert 'gpd --raw init verify-work "$PHASE" --stage session_router' in compact
+    assert "Stop on missing phase artifacts" in compact
+    assert "Topic: Verification scope" in compact
     for forbidden_discovery in ("ls GPD/phases", "find GPD/phases", "for phase in GPD/phases"):
         assert forbidden_discovery not in router
 

@@ -210,7 +210,7 @@ def test_state_repair_sync_cli_fails_closed_when_primary_backup_and_markdown_are
         catch_exceptions=False,
     )
 
-    assert result.exit_code == 1, result.output
+    assert result.exit_code == 5, result.output
     payload = json.loads(result.output)
     assert payload["project_root"] == tmp_path.resolve().as_posix()
     assert payload["repaired"] is False
@@ -267,7 +267,7 @@ def test_sync_state_cli_repair_does_not_reenter_recent_project_from_wrong_folder
         ),
     )
 
-    assert repair.exit_code == 1, repair.output
+    assert repair.exit_code == 5, repair.output
     repair_payload = json.loads(repair.output)
     assert repair_payload["project_root"] == current.resolve().as_posix()
     assert repair_payload["repaired"] is False

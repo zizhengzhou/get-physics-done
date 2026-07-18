@@ -11,13 +11,17 @@ File locking prevents concurrent modification across supported platforms.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import logging
 import os
 import platform as py_platform
 import re
+import shutil
 import socket
-from contextlib import nullcontext
+import tempfile
+from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -166,6 +170,9 @@ __all__ = [
     "state_update",
     "state_update_progress",
     "state_validate",
+    "state_revision",
+    "state_storage_override",
+    "state_storage_paths",
     "sync_state_json",
     "validate_state_transition",
 ]
@@ -3096,20 +3103,49 @@ def generate_state_markdown(raw: dict) -> str:
 # ─── Dual-Write Engine ─────────────────────────────────────────────────────────
 
 
+_STATE_STORAGE_OVERRIDE: ContextVar[Path | None] = ContextVar("gpd_state_storage_override", default=None)
+_SUPPRESS_STATE_PROJECTIONS: ContextVar[bool] = ContextVar("gpd_suppress_state_projections", default=False)
+
+
+@contextmanager
+def state_storage_override(storage_root: Path):
+    """Temporarily redirect state files for an isolated mutation preview."""
+
+    root_token = _STATE_STORAGE_OVERRIDE.set(storage_root)
+    projection_token = _SUPPRESS_STATE_PROJECTIONS.set(True)
+    try:
+        yield
+    finally:
+        _SUPPRESS_STATE_PROJECTIONS.reset(projection_token)
+        _STATE_STORAGE_OVERRIDE.reset(root_token)
+
+
 def _planning_dir(cwd: Path) -> Path:
-    return ProjectLayout(cwd).gpd
+    return _STATE_STORAGE_OVERRIDE.get() or ProjectLayout(cwd).gpd
 
 
 def _state_json_path(cwd: Path) -> Path:
-    return ProjectLayout(cwd).state_json
+    return _planning_dir(cwd) / STATE_JSON_FILENAME
 
 
 def _state_md_path(cwd: Path) -> Path:
-    return ProjectLayout(cwd).state_md
+    return _planning_dir(cwd) / "STATE.md"
 
 
 def _intent_path(cwd: Path) -> Path:
-    return ProjectLayout(cwd).state_intent
+    return _planning_dir(cwd) / ".state-write-intent"
+
+
+def state_storage_paths(cwd: Path) -> tuple[Path, Path, Path, Path]:
+    """Return the active state, markdown, backup, and intent paths."""
+
+    state_json_path = _state_json_path(cwd)
+    return (
+        state_json_path,
+        _state_md_path(cwd),
+        state_json_path.parent / STATE_JSON_BACKUP_FILENAME,
+        _intent_path(cwd),
+    )
 
 
 _STATE_LOCK_TIMEOUT_SECONDS = 30.0
@@ -3582,6 +3618,31 @@ def _preserved_visible_project_contract_from_state_file(
     )
 
 
+def state_revision(cwd: Path) -> str | None:
+    """Return a deterministic revision for the authoritative state pair.
+
+    The revision is derived from exact UTF-8 bytes of ``state.json`` and
+    ``STATE.md``.  It is intentionally not persisted in either file, so a
+    read-only probe cannot create state churn or a new schema field.
+    """
+
+    chunks: list[bytes] = []
+    found = False
+    state_json_path, state_md_path, _backup_path, _intent_file = state_storage_paths(cwd)
+    for label, path in (("state.json", state_json_path), ("STATE.md", state_md_path)):
+        try:
+            content = path.read_bytes()
+        except (FileNotFoundError, OSError):
+            content = b""
+        else:
+            found = True
+        label_bytes = label.encode("ascii")
+        chunks.extend((len(label_bytes).to_bytes(2, "big"), label_bytes, len(content).to_bytes(8, "big"), content))
+    if not found:
+        return None
+    return hashlib.sha256(b"".join(chunks)).hexdigest()
+
+
 def _write_state_pair_locked(
     cwd: Path,
     *,
@@ -3611,6 +3672,18 @@ def _write_state_pair_locked(
     json_rendered = json.dumps(normalized, indent=2) + "\n"
     backup_rendered = json_rendered
 
+    # A successful no-op must preserve bytes, mtime, backup, and notification
+    # side effects.  This check is deliberately before temp files, intent
+    # markers, or recent-project projection are touched.
+    try:
+        current_json = json_path.read_text(encoding="utf-8")
+        current_md = md_path.read_text(encoding="utf-8")
+        current_backup = backup_path.read_text(encoding="utf-8")
+    except (FileNotFoundError, OSError, UnicodeDecodeError):
+        current_json = current_md = current_backup = None
+    if current_json == json_rendered and current_md == md_content and current_backup == backup_rendered:
+        return normalized
+
     try:
         atomic_write(json_tmp, json_rendered)
         atomic_write(md_tmp, md_content)
@@ -3638,7 +3711,8 @@ def _write_state_pair_locked(
                 pass
         raise
 
-    _refresh_recent_project_projection(cwd, normalized)
+    if not _SUPPRESS_STATE_PROJECTIONS.get():
+        _refresh_recent_project_projection(cwd, normalized)
     return normalized
 
 
@@ -4323,17 +4397,39 @@ def save_state_markdown(cwd: Path, md_content: str) -> dict:
 
 
 @instrument_gpd_function("state.repair_sync")
-def state_repair_sync(cwd: Path) -> SyncStateRepairResult:
+def state_repair_sync(
+    cwd: Path,
+    *,
+    dry_run: bool = False,
+    expected_revision: str | None = None,
+) -> SyncStateRepairResult:
     """Repair the dual state files through the recovery-aware backend path."""
 
-    layout = ProjectLayout(cwd)
+    if dry_run:
+        with _state_lock(cwd):
+            revision_before = state_revision(cwd)
+            if expected_revision is not None and expected_revision != revision_before:
+                return SyncStateRepairResult(repaired=False, reason="revision_conflict")
+            source_paths = state_storage_paths(cwd)[:3]
+            with tempfile.TemporaryDirectory(prefix=".gpd-state-repair-", dir=cwd) as tmp:
+                preview_root = Path(tmp)
+                for source in source_paths:
+                    if source.is_file():
+                        shutil.copy2(source, preview_root / source.name)
+                with state_storage_override(preview_root):
+                    return state_repair_sync(cwd)
+
+    state_json_path, state_md_path, state_backup_path, _intent_file = state_storage_paths(cwd)
     before = {
-        "STATE.md": safe_read_file(layout.state_md),
-        "state.json": safe_read_file(layout.state_json),
-        "state.json.bak": safe_read_file(layout.state_json_backup),
+        "STATE.md": safe_read_file(state_md_path),
+        "state.json": safe_read_file(state_json_path),
+        "state.json.bak": safe_read_file(state_backup_path),
     }
 
     with _state_lock(cwd):
+        revision_before = state_revision(cwd)
+        if expected_revision is not None and expected_revision != revision_before:
+            return SyncStateRepairResult(repaired=False, reason="revision_conflict")
         _recover_intent_locked(cwd)
         state_obj, integrity_issues, state_source = _load_state_json_with_integrity_issues(
             cwd,
@@ -4354,7 +4450,7 @@ def state_repair_sync(cwd: Path) -> SyncStateRepairResult:
 
         if state_source == "STATE.md":
             try:
-                md_content = layout.state_md.read_text(encoding="utf-8")
+                md_content = state_md_path.read_text(encoding="utf-8")
             except (FileNotFoundError, OSError, UnicodeDecodeError) as exc:
                 return SyncStateRepairResult(
                     repaired=False,
@@ -4386,9 +4482,9 @@ def state_repair_sync(cwd: Path) -> SyncStateRepairResult:
         surface_blocked_project_contract=True,
     )
     after = {
-        "STATE.md": safe_read_file(layout.state_md),
-        "state.json": safe_read_file(layout.state_json),
-        "state.json.bak": safe_read_file(layout.state_json_backup),
+        "STATE.md": safe_read_file(state_md_path),
+        "state.json": safe_read_file(state_json_path),
+        "state.json.bak": safe_read_file(state_backup_path),
     }
     return SyncStateRepairResult(
         repaired=validation.valid,
@@ -4596,7 +4692,14 @@ def state_get_readonly(cwd: Path, section: str | None = None) -> StateGetResult:
 
 
 @instrument_gpd_function("state.update")
-def state_update(cwd: Path, field: str, value: str) -> StateUpdateResult:
+def state_update(
+    cwd: Path,
+    field: str,
+    value: str,
+    *,
+    dry_run: bool = False,
+    expected_revision: str | None = None,
+) -> StateUpdateResult:
     """Update a single **Field:** in STATE.md."""
     if not field or value is None:
         raise StateError(
@@ -4612,6 +4715,9 @@ def state_update(cwd: Path, field: str, value: str) -> StateUpdateResult:
         )
 
     with _state_lock(cwd):
+        before_revision = state_revision(cwd)
+        if expected_revision is not None and expected_revision != before_revision:
+            return StateUpdateResult(updated=False, reason="revision_conflict")
         _recover_intent_locked(cwd)
         content = _load_or_rebuild_state_markdown_locked(cwd)
         if content is None:
@@ -4645,16 +4751,26 @@ def state_update(cwd: Path, field: str, value: str) -> StateUpdateResult:
         if new_content == content:
             return StateUpdateResult(updated=False, reason=f'Field "{field}" already has the requested value')
 
-        _write_state_markdown_locked(cwd, new_content)
+        if not dry_run:
+            _write_state_markdown_locked(cwd, new_content)
         return StateUpdateResult(updated=True)
 
 
 @instrument_gpd_function("state.patch")
-def state_patch(cwd: Path, patches: dict[str, str]) -> StatePatchResult:
+def state_patch(
+    cwd: Path,
+    patches: dict[str, str],
+    *,
+    dry_run: bool = False,
+    expected_revision: str | None = None,
+) -> StatePatchResult:
     """Batch-update multiple **Field:** values in STATE.md."""
     md_path = _state_md_path(cwd)
 
     with _state_lock(cwd):
+        before_revision = state_revision(cwd)
+        if expected_revision is not None and expected_revision != before_revision:
+            return StatePatchResult(failed=["__revision__"], failure_reasons={"__revision__": "revision_conflict"})
         _recover_intent_locked(cwd)
         content = _load_or_rebuild_state_markdown_locked(cwd)
         if content is None:
@@ -4690,8 +4806,10 @@ def state_patch(cwd: Path, patches: dict[str, str]) -> StatePatchResult:
                         continue
 
             if found:
-                content = state_replace_field(content, field_norm, value)
-                updated.append(field)
+                updated_content = state_replace_field(content, field_norm, value)
+                if updated_content != content:
+                    content = updated_content
+                    updated.append(field)
             else:
                 failed.append(field)
                 if also_tried:
@@ -4700,7 +4818,7 @@ def state_patch(cwd: Path, patches: dict[str, str]) -> StatePatchResult:
                 else:
                     failure_reasons[field] = f'Field "{field}" not found in STATE.md'
 
-        if updated:
+        if updated and not dry_run:
             _write_state_markdown_locked(cwd, content)
 
     return StatePatchResult(updated=updated, failed=failed, failure_reasons=failure_reasons)
@@ -5923,9 +6041,17 @@ def state_validate(
 
 
 @instrument_gpd_function("state.compact")
-def state_compact(cwd: Path) -> StateCompactResult:
+def state_compact(
+    cwd: Path,
+    *,
+    dry_run: bool = False,
+    expected_revision: str | None = None,
+) -> StateCompactResult:
     """Compact STATE.md by archiving old decisions, blockers, metrics, and sessions."""
     with _state_lock(cwd):
+        revision_before = state_revision(cwd)
+        if expected_revision is not None and expected_revision != revision_before:
+            return StateCompactResult(compacted=False, reason="revision_conflict")
         _recover_intent_locked(cwd)
         content = _load_or_rebuild_state_markdown_locked(cwd)
         if content is None:
@@ -6079,17 +6205,18 @@ def state_compact(cwd: Path) -> StateCompactResult:
         archive_header = f"## Archived {archive_date} (from phase {current_phase or '?'})\n\n"
         archive_block = archive_header + "\n\n".join(archive_entries) + "\n\n"
 
-        if archive_path.exists():
-            existing = archive_path.read_text(encoding="utf-8")
-            atomic_write(archive_path, existing + "\n" + archive_block)
-        else:
-            atomic_write(
-                archive_path,
-                "# STATE Archive\n\nHistorical state entries archived from STATE.md.\n\n" + archive_block,
-            )
+        if not dry_run:
+            if archive_path.exists():
+                existing = archive_path.read_text(encoding="utf-8")
+                atomic_write(archive_path, existing + "\n" + archive_block)
+            else:
+                atomic_write(
+                    archive_path,
+                    "# STATE Archive\n\nHistorical state entries archived from STATE.md.\n\n" + archive_block,
+                )
 
-        # Write compacted STATE.md + sync
-        _write_state_markdown_locked(cwd, working)
+            # Write compacted STATE.md + sync
+            _write_state_markdown_locked(cwd, working)
 
         new_lines = len(working.split("\n"))
         return StateCompactResult(

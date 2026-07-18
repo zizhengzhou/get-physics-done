@@ -1,98 +1,112 @@
 <purpose>
-Execute small ad-hoc physics tasks with GPD guarantees while skipping optional agents. Quick mode loads staged quick init, routes through the canonical planner handoff, writes under `GPD/quick/`, and records structured completion. Allowed tasks: derivation, dimensional/OOM check, limit, DOI. Not allowed: theorem-style, publication-grade, referee-response, claim-adjudication, or `proof_obligation` closure.
+Complete one small, bounded research task with a brief discussion, an in-chat
+mini-plan, execution, a SUMMARY, and an optional independent check. Quick mode
+does not invoke a planner or create PLAN.md by default.
 </purpose>
 
-<required_reading>
-Read all files referenced by the invoking prompt's execution_context before starting.
-</required_reading>
-
-<quick_authorities>
-@{GPD_INSTALL_DIR}/references/quick/quick-mode-boundary.md
-@{GPD_INSTALL_DIR}/references/quick/quick-durability-minimum.md
-@{GPD_INSTALL_DIR}/references/quick/quick-reroute-rules.md
-</quick_authorities>
+<boundary>
+Quick is for a task that can be understood and completed as one coherent unit.
+Proof-bearing claims, publication-grade work, referee response, multi-phase
+scope, or work requiring several dependent deliverables must be promoted to a
+normal phase or a specialized workflow.
+</boundary>
 
 <process>
-**1. Intake**
 
-Ask ONE inline freeform question (NOT ask_user):
+## 1. Brief discussion
+
+Use the user's request as the task description. Read the minimum project
+context needed to avoid asking questions answered by the repository. Ask only
+questions that materially change the target, assumptions, convention,
+deliverable, or success criterion. Use numbered questions, lettered options,
+a recommendation, and a reason. Keep the discussion proportional to a quick
+task; promote rather than stretching quick into a hidden phase.
+
+## 2. Bootstrap and route
+
+Run `gpd --raw init quick "$DESCRIPTION" --stage task_bootstrap`. Stop if the
+project is not initialized or the contract gate is blocked. Inherit only
+authoritative project assumptions and anchors. If the task crosses the quick
+boundary, ask the user to choose a normal phase, a derivation workflow, formal
+verification, or cancellation. Do not silently promote it.
+
+## 3. Present an in-chat mini-plan
+
+Do not invoke `gpd-planner` and do not write PLAN.md. Present a short mini-plan
+containing:
+
+- literal objective;
+- assumptions/conventions;
+- intended method as a suggestion, not a locked script;
+- expected output and success check;
+- reason the task fits quick mode.
+
+Ask:
 
 ```text
-What quick task do you want to do? Examples:
-  - Quick derivation of the equation of motion from the Lagrangian
-  - Dimensional check on the cross-section formula in eq. (3.14)
-  - Order-of-magnitude estimate for the tunneling rate
-  - Verify the non-relativistic limiting case of the dispersion relation
-  - Look up the DOI for a specific bibliography item
+Question 1
+Topic: Quick-task execution
+Description & target: Confirm the bounded mini-plan before work starts.
+Options:
+A. Execute this mini-plan (Recommended)
+B. Adjust the task or method
+C. Promote the work to a normal phase
+Reason: Quick should remain one coherent task with a visible success criterion.
 ```
 
-Store response as `$DESCRIPTION`.
-If empty, re-prompt: "Please provide a task description."
+Proceed only after A. Resolve the task directory from init and create it when
+needed.
 
----
+## 4. Execute
 
-**2. Bootstrap**
+The current thread normally executes the task directly. It may use one bounded
+child only when separate context or an independent computation is genuinely
+useful. A child writes only its assigned artifact and returns a compact
+`gpd_return`; it never writes shared state, ROADMAP, or Git.
 
-```bash
-TASK_BOOTSTRAP_INIT=$(gpd --raw init quick "$DESCRIPTION" --stage task_bootstrap)
-if [ $? -ne 0 ]; then
-  echo "ERROR: gpd initialization failed: $TASK_BOOTSTRAP_INIT"
-  # STOP; surface the error.
-fi
-INIT="$TASK_BOOTSTRAP_INIT"
+Run the implementation checks needed to support the result. Keep definitions,
+assumptions, signs, normalization, units, uncertainty, and limiting behavior
+visible as relevant. Distinguish derived results from numerical evidence,
+literature claims, and conjecture.
+
+Write one `${quick_dir}/${task_id}-SUMMARY.md` in English unless the user
+explicitly requested Chinese research artifacts. Do not generate a standalone
+PLAN.md. The SUMMARY records objective, method actually used, result, evidence,
+limitations, files changed, and unresolved questions.
+
+## 5. Offer an independent check
+
+After presenting the result, ask:
+
+```text
+Question 2
+Topic: Optional quick-task check
+Description & target: Decide whether the completed result needs an independent check.
+Options:
+A. Run the recommended targeted check
+B. Choose a specific proof, math, numerical, physics, convention, or regression check
+C. Skip the independent check (Recommended for routine low-risk tasks)
+Reason: A separate check should add evidence, not turn quick mode into the full verification workflow.
 ```
 
-Follow `TASK_BOOTSTRAP_INIT.staged_loading.field_access_instruction`; `<INIT>` there means `TASK_BOOTSTRAP_INIT`.
+Confirm any selected check set before running it. Append compact findings to
+the SUMMARY or a specifically required audit artifact. Do not invoke full
+phase verification or close a phase.
 
-Bootstrap gates:
-- If `project_exists` is false or `planning_exists` is false: STOP; Quick mode requires `GPD/PROJECT.md` plus `GPD/`. Run `gpd:new-project` first.
-- Quick tasks can run mid-phase and do NOT require ROADMAP.md. They still require an initialized project workspace with `GPD/PROJECT.md` and the `GPD/` directory.
-- Inherit `project_contract` only when `project_contract_gate.authoritative` is true. Do not bypass required anchors, baselines, or forbidden-proxy constraints because the task is small.
-- Apply `quick-reroute-rules.md`. If the description or inherited contract indicates theorem-style, proof-bearing, publication-grade, referee-response, manuscript proof-review, claim-adjudication, or `proof_obligation` work, STOP instead of using quick mode. A "quick sketch", "light proof", or "just the main idea" does not override this gate.
+## 6. Commit and finish
 
-Reroute explicitly to:
-- `gpd:plan-phase <phase>` for planned phase work.
-- `gpd:derive-equation "<goal>"` for a derivation/proof draft.
-- `gpd:verify-work <phase>` only after a canonical proof-redteam artifact exists.
-
-Mode behavior:
-- `autonomy=supervised` (default): Pause after the plan for user approval before execution.
-- `autonomy=balanced`: Execute without pausing unless the quick task reveals a real decision point.
-- `autonomy=yolo`: Execute and commit without pausing.
-
-Before the planner handoff, reload `task_authoring` for the default small-task path, or `reference_context` only when quick boundary rules require active project anchors, existing reference artifacts, literature/research-map files, protocol/reference context, or targeted source lookup. Treat the selected staged init payload's `staged_loading` block as the handoff shape.
-
----
-
-**3. Create task directory**
-
-Use `task_dir` from init JSON (for example, `GPD/quick/NNN-slug/`):
-
-```bash
-QUICK_DIR="${task_dir}"
-mkdir -p "$QUICK_DIR"
-```
-
-Report to user:
-
-```
-Creating quick task ${next_num}: ${DESCRIPTION}
-Directory: ${QUICK_DIR}
-```
-
----
-
-<stage_boundary>
-First-stage authority for `gpd:quick`: task intake, bootstrap init, reroute gates, and quick directory creation only. Do not load `workflows/quick.md` or downstream authoring while this stage is active.
-</stage_boundary>
-
-<stage_handoff>
-After Step 3 creates `${QUICK_DIR}`, choose the next stage using the quick boundary rules:
-
-- `task_authoring` for the default small-task path.
-- `reference_context` only for targeted source lookup or tasks that need active project anchors, existing reference artifacts, literature/research-map files, or protocol/reference context.
-
-Reload with `gpd --raw init quick "$DESCRIPTION" --stage task_authoring` or `gpd --raw init quick "$DESCRIPTION" --stage reference_context`; the selected stage owns subsequent authority loading. Do not continue from bootstrap memory into planner or executor handoffs.
-</stage_handoff>
+Apply any child return updates once with
+`gpd --raw apply-return-updates RETURN.md`, validate the SUMMARY, and let root
+commit the coherent task artifacts when policy enables commits. Do not commit
+empty/no-op state changes. Report whether a check ran and offer the next action:
+stop, revise the result, or promote follow-up work.
 
 </process>
+
+<success_criteria>
+- The user approved an in-chat mini-plan.
+- No planner ran and no default PLAN.md was created.
+- One bounded result and SUMMARY were produced with evidence and limitations.
+- The user was asked whether to run an independent check.
+- Shared state and Git remained root-owned.
+</success_criteria>

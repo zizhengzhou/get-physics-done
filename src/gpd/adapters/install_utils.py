@@ -277,13 +277,21 @@ def build_runtime_managed_mcp_servers(
     cwd: Path | None = None,
     env: Mapping[str, str] | None = None,
     python_path: str | None = None,
-    include_builtin: bool = True,
+    include_builtin: bool | None = None,
 ) -> dict[str, dict[str, object]]:
-    """Return neutral managed MCP server entries for runtime adapters."""
+    """Return neutral managed MCP entries.
+
+    Built-in MCP servers are opt-in. Set ``GPD_MCP_PROFILE=legacy-mcp`` for
+    compatibility with older installs, or pass ``include_builtin=True`` from
+    an explicitly selected legacy profile. Optional integrations remain
+    independently gated by their own credentials and project configuration.
+    """
     from gpd.mcp import managed_integrations as _managed_integrations
     from gpd.mcp.builtin_servers import build_mcp_servers_dict
 
     resolved_python_path = python_path or hook_python_interpreter()
+    if include_builtin is None:
+        include_builtin = os.environ.get("GPD_MCP_PROFILE", "").strip().casefold() == "legacy-mcp"
     servers: dict[str, dict[str, object]] = {}
     if include_builtin:
         servers.update(build_mcp_servers_dict(python_path=resolved_python_path))
@@ -1189,6 +1197,17 @@ def _compact_shim_attribution_lines(content: str) -> str:
     return "\n".join(line for line in content.splitlines() if line.lower().startswith("co-authored-by:"))
 
 
+def _subn_literal(
+    pattern: re.Pattern[str],
+    replacement: str,
+    content: str,
+    *,
+    count: int = 0,
+) -> tuple[str, int]:
+    """Substitute literal text without interpreting replacement backslashes."""
+    return pattern.subn(lambda _match: replacement, content, count=count)
+
+
 def _replace_execution_context_with_shim(content: str, *, workflow_id: str, shim: str) -> str | None:
     include_line = f"@{{GPD_INSTALL_DIR}}/workflows/{workflow_id}.md"
     replacement_block = f"<execution_context>\n{shim}\n</execution_context>"
@@ -1196,7 +1215,7 @@ def _replace_execution_context_with_shim(content: str, *, workflow_id: str, shim
         rf"<execution_context>.*?{re.escape(include_line)}.*?</execution_context>",
         re.DOTALL,
     )
-    replaced, count = block_re.subn(replacement_block, content, count=1)
+    replaced, count = _subn_literal(block_re, replacement_block, content, count=1)
     if count:
         return replaced
     if include_line not in content:
@@ -1219,7 +1238,7 @@ def _replace_workflow_include_with_shim(
             rf"<execution_context>\s*{re.escape(include_line)}\s*</execution_context>",
             re.DOTALL,
         )
-        replaced, count = block_re.subn(replacement_block, content, count=1)
+        replaced, count = _subn_literal(block_re, replacement_block, content, count=1)
         if count:
             return replaced
         if include_line in content:

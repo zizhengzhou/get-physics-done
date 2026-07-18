@@ -673,7 +673,6 @@ version = "1.2.2"
 source = { editable = "." }
 dependencies = [
     { name = "jinja2" },
-    { name = "mcp" },
     { name = "pillow" },
     { name = "pybtex" },
     { name = "pydantic" },
@@ -689,6 +688,9 @@ arxiv = [
     { name = "cairosvg" },
     { name = "httpx" },
     { name = "pypdf" },
+]
+mcp = [
+    { name = "mcp" },
 ]
 paper = [
     { name = "cairosvg" },
@@ -711,7 +713,7 @@ requires-dist = [
     { name = "cairosvg", marker = "extra == 'paper'", specifier = ">=2.7.0" },
     { name = "httpx", marker = "extra == 'arxiv'", specifier = ">=0.27" },
     { name = "jinja2", specifier = ">=3.1.6" },
-    { name = "mcp", specifier = ">=1.27.0" },
+    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.27.0" },
     { name = "pillow", specifier = ">=12.1.1" },
     { name = "pybtex", specifier = ">=0.25.1" },
     { name = "pydantic", specifier = ">=2.13.3" },
@@ -721,7 +723,7 @@ requires-dist = [
     { name = "rich", specifier = ">=15.0.0" },
     { name = "typer", specifier = ">=0.24.2" },
 ]
-provides-extras = ["paper", "arxiv"]
+provides-extras = ["mcp", "paper", "arxiv"]
 
 [package.metadata.requires-dev]
 dev = [

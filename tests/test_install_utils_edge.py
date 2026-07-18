@@ -20,6 +20,8 @@ from gpd.adapters import get_adapter
 from gpd.adapters.install_utils import (
     _inject_command_visibility_sections_from_frontmatter,
     _is_hook_command_for_script,
+    _replace_execution_context_with_shim,
+    _replace_workflow_include_with_shim,
     build_hook_command,
     build_runtime_install_repair_command,
     cleanup_settings_json_managed_entries,
@@ -83,6 +85,38 @@ _NON_DOLLAR_TEMPLATE_RUNTIMES = tuple(
 
 def _bundled_hook_text(name: str) -> str:
     return (Path(__file__).resolve().parents[1] / "src" / "gpd" / "hooks" / name).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "shim",
+    [
+        r"C:\Users\Unit\workflow",
+        r"C:\temp\1\g<name>",
+        "C:\\research space\\unicode-物理",
+    ],
+)
+def test_execution_context_shim_preserves_literal_windows_paths(shim: str) -> None:
+    content = "<execution_context>\n@{GPD_INSTALL_DIR}/workflows/demo.md\n</execution_context>"
+    result = _replace_execution_context_with_shim(content, workflow_id="demo", shim=shim)
+    assert result is not None
+    assert shim in result
+    assert "@{GPD_INSTALL_DIR}/workflows/demo.md" not in result
+
+
+@pytest.mark.parametrize(
+    "shim",
+    [
+        r"C:\Users\Unit\workflow",
+        r"C:\temp\1\g<name>",
+        "C:\\research space\\unicode-物理",
+    ],
+)
+def test_workflow_include_shim_preserves_literal_windows_paths(shim: str) -> None:
+    content = "<execution_context>\n@{GPD_INSTALL_DIR}/workflows/demo.md\n</execution_context>"
+    result = _replace_workflow_include_with_shim(content, workflow_id="demo", shim=shim)
+    assert result is not None
+    assert shim in result
+    assert "@{GPD_INSTALL_DIR}/workflows/demo.md" not in result
 
 
 # =========================================================================

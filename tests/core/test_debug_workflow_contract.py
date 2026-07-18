@@ -29,14 +29,12 @@ def test_debug_workflow_uses_typed_child_return_and_skips_artifact_inventory() -
     assert "mkdir -p GPD/debug" not in workflow
 
 
-def test_execute_phase_debugger_bypass_uses_explicit_debug_contract() -> None:
+def test_execute_phase_does_not_eager_load_a_debugger_contract() -> None:
     workflow = _read("execute-phase.md")
     debug_template = (TEMPLATES_DIR / "debug-subagent-prompt.md").read_text(encoding="utf-8")
 
-    assert "debug-subagent-prompt.md" in workflow
-    assert "one-shot debug contract" in workflow
-    assert "goal: find_root_cause_only" in workflow
-    assert "symptoms_prefilled: true" in workflow
-    assert "Create: GPD/debug/{FAILED_PLAN}.md" in workflow
+    assert "debug-subagent-prompt.md" not in workflow
+    assert "goal: find_root_cause_only" not in workflow
+    assert "Load only the selected role brief" in workflow
     assert "status: gathering | investigating | fixing | verifying | resolved" in debug_template
     assert "Investigate why gap closure did not resolve this verification failure." not in workflow

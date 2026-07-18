@@ -421,7 +421,7 @@ _ASK_FULL_FILE_TASK_TOOLS = frozenset(
 )
 _PLAN_PHASE_STAGE_ALLOWED_TOOLS = frozenset(
     {
-        *_READ_WRITE_SEARCH_TASK_TOOLS,
+        *_ASK_READ_WRITE_SEARCH_TASK_TOOLS,
         "web_fetch",
     }
 )
@@ -461,7 +461,6 @@ VERIFY_WORK_STAGE_ALLOWED_TOOLS = frozenset(
         "search_files",
         "shell",
         "task",
-        *VERIFY_WORK_MCP_VERIFICATION_TOOLS,
     }
 )
 VERIFY_WORK_BASE_INIT_FIELDS = frozenset(
@@ -509,7 +508,7 @@ _DEFAULT_ALLOWED_TOOLS_BY_WORKFLOW = {
     "new-project": _ASK_READ_WRITE_SHELL_TASK_TOOLS,
     "peer-review": _PEER_REVIEW_STAGE_ALLOWED_TOOLS,
     "plan-phase": _PLAN_PHASE_STAGE_ALLOWED_TOOLS,
-    "quick": _ASK_READ_WRITE_SEARCH_TASK_TOOLS,
+    "quick": _ASK_FULL_FILE_TASK_TOOLS,
     "research-phase": _ASK_READ_SHELL_TASK_TOOLS,
     "respond-to-referees": _ASK_FULL_FILE_TASK_TOOLS,
     "resume-work": frozenset({"ask_user", "file_read", "file_write", "shell"}),

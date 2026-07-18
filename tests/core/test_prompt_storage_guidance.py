@@ -73,12 +73,13 @@ def test_error_propagation_keeps_a_single_phase_report_contract() -> None:
     assert "Do not create a second per-target `GPD/analysis/error-budget-{target}.md` report for this workflow." in workflow_text
 
 
-def test_execute_phase_figure_tracker_scans_durable_figure_roots() -> None:
+def test_execute_phase_does_not_eager_scan_global_figure_roots() -> None:
     workflow_text = workflow_authority_text(WORKFLOWS_DIR, "execute-phase")
 
-    assert "artifacts/phases/${phase_number}-${phase_slug}/" in workflow_text
-    assert "`figures/`, or `paper/figures/`" in workflow_text
-    assert "Generated figures and plots should live in stable workspace roots" in workflow_text
+    assert "artifacts/phases/${phase_number}-${phase_slug}/" not in workflow_text
+    assert "FIGURE_TRACKER" not in workflow_text
+    assert "allowed write paths" in workflow_text
+    assert "files changed" in workflow_text
 
 
 def test_write_paper_uses_durable_figure_and_literature_roots() -> None:

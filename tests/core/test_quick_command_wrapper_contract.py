@@ -1,34 +1,38 @@
-"""Focused assertions for the quick command wrapper contract."""
+"""Focused assertions for the lean quick command contract."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from gpd.core.frontmatter import extract_frontmatter
+from gpd.core.workflow_staging import load_workflow_stage_manifest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QUICK_COMMAND = REPO_ROOT / "src" / "gpd" / "commands" / "quick.md"
-QUICK_STAGE_DIR = REPO_ROOT / "src" / "gpd" / "specs" / "workflows" / "quick"
-QUICK_REFERENCES_DIR = REPO_ROOT / "src" / "gpd" / "specs" / "references" / "quick"
+QUICK_BOOTSTRAP = REPO_ROOT / "src" / "gpd" / "specs" / "workflows" / "quick" / "task-bootstrap.md"
 
 
-def test_quick_command_wrapper_surfaces_staged_handoff_and_preserves_workflow_gates() -> None:
+def test_quick_wrapper_and_manifest_route_only_to_lean_bootstrap() -> None:
     command = QUICK_COMMAND.read_text(encoding="utf-8")
-    bootstrap = (QUICK_STAGE_DIR / "task-bootstrap.md").read_text(encoding="utf-8")
-    authoring = (QUICK_STAGE_DIR / "task-authoring.md").read_text(encoding="utf-8")
-    mode_boundary = (QUICK_REFERENCES_DIR / "quick-mode-boundary.md").read_text(encoding="utf-8")
+    metadata, _ = extract_frontmatter(command)
+    manifest = load_workflow_stage_manifest("quick")
 
-    assert "workflow owns the staged quick planner handoff" in " ".join(command.split())
-    assert "staged planner loading" in command
+    assert metadata["name"] == "gpd:quick"
     assert "@{GPD_INSTALL_DIR}/workflows/quick/task-bootstrap.md" in command
     assert "@{GPD_INSTALL_DIR}/workflows/quick.md" not in command
-    assert "active stage authority" in command
-    assert "Typical quick tasks in physics research" not in command
-    assert "When to Use Quick vs Full Workflow" not in command
-    assert "Rigor Expectations in Quick Mode" not in command
+    assert "planner" not in str(metadata.get("description", "")).casefold()
+    assert manifest.stage_ids() == ("task_bootstrap",)
+    assert manifest.stages[0].writes_allowed == ("GPD/quick/NNN-slug/NNN-SUMMARY.md",)
 
-    assert "Ask ONE inline freeform question (NOT ask_user):" in bootstrap
-    assert "project_exists" in bootstrap
-    assert "Run this `child_gate`" in authoring
-    assert "Structured state updated via `gpd state` commands" in authoring
-    assert "Promote out of quick" in mode_boundary
-    assert "gpd:add-phase" in mode_boundary
-    assert "gpd:insert-phase" in mode_boundary
+
+def test_quick_bootstrap_owns_discussion_summary_and_optional_check() -> None:
+    bootstrap = QUICK_BOOTSTRAP.read_text(encoding="utf-8")
+
+    assert "brief discussion" in bootstrap.casefold()
+    assert "in-chat mini-plan" in bootstrap
+    assert "Do not invoke `gpd-planner`" in bootstrap
+    assert "do not write PLAN.md" in bootstrap
+    assert "Question 1" in bootstrap
+    assert "Question 2" in bootstrap
+    assert "SUMMARY.md" in bootstrap
+    assert "Optional quick-task check" in bootstrap

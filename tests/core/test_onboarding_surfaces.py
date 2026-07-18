@@ -857,15 +857,15 @@ def test_workflow_interactive_choice_fallback_is_single_sourced() -> None:
         )
 
 
-def test_quick_workflow_uses_freeform_prompt_without_choice_fallback() -> None:
+def test_quick_workflow_uses_numbered_lettered_decision_questions() -> None:
     repo_root = Path(__file__).resolve().parents[2]
-    raw = (repo_root / "src/gpd/specs/workflows/quick.md").read_text(encoding="utf-8")
+    raw = (repo_root / "src/gpd/specs/workflows/quick/task-bootstrap.md").read_text(encoding="utf-8")
 
     assert "@{GPD_INSTALL_DIR}/references/shared/interactive-choice-fallback.md" not in raw
     _assert_anchor(
         raw,
-        "quick workflow keeps inherently freeform prompt boundary",
-        ("Ask ONE question inline", "freeform", "NOT ask_user", "no fixed option labels to preserve"),
+        "quick workflow keeps structured user decision boundaries",
+        ("Question 1", "Topic: Quick-task execution", "Options:", "A.", "Reason:"),
     )
-    assert "ask_user(" not in raw
-    _assert_absent(raw, "quick workflow avoids structured-choice fallback branch", "If `ask_user` is not available")
+    assert "Question 2" in raw
+    assert "Confirm any selected check set before running it" in " ".join(raw.split())

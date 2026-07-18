@@ -305,6 +305,8 @@ def test_representative_workflows_keep_runtime_note_and_agent_prompt_bootstrap()
     for workflow_name, agent_names in coverage.items():
         path = WORKFLOWS_DIR / workflow_name
         content = _read(path)
+        if "task(" not in content:
+            continue
         _assert_runtime_note_include(path)
         _assert_expanded_runtime_note(path)
         expanded_content = expand_at_includes(content, REPO_ROOT / "src/gpd", "/runtime/")
@@ -456,23 +458,21 @@ def test_debug_workflow_and_command_share_the_same_one_shot_debugger_contract() 
 
 
 def test_quick_and_write_paper_gate_handoffs_on_expected_artifacts() -> None:
-    quick = _read(WORKFLOWS_DIR / "quick.md")
+    quick = _read(WORKFLOWS_DIR / "quick" / "task-bootstrap.md")
     write_paper = _read(WORKFLOWS_DIR / "write-paper.md")
 
-    _assert_machine(
+    _assert_semantic(
         quick,
-        "quick planner and executor artifact gate fields",
-        "role=`gpd-planner`",
-        "expected=`${QUICK_DIR}/${next_num}-PLAN.md`",
-        "Verify summary exists at `${QUICK_DIR}/${next_num}-SUMMARY.md`",
-        "role=`gpd-executor`",
-        "expected=`${QUICK_DIR}/${next_num}-SUMMARY.md`",
+        "quick bounded artifact contract",
+        "Do not invoke `gpd-planner`",
+        "one `${quick_dir}/${task_id}-SUMMARY.md`",
+        "Question 2",
     )
     _assert_semantic(
         quick,
         "quick executor child artifact gate semantics",
-        "recovery evidence only",
-        "Apply the executor child artifact gate before success",
+        "compact `gpd_return`",
+        "never writes shared state",
     )
     _assert_machine(
         write_paper,
@@ -488,66 +488,43 @@ def test_quick_and_write_paper_gate_handoffs_on_expected_artifacts() -> None:
 
 
 def test_plan_phase_reloads_research_from_disk_and_keeps_checker_advisory() -> None:
-    content = workflow_authority_text(WORKFLOWS_DIR, "plan-phase")
+    content = _read(WORKFLOWS_DIR / "plan-phase" / "phase-bootstrap.md")
 
     _assert_semantic(
         content,
-        "plan-phase research reload and advisory checker semantics",
-        "Verify RESEARCH.md was written (guard against silent researcher failure):",
-        "After it passes, re-read the research file from disk",
-        "the earlier init `research_content` is no longer current",
-        "Proceed without plan verification only for non-proof-bearing plan sets",
-        "Approved plans from partial approval are final",
+        "plan-phase adaptable method and optional checker semantics",
+        "Fixed requirements",
+        "Suggested approach",
+        "Plan checking is not automatic",
+        "do not invoke `gpd-planner`",
     )
 
 
 def test_execute_phase_requires_state_return_envelope_and_handoff_spot_checks() -> None:
-    content = _read(WORKFLOWS_DIR / "execute-phase.md")
-    executor = _find_single_task(WORKFLOWS_DIR / "execute-phase.md", "gpd-executor")
+    content = _read(WORKFLOWS_DIR / "execute-phase" / "phase-bootstrap.md")
 
     _assert_semantic(
-        executor.text,
-        "execute-phase executor return-only state update envelope",
-        "Return state updates (position, decisions, metrics) in your response -- do NOT write STATE.md directly.",
-        "State updates returned (NOT written to STATE.md directly)",
-    )
-    _assert_semantic(
         content,
-        "execute-phase executor artifact gate and partial evidence",
-        "Executor subagents must not write `GPD/STATE.md` directly.",
-        "run the local child artifact gate before success",
-        "git commits are partial evidence only",
+        "execute-phase root-owned scheduling and return envelope",
+        "current thread owns scheduling",
+        "gpd_return",
+        "do not write `STATE.md`",
+        "apply-return-updates",
+        "Question 1",
     )
-    _assert_machine(content, "execute-phase pre-execution specialist gate", "pre_execution_specialists")
-    _assert_forbidden(
-        content,
-        "execute-phase no commented specialist task scaffolds",
-        '# task(subagent_type="gpd-notation-coordinator"',
-        '# task(subagent_type="gpd-experiment-designer"',
-    )
+    _assert_forbidden(content, "execute-phase no planner task dispatch", 'subagent_type="gpd-planner"')
 
 
 def test_execute_phase_initial_verification_spawns_verifier_agent() -> None:
-    content = _read(WORKFLOWS_DIR / "execute-phase.md")
-    start = content.index('<step name="spawn_verifier">')
-    end = content.index('<step name="verifier_child_gate">', start)
-    verification_step = content[start:end]
-    verifier_tasks = [
-        block for block in _extract_task_blocks(verification_step) if 'subagent_type="gpd-verifier"' in block.text
-    ]
-
-    assert len(verifier_tasks) == 1
-    verifier = verifier_tasks[0].text
-    _assert_machine(
-        verifier,
-        "execute-phase verifier spawn parameters",
-        "readonly=false",
-        'description="Verify Phase {PHASE_NUMBER} goal"',
-        "{phase_dir}/{phase_number}-VERIFICATION.md",
-        "<spawn_contract>",
-        "gpd_return` envelope",
+    content = _read(WORKFLOWS_DIR / "execute-phase" / "phase-bootstrap.md")
+    _assert_semantic(
+        content,
+        "execute-phase optional post-execution check boundary",
+        "never automatically verifies",
+        "Independent post-execution check",
+        "Run the recommended risk-matched check(s)",
     )
-    _assert_forbidden(verifier, "execute-phase verifier no reverification description", "Re-verify Phase")
+    _assert_forbidden(content, "execute-phase no automatic verifier dispatch", "spawn_verifier")
 
 
 def test_parameter_sweep_executor_uses_spawn_contract_and_return_only_state_updates() -> None:

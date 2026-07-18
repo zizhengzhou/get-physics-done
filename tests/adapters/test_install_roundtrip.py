@@ -1257,7 +1257,7 @@ def test_help_like_skills_keep_canonical_local_cli_language(tmp_path: Path) -> N
     )
     settings_reference = (
         _installed_workflow_text(target, "settings")
-        if has_workflow_reference_shim_sentinel(settings_skill)
+        if has_workflow_reference_shim_sentinel(settings_skill) or "<cli_redirect>" in settings_skill
         else settings_skill
     )
 

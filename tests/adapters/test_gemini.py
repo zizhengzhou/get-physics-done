@@ -1660,7 +1660,6 @@ class TestInstall:
         ("settings_key", "expected_error", "expected_missing"),
         [
             ("hooks", "update hook not configured", "settings.json update hook"),
-            ("mcpServers", "MCP servers are not configured", "settings.json mcpServers"),
         ],
     )
     def test_finalize_install_verifies_persisted_settings(
@@ -1685,6 +1684,23 @@ class TestInstall:
         assessment = assess_install_target(target, expected_runtime=adapter.runtime_name)
         assert assessment.state == "owned_incomplete"
         assert expected_missing in assessment.missing_install_artifacts
+
+    def test_finalize_install_allows_missing_optional_mcp_servers(
+        self,
+        adapter: GeminiAdapter,
+        gpd_root: Path,
+        tmp_path: Path,
+    ) -> None:
+        target = tmp_path / ".gemini"
+        target.mkdir()
+        result = adapter.install(gpd_root, target)
+        result["settings"].pop("mcpServers", None)
+
+        adapter.finalize_install(result)
+
+        assert result["settingsWritten"] is True
+        assessment = assess_install_target(target, expected_runtime=adapter.runtime_name)
+        assert assessment.state == "owned_complete"
 
     @pytest.mark.parametrize("missing_field", ["settingsPath", "settings", "statuslineCommand"])
     def test_finalize_install_fails_closed_for_missing_deferred_payload_field(

@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from gpd.core.workflow_staging import load_workflow_stage_manifest
-from tests.assertion_taxonomy_support import assert_prompt_contracts, machine_exact, semantic_concept
+from tests.assertion_taxonomy_support import assert_prompt_contracts, semantic_concept
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS_DIR = REPO_ROOT / "src/gpd/specs/workflows"
@@ -13,26 +13,15 @@ REFERENCES_DIR = REPO_ROOT / "src/gpd/specs/references/orchestration"
 EXECUTION_REFERENCES_DIR = REPO_ROOT / "src/gpd/specs/references/execution"
 
 
-def test_execute_phase_loads_artifact_surfacing_before_using_it() -> None:
-    execute_phase = (EXECUTE_PHASE_STAGE_DIR / "wave-return-checkpoint.md").read_text(encoding="utf-8")
-    manifest = load_workflow_stage_manifest("execute-phase")
+def test_execute_phase_validates_artifacts_without_eager_loading_surfacing_reference() -> None:
+    execute_phase = (EXECUTE_PHASE_STAGE_DIR / "phase-bootstrap.md").read_text(encoding="utf-8")
+    compact = " ".join(execute_phase.split())
+    stage = load_workflow_stage_manifest("execute-phase").stage("phase_bootstrap")
 
-    required_reading = "references/orchestration/artifact-surfacing.md"
-    later_reference = "artifact-surfacing.md` for artifact class definitions and review priority rules."
-
-    assert any(
-        required_reading in group.authorities
-        for group in manifest.stage("wave_return_checkpoint").conditional_authorities
-    )
-    assert later_reference in execute_phase
-    assert_prompt_contracts(
-        execute_phase,
-        *semantic_concept(
-            "wave return checkpoint uses subject-based acceptance deliverables",
-            required=("contract deliverable that is the `subject` of an acceptance test",),
-            forbidden=("contract deliverable tagged as an acceptance test",),
-        ),
-    )
+    assert "references/orchestration/artifact-surfacing.md" not in stage.loaded_authorities
+    assert "artifact-surfacing.md" not in execute_phase
+    assert "validate returned files and scientific claims before accepting them" in compact
+    assert "required output" in compact
 
 
 def test_artifact_surfacing_uses_canonical_paths_and_contract_terms() -> None:
@@ -81,31 +70,28 @@ def test_execute_plan_surfaces_github_lifecycle_wiring() -> None:
     assert "git push origin --tags" not in github_lifecycle
 
 
-def test_execute_plan_uses_staged_execution_bootstrap_and_late_context_refreshes() -> None:
+def test_legacy_execute_plan_stage_calls_are_not_active_execute_authorities() -> None:
     execute_plan = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
     manifest_stage_ids = set(load_workflow_stage_manifest("execute-phase").stage_ids())
     requested_stage_ids = set(re.findall(r"--stage\s+(?:\"([^\"]+)\"|([A-Za-z0-9_]+))", execute_plan))
     requested_stage_ids = {match[0] or match[1] for match in requested_stage_ids}
 
     assert requested_stage_ids
-    assert requested_stage_ids <= manifest_stage_ids
-    assert "plan_bootstrap" not in requested_stage_ids
-    assert "contract_anchor_gate" not in requested_stage_ids
-    assert "segment_execution" not in requested_stage_ids
-    assert "summary_finalize" not in requested_stage_ids
-    assert 'gpd --raw init execute-phase "${phase}" --include state,config' not in execute_plan
-    assert_prompt_contracts(
-        execute_plan,
-        machine_exact(
-            "execute-plan defers summary schema to consuming stage",
-            "summary-schema loads until the stage that actually consumes them",
-        ),
-    )
+    assert manifest_stage_ids == {"phase_bootstrap"}
+    assert requested_stage_ids - manifest_stage_ids == {
+        "aggregate_and_verify",
+        "phase_classification",
+        "wave_planning",
+    }
+    active = (EXECUTE_PHASE_STAGE_DIR / "phase-bootstrap.md").read_text(encoding="utf-8")
+    assert "execute-plan.md" not in active
 
 
 def test_execute_phase_loader_does_not_silently_fallback_to_full_init() -> None:
     execute_phase = (EXECUTE_PHASE_STAGE_DIR / "phase-bootstrap.md").read_text(encoding="utf-8")
+    compact = " ".join(execute_phase.split())
 
-    assert "gpd initialization failed" in execute_phase
-    assert 'if [ "$INIT_STATUS" -ne 0 ] || [ -z "$BOOTSTRAP_INIT" ]; then' in execute_phase
-    assert 'if [ $? -eq 0 ] && [ -n "$BOOTSTRAP_INIT" ]; then' not in execute_phase
+    assert 'gpd --raw init execute-phase "$PHASE" --stage phase_bootstrap' in compact
+    assert "Stop on missing plans, invalid plan contracts" in compact
+    assert "route invalid planning back to `gpd:plan-phase`" in compact
+    assert "full init" not in compact

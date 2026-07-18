@@ -902,10 +902,10 @@ def test_plan_phase_prompt_is_a_thin_dispatch_shell() -> None:
     assert "@{GPD_INSTALL_DIR}/references/ui/ui-brand.md" not in command
     _assert_semantic_fragments(
         command,
-        "plan-phase wrapper delegates later stage loading to manifest authorities",
-        ("Later stage loading is manifest-owned by the workflow stage authorities",),
+        "plan-phase wrapper delegates to current-thread authority",
+        ("current thread owns drafting", "final user approval"),
     )
-    assert "agent: gpd-planner" in command
+    assert "agent: gpd-planner" not in command
     _assert_semantic_absent(
         command,
         "plan-phase dispatch shell excludes planning-guide prose",
@@ -1328,73 +1328,31 @@ def test_new_project_prompt_surfaces_discuss_phase_before_planning_in_command_an
     assert "Plan phase 1 now?" not in workflow
 
 
-def test_execute_phase_failure_recovery_counts_only_top_level_verification_statuses() -> None:
+def test_execute_phase_does_not_parse_verification_status_during_execution() -> None:
     workflow = workflow_authority_text(WORKFLOWS_DIR, "execute-phase")
 
-    _assert_semantic_fragments(
-        workflow,
-        "execute-phase failure recovery counts authoritative statuses",
-        (
-            "Count only top-level report status and structured gap ledgers",
-            "do not use unanchored text search over nested `status:` fields",
-        ),
-    )
+    assert "VERIFICATION.md" in workflow
+    assert "do not invoke `gpd:verify-work`" in workflow
+    assert "mark the phase verified" in workflow
     assert 'grep -c "status: failed"' not in workflow
     assert 'grep -c "status:"' not in workflow
 
 
 def test_execute_phase_closeout_always_surfaces_concrete_next_commands() -> None:
     workflow = workflow_authority_text(WORKFLOWS_DIR, "execute-phase")
-    offer_next = _extract_between(workflow, '<step name="offer_next">', "</step>")
+    compact = " ".join(workflow.split())
 
-    assert "## > Next Up" in offer_next
-    _assert_normalized_fragments(
-        offer_next,
-        (
-            "refresh the lifecycle route",
-            "lifecycle_next_up.rendered_markdown",
-            "next_up.rendered_markdown",
-            "lifecycle_next_up.stage_stop_*",
-            "next_up.stage_stop_*",
-            "shared renderer shape",
-            "The prompt must not decide",
-            "surface the helper JSON instead of hand-rendering a route",
-        ),
-    )
-    _assert_normalized_absent(
-        offer_next,
-        (
-            "one matching variant",
-            "gpd:discuss-phase {PHASE_NUMBER_PLUS_ONE}",
-            "gpd:plan-phase {PHASE_NUMBER_PLUS_ONE}",
-            "Primary: `gpd:discuss-phase {PHASE_NUMBER_PLUS_ONE}`",
-            "Primary: `gpd:plan-phase {PHASE_NUMBER_PLUS_ONE}`",
-            "Primary: `gpd:audit-milestone`",
-            "Primary: `gpd:discuss-phase {X+1}` if context is missing",
-            "If context is missing:",
-            "If context exists:",
-        ),
-    )
+    assert "End with the explicit next choices" in compact
+    assert "run `gpd:verify-work ${PHASE}`" in compact
+    assert "do more phase work, or stop" in compact
 
 
-def test_execute_phase_closeout_prompt_orders_readiness_before_safe_mutation() -> None:
+def test_execute_phase_does_not_run_closeout_or_state_transition() -> None:
     workflow = workflow_authority_text(WORKFLOWS_DIR, "execute-phase")
 
-    _assert_ordered_fragments(
-        workflow,
-        (
-            "gpd --raw phase closeout-readiness",
-            'gpd phase complete "${phase_number}"',
-        ),
-    )
-    _assert_normalized_fragments(
-        workflow,
-        (
-            "Before any roadmap/state transition, run the read-only helper",
-            "rechecks lifecycle readiness before mutating",
-            "Primary local transition",
-        ),
-    )
+    assert "gpd --raw phase closeout-readiness" not in workflow
+    assert "gpd phase complete" not in workflow
+    assert "close/advance the phase" in workflow
 
 
 def test_command_requirements_force_concrete_next_up_for_stops() -> None:

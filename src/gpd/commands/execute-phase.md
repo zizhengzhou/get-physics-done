@@ -1,6 +1,6 @@
 ---
 name: gpd:execute-phase
-description: Execute all plans in a phase with wave-based parallelization
+description: Execute approved phase plans with flexible root-owned scheduling
 argument-hint: "<phase-number> [--gaps-only]"
 context_mode: project-required
 requires:
@@ -23,7 +23,9 @@ help:
 ---
 
 <objective>
-Run staged phase waves: select plans, dispatch work, verify, update state, resume.
+Execute approved plans. The current thread chooses direct, sequential, or
+parallel child work from actual dependencies. It never invokes a planner and
+does not automatically verify or close the phase.
 </objective>
 
 <execution_context>
@@ -37,6 +39,6 @@ Phase: $ARGUMENTS
 </arguments>
 
 <process>
-Read the included bootstrap authority first. Later stage loading and field
-access are manifest-owned by the staged workflow.
+Follow the included authority. Root owns child acceptance, batched shared-state
+updates, SUMMARY artifacts, Git, and the post-execution check question.
 </process>

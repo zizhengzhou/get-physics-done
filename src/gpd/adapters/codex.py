@@ -45,6 +45,7 @@ from gpd.adapters.install_utils import (
     compile_markdown_for_runtime,
     convert_tool_references_in_body,
     expand_tilde,
+    build_runtime_managed_mcp_servers,
     get_global_dir,
     hook_python_interpreter,
     managed_hook_paths,
@@ -95,6 +96,9 @@ _GPD_APPROVAL_POLICY_BACKUP_PREFIX = "# GPD original approval_policy: "
 _GPD_SANDBOX_MODE_COMMENT = "# GPD runtime sandbox mode"
 _GPD_SANDBOX_MODE_BACKUP_PREFIX = "# GPD original sandbox_mode: "
 _GPD_AGENT_ROLES_COMMENT = "# GPD agent roles"
+_CODEX_COMPATIBILITY_AGENT_NAMES = frozenset(
+    {"gpd-explainer", "gpd-research-synthesizer", "gpd-bibliographer"}
+)
 _GPD_AGENT_ROLE_FILE_MARKER = "# Managed by Get Physics Done (GPD)."
 _GPD_CODEX_SKILL_MARKER = "<!-- Managed by Get Physics Done (GPD). -->"
 _GPD_CODEX_AGENT_FILE_MARKER = _GPD_CODEX_SKILL_MARKER
@@ -800,6 +804,40 @@ def _render_codex_command_skill(
     """Render one canonical command markdown source into Codex SKILL.md content."""
     snippet_path = _codex_runtime_snippet_path(path_prefix)
     content = _convert_to_codex_skill(content, skill_name)
+    command_name = skill_name.removeprefix("gpd-")
+    from gpd.core.cli_replacements import cli_redirect_for
+
+    cli_route = cli_redirect_for(command_name)
+    if cli_route is not None:
+        preamble, frontmatter, separator, _body = split_markdown_frontmatter(content)
+        if frontmatter:
+            fm_lines = frontmatter.splitlines()
+            filtered: list[str] = []
+            skipping_tools = False
+            for line in fm_lines:
+                if line.strip() == "allowed-tools:":
+                    skipping_tools = True
+                    continue
+                if skipping_tools and (line.startswith(" ") or line.startswith("\t")):
+                    continue
+                skipping_tools = False
+                filtered.append(line)
+            filtered.extend(["allowed-tools:", "  - shell"])
+            frontmatter = "\n".join(filtered)
+            redirect_body = (
+                f"{_GPD_CODEX_SKILL_MARKER}\n"
+                "<cli_redirect>\n"
+                "This legacy GPD command is a conversational route to the deterministic local CLI. "
+                "Ask only for inputs that cannot be inferred from the current request or workspace.\n\n"
+                "1. Resolve the command arguments and show a compact numbered choice when a consequential "
+                "write needs confirmation.\n"
+                f"2. Run `{launcher} --raw {cli_route}`; put global flags before the subcommand. "
+                "Use `--dry-run` for a preview and pass `--yes` only after confirmation.\n"
+                "3. Parse the JSON envelope (`ok`, `changed`, `files`, `warnings`, `error`) and report the "
+                "result without dumping command logs or re-reading the legacy workflow.\n"
+                "</cli_redirect>\n"
+            )
+            content = render_markdown_frontmatter(preamble, frontmatter, separator or "\n", redirect_body)
     content = convert_tool_references_in_body(content, _TOOL_REFERENCE_MAP)
     content = render_projected_command_shell_fences(content, bridge_command=launcher)
     content = _normalize_codex_questioning(content, snippet_path=snippet_path)
@@ -1102,10 +1140,8 @@ class CodexAdapter(RuntimeAdapter):
             approval_policy=approval_policy,
         )
 
-        # Wire MCP servers into config.toml.
-        from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
-        mcp_servers = build_mcp_servers_dict(python_path=python_path)
+        # Built-in MCP is opt-in through the explicit legacy-mcp profile.
+        mcp_servers = build_runtime_managed_mcp_servers(cwd=project_cwd, python_path=python_path)
         mcp_servers.update(managed_optional_mcp_servers)
         mcp_count = 0
         if mcp_servers:
@@ -1772,7 +1808,13 @@ def _copy_agents_as_agent_files(
     agents_dest.mkdir(parents=True, exist_ok=True)
     source_root = gpd_content_dir or agents_src.parent / "specs"
 
-    new_agent_names = {entry.name for entry in agents_src.iterdir() if entry.is_file() and entry.suffix == ".md"}
+    new_agent_names = {
+        entry.name
+        for entry in agents_src.iterdir()
+        if entry.is_file()
+        and entry.suffix == ".md"
+        and entry.stem not in _CODEX_COMPATIBILITY_AGENT_NAMES
+    }
     _assert_no_unowned_planned_codex_agent_collisions(
         agents_dest,
         planned_agent_names=new_agent_names,
@@ -1781,6 +1823,8 @@ def _copy_agents_as_agent_files(
 
     for entry in sorted(agents_src.iterdir()):
         if not entry.is_file() or entry.suffix != ".md":
+            continue
+        if entry.stem in _CODEX_COMPATIBILITY_AGENT_NAMES:
             continue
 
         content = compile_markdown_for_runtime(
@@ -1958,13 +2002,19 @@ def _write_codex_agent_role_files(
         return
 
     managed_role_names: set[str] = set()
-    planned_role_names = {f"{agent.name}.toml" for agent in runtime_agents}
+    planned_role_names = {
+        f"{agent.name}.toml"
+        for agent in runtime_agents
+        if agent.name not in _CODEX_COMPATIBILITY_AGENT_NAMES
+    }
     _assert_no_unowned_planned_codex_agent_collisions(
         agents_dest,
         planned_agent_names=set(),
         planned_role_names=planned_role_names,
     )
     for agent in runtime_agents:
+        if agent.name in _CODEX_COMPATIBILITY_AGENT_NAMES:
+            continue
         role_path = agents_dest / f"{agent.name}.toml"
         agent_markdown_path = agents_dest / f"{agent.name}.md"
         lines = _render_codex_agent_role_lines(
@@ -2170,6 +2220,8 @@ def _write_codex_agent_roles_toml(target_dir: Path) -> int:
     for _, agent in sorted(installed_agents.items()):
         agent_markdown_path = target_dir / "agents" / f"{agent.name}.md"
         if not agent.name.startswith("gpd-") or not _codex_agent_file_is_owned(target_dir, agent_markdown_path):
+            continue
+        if agent.name in _CODEX_COMPATIBILITY_AGENT_NAMES:
             continue
         _, existing_body, _ = _split_toml_section(existing_content, f"agents.{agent.name}")
         if existing_body is not None and not _codex_agent_role_registration_is_owned(

@@ -512,36 +512,16 @@ def test_phase_help_lists_closeout_readiness_not_removed_verification_summary() 
     assert "verification-summary" not in result.output
 
 
-def test_execute_phase_closeout_spec_is_readiness_transition_only() -> None:
-    workflow = (EXECUTE_PHASE_STAGE_DIR / "closeout.md").read_text(encoding="utf-8")
+def test_execute_phase_closeout_spec_is_legacy_and_not_active() -> None:
+    legacy = (EXECUTE_PHASE_STAGE_DIR / "closeout.md").read_text(encoding="utf-8")
+    active = (EXECUTE_PHASE_STAGE_DIR / "phase-bootstrap.md").read_text(encoding="utf-8")
     manifest = json.loads((EXECUTE_PHASE_STAGE_DIR.parent / "execute-phase-stage-manifest.json").read_text())
-    closeout_stage = next(stage for stage in manifest["stages"] if stage["id"] == "closeout")
-    conditional_authorities = {
-        authority for condition in closeout_stage["conditional_authorities"] for authority in condition["authorities"]
-    }
+    bootstrap = manifest["stages"][0]
 
-    assert_prompt_contracts(
-        workflow,
-        *semantic_concept(
-            "execute-phase closeout stage remains readiness transition only",
-            required=(
-                "does not spawn verifiers, close gaps, run consistency checks, or decide scientific status",
-                "It is the authority for verification, proof-redteam, consistency, bounded-segment, and closeout readiness",
-            ),
-        ),
-        machine_exact(
-            "execute-phase closeout readiness statuses stay distinct",
-            "`ready-to-execute` and `ready-for-verification` are not `ready-for-closeout`",
-        ),
-    )
-    assert "gpd --raw phase closeout-readiness" in workflow
-    assert "--require-verification" in workflow
-    assert 'gpd phase complete "${phase_number}"' in workflow
-    assert workflow.index("gpd --raw phase closeout-readiness") < workflow.index('gpd phase complete "${phase_number}"')
-    assert 'CLOSEOUT_READY=$(echo "$CLOSEOUT_READINESS" | gpd json get .ready --default false)' in workflow
-    assert workflow.index('if [ "$CLOSEOUT_READY" != "true" ]; then') < workflow.index(
-        'gpd phase complete "${phase_number}"'
-    )
-    assert "Do not repair blockers, update roadmap/state, or clean checkpoints from this stage." in workflow
-    assert closeout_stage["loaded_authorities"] == ["workflows/execute-phase/closeout.md"]
-    assert {"workflows/transition.md", "templates/state-machine.md"} <= conditional_authorities
+    assert [stage["id"] for stage in manifest["stages"]] == ["phase_bootstrap"]
+    assert "workflows/execute-phase/closeout.md" in bootstrap["must_not_eager_load"]
+    assert "gpd --raw phase closeout-readiness" in legacy
+    assert 'gpd phase complete "${phase_number}"' in legacy
+    assert "gpd --raw phase closeout-readiness" not in active
+    assert "gpd phase complete" not in active
+    assert "close/advance the phase" in active

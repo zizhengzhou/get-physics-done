@@ -1,156 +1,141 @@
 <purpose>
-Thin `gpd-verifier` session router: preflight and routing only. The verifier owns targets, proof policy, verdicts, and status.
+Verify an executed phase with a user-confirmed, risk-matched set of checks and
+write exactly one authoritative VERIFICATION.md.
 </purpose>
-<stage_scope>
-Stage id: `session_router`. Owns argument normalization, active-session routing, review preflight, contract/lifecycle gates, and canonical phase artifact discovery. Do not load proof-redteam, verifier handoff, report schema, or gap-repair authorities here.
-</stage_scope>
+
+<scientific_contract>
+Verification is independent evidence, not a synonym for completed execution,
+passing software tests, or generated files. Check claims against assumptions,
+conventions, dimensions, limiting cases, uncertainty, decisive comparisons,
+and reproducible artifacts as relevant to the selected scope.
+</scientific_contract>
+
 <process>
 
-<step name="check_type_selection">
-Normalize args before init: the first non-flag token is the optional phase; flags may appear anywhere.
+## 1. Resolve the phase and inventory risk
 
-```bash
-PHASE_ARG=""
-VERIFY_FLAGS=()
-for token in $ARGUMENTS; do
-  case "$token" in
-    --*) VERIFY_FLAGS+=("$token") ;;
-    *) [ -z "$PHASE_ARG" ] && PHASE_ARG="$token" ;;
-  esac
-done
-VERIFY_FLAG_TEXT="${VERIFY_FLAGS[*]}"
-[ -n "$VERIFY_FLAG_TEXT" ] || VERIFY_FLAG_TEXT="--all"
+Resolve the explicit phase or ask the user to choose an executed phase. Use
+`gpd --raw init verify-work "$PHASE" --stage session_router` plus the canonical
+review/lifecycle preflight. Stop on missing phase artifacts, non-authoritative
+project state, or a phase that has not been executed.
+
+Read the phase CONTEXT, PLAN, SUMMARY, existing VERIFICATION if any, referenced
+results/code, and active conventions. Build a compact risk inventory:
+
+- claim type: conceptual, derivational, proof-bearing, numerical, empirical;
+- sensitivity to signs, normalization, units, limits, convergence, or
+  cross-phase conventions;
+- evidence already present and evidence still absent;
+- cost and expected information gain of each possible check.
+
+Do not run checks yet.
+
+Treat stable knowledge documents as advisory synthesis only. They may guide
+check selection, but cannot override direct evidence, primary sources, active
+conventions, or contract-critical benchmark/reference anchors. Missing anchor
+evidence remains an explicit verification gap.
+
+## 2. User selects verification scope
+
+Present a multi-select question before any verification work:
+
+```text
+Question 1
+Topic: Verification scope
+Description & target: Select all independent checks to include in this phase verification.
+Options (select all that apply):
+A. Artifact and contract integrity
+B. Physics consistency, dimensions, and limiting cases
+C. Mathematics or proof audit
+D. Numerical convergence, stability, and error control
+E. Convention and cross-phase consistency
+F. Regression or decisive baseline comparison
+Recommended: [letters selected from the risk inventory; normally at least A and B]
+Reason: [why each recommended check adds evidence for this phase]
 ```
 
-Flags narrow optional checks only; proof gates, verifier ownership, and fail-closed routing do not change.
-</step>
+Explicit command flags preselect matching options but never bypass
+confirmation. `--all` recommends A-F. Accept a free-form addition when a
+phase needs a specialized check, but map it to a concrete evidence target.
 
-<step name="initialize" priority="first">
-Load session-router first; load later stages only where used.
+After the user responds, restate the exact selected set and ask:
 
-```bash
-SESSION_ROUTER_INIT=$(gpd --raw init verify-work "${PHASE_ARG}" --stage session_router)
-if [ $? -ne 0 ]; then
-  echo "ERROR: gpd initialization failed: $SESSION_ROUTER_INIT"
-  # STOP; surface the error.
-fi
+```text
+Question 2
+Topic: Confirm verification run
+Description & target: Confirm the checks, evidence targets, and expected cost before execution.
+Options:
+A. Confirm this selected set (Recommended)
+B. Adjust the selection
+C. Cancel verification without writing a report
+Reason: Verification should not spend tokens or computation on checks the user did not authorize.
 ```
 
-<field_access>
-Apply `SESSION_ROUTER_INIT.staged_loading.field_access_instruction` before
-reading `SESSION_ROUTER_INIT`. Do not assume reference ledgers, protocol
-bundles, or report schemas are loaded here; verifier/gap authorities are
-stage-local.
-</field_access>
+Do not execute or delegate checks until the user selects A. If B is selected,
+return to Question 1; if C is selected, stop without state changes.
 
-```bash
-export PROJECT_ROOT PHASE_DIR_ABS
-PROJECT_ROOT=$(echo "$SESSION_ROUTER_INIT" | gpd json get .project_root)
-PHASE_DIR_ABS=$(echo "$SESSION_ROUTER_INIT" | gpd json get .phase_dir_abs --default "")
-```
+## 3. Run only the confirmed checks
 
-**If no phase was provided:**
+The current thread may perform the work directly or dispatch one bounded
+verifier/check role when independent context improves reliability. Do not load
+all check roles. Do not use MCP as a required path; use local CLI,
+`wolframscript`, project tests, or other explicit tools when they provide
+reproducible evidence.
 
-Read `active_verification_sessions` from `SESSION_ROUTER_INIT`. It comes from the canonical verification-status reader, is capped to five sessions, and replaces shell loops over `GPD/phases`.
+Apply these minimum standards to selected checks:
 
-Active sessions are payload entries with `session_status` of `validating` or `diagnosed`. Route on each entry's canonical `status` / `routing_status` and keep `session_status` conversational only; never let `session_status` overwrite `status`.
+- **A:** required artifacts exist, references resolve, claim/result IDs align,
+  and acceptance criteria have evidence rather than prose assertions.
+- **B:** signs, dimensions, normalizations, regimes, limiting behavior, and
+  physical interpretation are internally consistent.
+- **C:** theorem statement, hypotheses, domains/quantifiers, intermediate
+  derivation, and conclusion are independently audited; record the proof check
+  as passed, failed, blocked, or not selected.
+- **D:** resolution or tolerance hierarchy, convergence behavior, numerical
+  error, stability, and reproducibility are demonstrated.
+- **E:** notation, units, sign conventions, and reused results agree with the
+  active project convention authority.
+- **F:** the result is compared with the named baseline, previous phase, known
+  limit, or experimental/theoretical reference using a decisive verdict.
 
-No-phase routing is choice-only:
+Record failed and unavailable checks honestly. A missing tool or inconclusive
+calculation is a verification gap, not a pass.
 
-- active sessions present: ask the user to choose one numbered session or provide a phase number; do not delegate yet;
-- no active sessions present: ask for a phase and show the runtime route `gpd:verify-work <phase>`;
-- never render `gpd verify phase` or bare `gpd-verify-work` as the visible verification workflow action.
+## 4. Write one authoritative report
 
-If active sessions exist, display a compact numbered list and ask for a number or phase.
+Write or replace only
+`GPD/phases/XX-name/XX-VERIFICATION.md`. Do not create competing verifier,
+checker, gap-repair, or session reports by default. The report contains:
 
-Wait for user response; load phase-only stages only after `PHASE_ARG` is set. If none exist, stop with the envelope below:
+- verified research question and acceptance criteria;
+- user-confirmed check scope;
+- evidence and reproducible commands for each selected check;
+- claim-by-claim verdicts;
+- uncertainty, limitations, and untested areas;
+- blocking and non-blocking gaps;
+- final status: `passed`, `gaps_found`, `expert_needed`, or `human_needed`.
 
-```yaml
-stage_stop: {workflow: verify-work, stage: session_router, status: blocked, reason: verification_phase_needed, checkpoint: none, user_decision_needed: true, next_runtime_command: "gpd:verify-work <phase>", also_available: ["gpd:suggest-next"]}
-```
+Use `passed` only when every required acceptance criterion has adequate
+evidence and no selected decisive check remains unresolved. Engineering test
+success and physics validation must be reported separately.
 
-## > Next Up
-Primary: `gpd:verify-work <phase>`
-Secondary runtime: `gpd:suggest-next`
+Run the report validator and commit the single report when project commit
+policy enables it. If validation fails, fix factual/schema defects in the
+report; do not change the scientific verdict to satisfy validation.
 
-## Phase Argument Errors
+## 5. Route gaps without repairing them
 
-**If non-empty `${PHASE_ARG}` is not found:**
-
-```
-ERROR: Phase not found: ${PHASE_ARG}
-
-Available phases:
-$(gpd phase list)
-
-Usage: gpd:verify-work <phase>
-```
-
-Exit.
-
-Run the centralized review preflight before continuing:
-
-```bash
-if [ -n "${PHASE_ARG}" ]; then
-  REVIEW_PREFLIGHT=$(gpd validate review-preflight verify-work "${PHASE_ARG}" --strict)
-else
-  REVIEW_PREFLIGHT=$(gpd validate review-preflight verify-work --strict)
-fi
-if [ $? -ne 0 ]; then
-  echo "$REVIEW_PREFLIGHT"
-  exit 1
-fi
-```
-
-If review preflight exits nonzero, stop and show its blocking issues before any delegation.
-
-`contract_gate_stop:` workflow=verify-work; stage=session_router; status=blocked; checkpoint=contract_gate; trigger=blocked load | invalid validation | non-authoritative gate; primary=gpd:sync-state|gpd:new-project; rerun=gpd:verify-work ${PHASE_ARG}; secondary=gpd:suggest-next.
-
-If contract load is blocked, validation is invalid, or `project_contract_gate.authoritative` is not true, STOP before delegation, show the surfaced gate/load/validation errors, and use one concrete `contract_gate_stop` envelope:
-
-```yaml
-stage_stop: {workflow: verify-work, stage: session_router, status: blocked, reason: contract_gate_repair_required, checkpoint: contract_gate, user_decision_needed: true, next_runtime_command: "gpd:sync-state", also_available: ["gpd:verify-work ${PHASE_ARG}", "gpd:suggest-next"]}
-```
-
-Use `gpd:new-project` as `next_runtime_command` only when the surfaced gate says no project exists.
-
-## > Next Up
-Primary: `gpd:sync-state`
-Secondary runtime: `gpd:verify-work ${PHASE_ARG}`
-Secondary runtime: `gpd:suggest-next`
-
-## Continue Routing
-
-Run the executable lifecycle authority gate before proof repair, inventory building, contract checks, or verifier delegation:
-
-```bash
-LIFECYCLE_CONTRACT_GATE=$(gpd --raw validate lifecycle-contract-gate verify-work "${PHASE_ARG}")
-if [ $? -ne 0 ]; then
-  echo "$LIFECYCLE_CONTRACT_GATE"
-  exit 1
-fi
-```
-
-Use canonical artifact discovery helpers during bootstrap. `verification_report_status_payload` is fail-closed; `missing`, `missing_status`, `unparseable`, or `unknown_status` means pending verification, never pass.
-
-```bash
-PHASE_INFO=$(gpd --raw roadmap get-phase "${PHASE_ARG}")
-```
-
-Use `phase_dir_abs` for shell/file IO. Read PLAN.md files in `${PHASE_DIR_ABS}/` with `file_read`.
-</step>
-
-<stage_transition>
-After `PHASE_ARG` is set and session-router preflight succeeds, load the next active authority with:
-
-```bash
-PHASE_BOOTSTRAP_INIT=$(gpd --raw init verify-work "${PHASE_ARG}" --stage phase_bootstrap)
-```
-
-Apply `PHASE_BOOTSTRAP_INIT.staged_loading.field_access_instruction` before
-reading `PHASE_BOOTSTRAP_INIT`.
-
-Do not load inventory, interactive-validation, gap-repair, verification-report schema, or planner/checker authorities in this stage.
-</stage_transition>
+When gaps exist, present them and offer numbered next actions: create a gap
+plan, return to execution, request expert input, or stop. Do not invoke a
+planner, checker repair loop, gap-repair stage, or execute workflow from inside
+verification. Verification ends after the report and routing choice.
 
 </process>
+
+<success_criteria>
+- The user selected and then confirmed the check set before work began.
+- Only risk-matched confirmed checks ran.
+- One VERIFICATION.md is the authoritative result.
+- Evidence, uncertainty, unavailable checks, and scientific gaps are explicit.
+- Verification did not auto-plan, auto-repair, auto-execute, or auto-close.
+</success_criteria>

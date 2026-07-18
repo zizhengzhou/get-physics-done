@@ -57,42 +57,20 @@ def _dict(name: str, *, allow_none: bool = False) -> StagedInitFieldSpec:
     return StagedInitFieldSpec(name=name, kind="dict", allow_none=allow_none)
 
 
-_QUICK_TASK_COMMON_FIELDS = (
-    _scalar("planner_model", allow_none=True),
-    _scalar("executor_model", allow_none=True),
+_QUICK_BOOTSTRAP_FIELDS = (
     _scalar("commit_docs"),
-    _scalar("autonomy"),
-    _scalar("research_mode"),
     _scalar("next_num"),
     _scalar("slug", allow_none=True),
     _scalar("description", allow_none=True),
     _scalar("date"),
-    _scalar("timestamp"),
     _scalar("quick_dir"),
     _scalar("task_dir", allow_none=True),
-    _scalar("roadmap_exists"),
     _scalar("project_exists"),
     _scalar("planning_exists"),
     _scalar("platform"),
-    _dict("project_contract", allow_none=True),
     _dict("project_contract_gate"),
     _dict("project_contract_load_info"),
     _dict("project_contract_validation", allow_none=True),
-)
-
-_QUICK_REFERENCE_RUNTIME_FIELDS = (
-    _dict("contract_intake", allow_none=True),
-    _dict("effective_reference_intake"),
-    _list("selected_protocol_bundle_ids"),
-    _scalar("protocol_bundle_count"),
-    _dict("protocol_bundle_load_manifest"),
-    _list("protocol_bundle_verifier_extensions"),
-    _list("reference_artifact_files"),
-    _list("literature_review_files"),
-    _scalar("literature_review_count"),
-    _list("research_map_reference_files"),
-    _scalar("research_map_reference_count"),
-    _dict("derived_manuscript_proof_review_status"),
 )
 
 
@@ -106,9 +84,7 @@ def _quick_spec(stage_id: str, fields: tuple[StagedInitFieldSpec, ...]) -> Stage
 
 
 WORKFLOW_INIT_SPECS: tuple[StagedInitSpec, ...] = (
-    _quick_spec("task_bootstrap", _QUICK_TASK_COMMON_FIELDS),
-    _quick_spec("task_authoring", _QUICK_TASK_COMMON_FIELDS),
-    _quick_spec("reference_context", (*_QUICK_TASK_COMMON_FIELDS, *_QUICK_REFERENCE_RUNTIME_FIELDS)),
+    _quick_spec("task_bootstrap", _QUICK_BOOTSTRAP_FIELDS),
 )
 
 _SPEC_REGISTRY = {(spec.workflow_id, spec.stage_id, spec.init_spec_id): spec for spec in WORKFLOW_INIT_SPECS}

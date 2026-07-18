@@ -1359,8 +1359,13 @@ class GeminiAdapter(RuntimeAdapter):
         if not isinstance(experimental, dict) or experimental.get("enableAgents") is not True:
             _append_once("settings.json experimental.enableAgents")
 
+        # Built-in GPD MCP is opt-in.  Validate its shape when present, but do
+        # not make an optional legacy integration a prerequisite for install.
         mcp_servers = settings.get("mcpServers")
-        if not isinstance(mcp_servers, dict) or not mcp_servers:
+        if mcp_servers is not None and (
+            not isinstance(mcp_servers, dict)
+            or any(not isinstance(entry, dict) for entry in mcp_servers.values())
+        ):
             _append_once("settings.json mcpServers")
 
         if (target_dir / "hooks" / HOOK_SCRIPTS["check_update"]).is_file():
@@ -1544,8 +1549,11 @@ class GeminiAdapter(RuntimeAdapter):
                 raise RuntimeError("Gemini install incomplete: update hook not configured")
 
         mcp_servers = settings.get("mcpServers")
-        if not isinstance(mcp_servers, dict) or not mcp_servers:
-            raise RuntimeError("Gemini install incomplete: MCP servers are not configured")
+        if mcp_servers is not None and (
+            not isinstance(mcp_servers, dict)
+            or any(not isinstance(entry, dict) for entry in mcp_servers.values())
+        ):
+            raise RuntimeError("Gemini install incomplete: mcpServers is malformed")
 
 
 # ---------------------------------------------------------------------------

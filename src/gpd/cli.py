@@ -241,6 +241,8 @@ logger = logging.getLogger(__name__)
 # Global state threaded through typer context
 _raw: bool = False
 _cwd: Path = Path(".")
+_dry_run: bool = False
+_expected_revision: str | None = None
 _PROJECT_AWARE_EXPLICIT_INPUT_PREDICATES = _CORE_PROJECT_AWARE_EXPLICIT_INPUT_PREDICATES
 
 
@@ -286,6 +288,126 @@ def _output(data: object) -> None:
             _pretty_print(data)
         else:
             console.print(str(data), highlight=False)
+
+
+def _state_mutation_payload(
+    operation: str,
+    result: object,
+    *,
+    cwd: Path,
+    revision_before: str | None,
+    dry_run: bool,
+) -> dict[str, object]:
+    """Render the stable mutation envelope while retaining operation details."""
+
+    from gpd.core.state import state_revision
+
+    if hasattr(result, "model_dump"):
+        details = result.model_dump(mode="json")
+    elif dataclasses.is_dataclass(result):
+        details = dataclasses.asdict(result)
+    elif isinstance(result, dict):
+        details = dict(result)
+    else:
+        details = {"result": str(result)}
+    if not isinstance(details, dict):
+        details = {"result": details}
+    failed = details.get("failed")
+    reason = details.get("reason")
+    changed = bool(
+        details.get("updated")
+        or details.get("mutated")
+        or details.get("state_mutated")
+        or details.get("compacted")
+        or details.get("added")
+        or details.get("recorded")
+    )
+    revision_after = state_revision(cwd)
+    reported_files = details.get("files_written")
+    files = (
+        list(
+            dict.fromkeys(
+                [
+                    *(reported_files if isinstance(reported_files, list) else []),
+                    "GPD/state.json",
+                    "GPD/STATE.md",
+                    "GPD/state.json.bak",
+                ]
+            )
+        )
+        if changed
+        else []
+    )
+    warnings = ["dry_run: no files were written"] if dry_run and changed else []
+    error = None
+    no_op_reason = reason in {"within_budget", "nothing_to_archive"} or (
+        isinstance(reason, str) and "already has the requested value" in reason
+    )
+    if reason and not no_op_reason:
+        error = {
+            "code": "revision_conflict" if reason == "revision_conflict" else "mutation_failed",
+            "message": reason,
+        }
+    failure_reasons = details.get("failure_reasons")
+    if isinstance(failure_reasons, dict) and "__revision__" in failure_reasons:
+        error = {"code": "revision_conflict", "message": failure_reasons["__revision__"]}
+    elif isinstance(failed, list) and failed and error is None:
+        error = {
+            "code": "domain_invariant",
+            "message": "One or more requested state fields were rejected",
+            "fields": failed,
+            "reasons": failure_reasons if isinstance(failure_reasons, dict) else {},
+        }
+    errors = details.get("errors")
+    if isinstance(errors, list) and errors and error is None:
+        error = {
+            "code": "revision_conflict" if any("revision_conflict" in str(item) for item in errors) else "mutation_failed",
+            "message": "One or more mutation operations failed",
+            "reasons": errors,
+        }
+    payload: dict[str, object] = {
+        "ok": error is None and not (isinstance(failed, list) and failed),
+        "changed": changed,
+        "operation": operation,
+        "files": files,
+        "revision_before": revision_before,
+        "revision_after": revision_after,
+        "warnings": warnings,
+        "details": details,
+    }
+    compatibility_fields = (
+        "project_root",
+        "source_used",
+        "validation_valid",
+        "repaired",
+        "state_mutated",
+        "reason",
+        "integrity_issues",
+        "issues",
+    )
+    for field in compatibility_fields:
+        if field in details:
+            payload[field] = details[field]
+    if error is not None:
+        payload["error"] = error
+    return payload
+
+
+def _emit_mutation_result(payload: dict[str, object]) -> None:
+    """Emit a mutation envelope and map its structured error to an exit code."""
+
+    _output(payload)
+    error = payload.get("error")
+    if not isinstance(error, dict):
+        return
+    code = str(error.get("code") or "")
+    if code == "revision_conflict" or code == "lock_conflict":
+        raise typer.Exit(code=3)
+    if code == "schema_error":
+        raise typer.Exit(code=2)
+    if code in {"filesystem_error", "external_tool_error"}:
+        raise typer.Exit(code=4)
+    raise typer.Exit(code=5)
 
 
 def _stdout_is_interactive() -> bool:
@@ -948,9 +1070,11 @@ class _GPDTyper(typer.Typer):
     """Typer subclass that catches GPDError and prints a user-friendly message."""
 
     def __call__(self, *args: object, **kwargs: object) -> object:
-        global _raw, _cwd  # noqa: PLW0603
+        global _raw, _cwd, _dry_run, _expected_revision  # noqa: PLW0603
         _raw = False
         _cwd = Path(".")
+        _dry_run = False
+        _expected_revision = None
         normalized_kwargs = dict(kwargs)
         raw_args = normalized_kwargs.get("args")
         if raw_args is None and not args:
@@ -1017,6 +1141,16 @@ def main(
         is_eager=True,
     ),
     cwd: str = typer.Option(".", "--cwd", help="Working directory (default: current)"),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Preview a mutation without writing files",
+    ),
+    expected_revision: str | None = typer.Option(
+        None,
+        "--expected-revision",
+        help="Require this state revision before a mutation",
+    ),
     version: bool = typer.Option(
         False,
         "--version",
@@ -1027,9 +1161,11 @@ def main(
     ),
 ) -> None:
     """GPD — Get Physics Done."""
-    global _raw, _cwd  # noqa: PLW0603
+    global _raw, _cwd, _dry_run, _expected_revision  # noqa: PLW0603
     _raw = raw
     _cwd = Path(cwd)
+    _dry_run = dry_run
+    _expected_revision = expected_revision
 
 
 @app.command("help")
@@ -1135,12 +1271,206 @@ def help_bridge(
     _output(payload)
 
 
+@app.command("tour")
+def tour_bridge(
+    all_commands: bool = typer.Option(False, "--all", help="Show the complete command index"),
+    reference: bool = typer.Option(False, "--reference", help="Show the complete command index"),
+) -> None:
+    """Show a read-only beginner tour without changing project files."""
+    from gpd.core.help_renderer import render_command_index_markdown, render_quick_start_markdown
+
+    if all_commands or reference:
+        markdown = render_command_index_markdown(public_prefix="gpd:")
+        mode = "reference"
+    else:
+        markdown = render_quick_start_markdown(public_prefix="gpd:")
+        mode = "default"
+    payload = {"operation": "tour", "mode": mode, "read_only": True, "markdown": markdown}
+    if _raw:
+        _output(payload)
+    else:
+        console.out(markdown, highlight=False, end="" if markdown.endswith("\n") else "\n")
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # state — STATE.md and state.json management
 # ═══════════════════════════════════════════════════════════════════════════
 
 state_app = typer.Typer(help="State management (STATE.md + state.json)")
 app.add_typer(state_app, name="state")
+
+todo_app = typer.Typer(help="Deterministic project todo storage")
+app.add_typer(todo_app, name="todo")
+
+
+@todo_app.command("add")
+def todo_add(
+    title: list[str] = typer.Argument(..., help="Todo title"),
+    area: str = typer.Option("general", "--area", help="ASCII area slug"),
+    context: str | None = typer.Option(None, "--context", help="Optional concise context"),
+    allow_duplicate: bool = typer.Option(False, "--allow-duplicate", help="Create a duplicate title intentionally"),
+) -> None:
+    """Create one todo without updating shared lifecycle state."""
+    from gpd.core.todos import add_todo
+
+    payload = add_todo(
+        _get_cwd(),
+        " ".join(title),
+        area=area,
+        context=context,
+        allow_duplicate=allow_duplicate,
+        dry_run=_dry_run,
+        expected_revision=_expected_revision,
+    )
+    _emit_mutation_result(payload)
+
+
+@todo_app.command("list")
+def todo_list(
+    area: str | None = typer.Option(None, "--area", help="Filter by exact area slug"),
+) -> None:
+    """List pending todos without writing files or creating locks."""
+    from gpd.core.todos import list_todos
+
+    _output(list_todos(_get_cwd(), area=area))
+
+
+@app.command("decisions")
+def decisions_query(
+    query: str | None = typer.Argument(None, help="Phase number, impact, or keyword"),
+) -> None:
+    """Search the append-only project decision ledger."""
+    from gpd.core.decisions import query_decisions
+
+    _output(query_decisions(_read_only_project_scoped_cwd(), query))
+
+
+@app.command("record-insight")
+def record_insight_cli(
+    description: list[str] = typer.Argument(..., help="Concise project-specific lesson"),
+    phase: str = typer.Option(..., "--phase", help="ASCII phase id"),
+    prevention: str = typer.Option(..., "--prevention", help="How to prevent recurrence"),
+    category: str = typer.Option("computational-insight", "--category", help="Insight category"),
+    confidence: str = typer.Option("medium", "--confidence", help="high, medium, or low"),
+) -> None:
+    """Record a project insight without changing lifecycle state."""
+    from gpd.core.ledgers import record_insight
+
+    _emit_mutation_result(
+        record_insight(
+            _get_cwd(),
+            " ".join(description),
+            phase=phase,
+            category=category,
+            confidence=confidence,
+            prevention=prevention,
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
+    )
+
+
+@app.command("record-backtrack")
+def record_backtrack_cli(
+    phase: str = typer.Option(..., "--phase", help="ASCII phase id"),
+    stage: str = typer.Option(..., "--stage", help="plan, research, execute, verify, or consistency"),
+    trigger: str = typer.Option(..., "--trigger", help="What caused the backtrack"),
+    produced: str = typer.Option(..., "--produced", help="What the previous run produced"),
+    why_wrong: str = typer.Option(..., "--why-wrong", help="Why the previous output was wrong"),
+    counter_action: str = typer.Option(..., "--counter-action", help="How to prevent recurrence"),
+    category: str = typer.Option(..., "--category", help="Backtrack category"),
+    confidence: str = typer.Option("medium", "--confidence", help="high, medium, or low"),
+    promote: bool = typer.Option(False, "--promote", help="Also append an execution-deviation insight"),
+    reverted_commit: str = typer.Option("", "--reverted-commit", help="Optional reverted commit SHA"),
+) -> None:
+    """Record one backtrack event and optionally promote it to INSIGHTS.md."""
+    from gpd.core.ledgers import record_backtrack
+
+    _emit_mutation_result(
+        record_backtrack(
+            _get_cwd(),
+            phase=phase,
+            stage=stage,
+            trigger=trigger,
+            produced=produced,
+            why_wrong=why_wrong,
+            counter_action=counter_action,
+            category=category,
+            confidence=confidence,
+            promote=promote,
+            reverted_commit=reverted_commit,
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
+    )
+
+
+@app.command("undo")
+def undo_cli(
+    target: str | None = typer.Argument(None, help="Optional GPD-related commit hash; default is the latest match"),
+    assume_yes: bool = typer.Option(False, "--yes", help="Create a checkpoint and perform the revert"),
+) -> None:
+    """Preview or safely revert one GPD-related commit."""
+    from gpd.core.maintenance import undo_last_gpd_commit
+
+    _emit_mutation_result(
+        undo_last_gpd_commit(
+            _get_cwd(),
+            target=target,
+            confirm=assume_yes,
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
+    )
+
+
+@app.command("reapply-patches")
+def reapply_patches_cli(
+    config_dir: str | None = typer.Option(None, "--config-dir", help="Runtime config directory to update"),
+    patches_dir: str | None = typer.Option(None, "--patches-dir", help="Patch backup directory"),
+    assume_yes: bool = typer.Option(False, "--yes", help="Apply compatible patches"),
+    replace_conflicts: bool = typer.Option(False, "--replace", help="Explicitly replace conflicting installed files"),
+    clean: bool = typer.Option(False, "--clean", help="Remove patch backups after a successful apply"),
+) -> None:
+    """Preview or reapply local GPD install patches with conflict reporting."""
+    from gpd.core.maintenance import reapply_patches
+
+    target = Path(config_dir).expanduser() if config_dir else None
+    if target is None:
+        _error("reapply-patches requires --config-dir so the runtime install boundary is explicit")
+    patch_root = Path(patches_dir).expanduser() if patches_dir else None
+    _emit_mutation_result(
+        reapply_patches(
+            config_dir=target,
+            patches_dir=patch_root,
+            confirm=assume_yes,
+            replace_conflicts=replace_conflicts,
+            clean=clean,
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
+    )
+
+
+@app.command("update")
+def update_cli(
+    config_dir: str | None = typer.Option(None, "--config-dir", help="Runtime config directory with install provenance"),
+    assume_yes: bool = typer.Option(False, "--yes", help="Run the trusted update command"),
+) -> None:
+    """Preview or run the trusted runtime update command from install metadata."""
+    from gpd.core.maintenance import update_runtime
+
+    target = Path(config_dir).expanduser() if config_dir else None
+    if target is None:
+        _error("update requires --config-dir so runtime provenance is explicit")
+    _emit_mutation_result(
+        update_runtime(
+            config_dir=target,
+            confirm=assume_yes,
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
+    )
 
 
 @state_app.command("load")
@@ -1218,7 +1548,33 @@ def state_patch(
         if not key:
             _error(f"Invalid empty key after stripping dashes: {patches[i]!r}")
         patch_dict[key] = patches[i + 1]
-    _output(state_patch(_state_command_cwd(), patch_dict))
+    cwd = _state_command_cwd()
+    if _dry_run or _expected_revision is not None:
+        from gpd.core.state import state_patch as core_state_patch
+        from gpd.core.state import state_revision
+
+        revision_before = state_revision(cwd)
+        result = core_state_patch(
+            cwd,
+            patch_dict,
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
+        payload = _state_mutation_payload(
+            "state.patch",
+            result,
+            cwd=cwd,
+            revision_before=revision_before,
+            dry_run=_dry_run,
+        )
+        _output(payload)
+        error = payload.get("error")
+        if isinstance(error, dict) and error.get("code") == "revision_conflict":
+            raise typer.Exit(code=3)
+        if error is not None:
+            raise typer.Exit(code=5)
+        return
+    _output(state_patch(cwd, patch_dict))
 
 
 @state_app.command("set-project-contract")
@@ -1271,7 +1627,33 @@ def state_update(
     """Update a single state field."""
     from gpd.core.state import state_update
 
-    _output(state_update(_state_command_cwd(), field, value))
+    cwd = _state_command_cwd()
+    if _dry_run or _expected_revision is not None:
+        from gpd.core.state import state_revision
+
+        revision_before = state_revision(cwd)
+        result = state_update(
+            cwd,
+            field,
+            value,
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
+        payload = _state_mutation_payload(
+            "state.update",
+            result,
+            cwd=cwd,
+            revision_before=revision_before,
+            dry_run=_dry_run,
+        )
+        _output(payload)
+        error = payload.get("error")
+        if isinstance(error, dict) and error.get("code") == "revision_conflict":
+            raise typer.Exit(code=3)
+        if error is not None:
+            raise typer.Exit(code=5)
+        return
+    _output(state_update(cwd, field, value))
 
 
 @state_app.command("advance")
@@ -1287,7 +1669,21 @@ def state_compact() -> None:
     """Archive old state entries to keep STATE.md concise."""
     from gpd.core.state import state_compact
 
-    _output(state_compact(_state_command_cwd()))
+    from gpd.core.state import state_revision
+
+    cwd = _state_command_cwd()
+    revision_before = state_revision(cwd)
+    result = state_compact(cwd, dry_run=_dry_run, expected_revision=_expected_revision)
+    payload = _state_mutation_payload(
+        "state.compact",
+        result,
+        cwd=cwd,
+        revision_before=revision_before,
+        dry_run=_dry_run,
+    )
+    if payload.get("changed"):
+        payload["files"] = ["GPD/STATE.md", "GPD/state.json", "GPD/state.json.bak", "GPD/STATE-ARCHIVE.md"]
+    _emit_mutation_result(payload)
 
 
 @state_app.command("snapshot")
@@ -1296,6 +1692,15 @@ def state_snapshot() -> None:
     from gpd.core.state import state_snapshot
 
     _output(state_snapshot(_read_only_project_scoped_cwd()))
+
+
+@state_app.command("revision")
+def state_revision_cmd() -> None:
+    """Return the exact-byte revision of state.json and STATE.md."""
+    from gpd.core.state import state_revision
+
+    cwd = _read_only_project_scoped_cwd()
+    _output({"revision": state_revision(cwd), "files": ["GPD/state.json", "GPD/STATE.md"]})
 
 
 @state_app.command("active-hypothesis")
@@ -1359,10 +1764,21 @@ def state_repair_sync() -> None:
     """Repair STATE.md/state.json using the recovery-aware backend path."""
     from gpd.core.state import state_repair_sync as core_state_repair_sync
 
-    result = core_state_repair_sync(_state_command_cwd())
-    _output(result)
+    from gpd.core.state import state_revision
+
+    cwd = _state_command_cwd()
+    revision_before = state_revision(cwd)
+    result = core_state_repair_sync(cwd, dry_run=_dry_run, expected_revision=_expected_revision)
+    payload = _state_mutation_payload(
+        "state.repair-sync",
+        result,
+        cwd=cwd,
+        revision_before=revision_before,
+        dry_run=_dry_run,
+    )
+    _emit_mutation_result(payload)
     if not result.repaired:
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=5)
 
 
 @state_app.command("record-metric")
@@ -1803,6 +2219,19 @@ def phase_find(
     if result is None:
         _error(f"Phase {phase_num} not found")
     _output(result)
+
+
+@phase_app.command("show")
+def phase_show(
+    phase_num: str = typer.Argument(..., help="Phase number to inspect"),
+) -> None:
+    """Inspect one phase's artifacts, results, and verification state."""
+    from gpd.core.phase_inspection import inspect_phase
+
+    payload = inspect_phase(_read_only_project_scoped_cwd(), phase_num)
+    _output(payload)
+    if payload.get("ok") is False:
+        raise typer.Exit(code=5)
 
 
 @phase_app.command("next-decimal")
@@ -3410,8 +3839,14 @@ def health(
     from gpd.core.health import run_health
 
     cwd = _project_scoped_cwd() if fix else _read_only_project_scoped_cwd()
-    report = run_health(cwd, fix=fix)
-    _output(report)
+    report = run_health(cwd, fix=fix and not _dry_run)
+    if fix and _dry_run:
+        payload = report.model_dump(mode="json") if hasattr(report, "model_dump") else dataclasses.asdict(report)
+        payload["dry_run"] = True
+        payload.setdefault("warnings", []).append("dry_run: no health fixes were written")
+        _output(payload)
+    else:
+        _output(report)
     if report.overall == "fail":
         raise typer.Exit(code=1)
 
@@ -3670,6 +4105,23 @@ def query_assumptions(
     _output(query_assumptions(_project_scoped_cwd(), text))
 
 
+@app.command("graph")
+def dependency_graph_cli(
+    output_format: str = typer.Option("json", "--format", help="Output format: json, mermaid, or ascii"),
+) -> None:
+    """Inspect phase dependency edges from SUMMARY frontmatter."""
+    from gpd.core.cli_surfaces import build_dependency_graph, render_dependency_graph
+
+    normalized = output_format.strip().casefold()
+    if normalized not in {"json", "mermaid", "ascii"}:
+        _error("graph --format must be json, mermaid, or ascii")
+    payload = build_dependency_graph(_read_only_project_scoped_cwd())
+    payload["format"] = normalized
+    if normalized != "json":
+        payload["rendered"] = render_dependency_graph(payload, normalized)
+    _output(payload)
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # suggest — Next-action intelligence
 # ═══════════════════════════════════════════════════════════════════════════
@@ -3765,6 +4217,17 @@ def pattern_list(
     from gpd.core.patterns import pattern_list
 
     _output(pattern_list(domain=domain, category=category, severity=severity, root=_resolve_patterns_root()))
+
+
+@app.command("error-patterns")
+def error_patterns_cli(
+    category: str | None = typer.Argument(None, help="Optional project error category"),
+    domain: str | None = typer.Option(None, "--domain", help="Optional global pattern domain"),
+) -> None:
+    """Read project and global physics error patterns without writing files."""
+    from gpd.core.cli_surfaces import read_error_patterns
+
+    _output(read_error_patterns(_read_only_project_scoped_cwd(), category=category, domain=domain))
 
 
 @pattern_app.command("search")
@@ -4179,6 +4642,54 @@ def observe_export(
     if not result.exported:
         raise GPDError(result.reason or "Export failed")
     _output(result)
+
+
+@app.command("export")
+def export_results_cli(
+    output_format: str = typer.Option(..., "--format", help="Export format: html, latex, zip, or all"),
+    output_dir: str | None = typer.Option(None, "--output-dir", "-o", help="Directory for generated exports"),
+    overwrite: bool = typer.Option(False, "--overwrite", help="Replace existing export files"),
+    commit: bool = typer.Option(False, "--commit", help="Commit generated text exports explicitly"),
+) -> None:
+    """Export existing phase summaries without changing lifecycle state."""
+    from gpd.core.cli_surfaces import export_results
+
+    normalized = output_format.strip().casefold()
+    if normalized not in {"html", "latex", "zip", "all"}:
+        _error("export --format must be html, latex, zip, or all")
+    formats = ["html", "latex", "zip"] if normalized == "all" else [normalized]
+    cwd = _read_only_project_scoped_cwd()
+    resolved_output = Path(output_dir) if output_dir else cwd / "exports"
+    if not resolved_output.is_absolute():
+        resolved_output = cwd / resolved_output
+    try:
+        payload = export_results(
+            cwd,
+            output_dir=resolved_output,
+            formats=formats,
+            overwrite=overwrite,
+            dry_run=_dry_run,
+        )
+    except (FileExistsError, OSError, ValueError) as exc:
+        _error(str(exc))
+    payload.setdefault("ok", True)
+    payload.setdefault("warnings", [])
+    if commit and not _dry_run:
+        from gpd.core.git_ops import cmd_commit
+
+        text_files = [
+            str(Path(path).resolve().relative_to(cwd).as_posix())
+            for path in payload.get("files", [])
+            if str(path).lower().endswith((".html", ".tex", ".bib"))
+        ]
+        if text_files:
+            commit_result = cmd_commit(cwd, "docs: export research results", files=text_files)
+            payload["commit"] = commit_result.model_dump(mode="json")
+        else:
+            payload["warnings"].append("No text exports generated; nothing to commit")
+    elif commit and _dry_run:
+        payload["warnings"].append("dry_run: no export commit was created")
+    _output(payload)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -5063,6 +5574,7 @@ def presets_apply(
     from gpd.core.constants import ProjectLayout
     from gpd.core.utils import atomic_write, file_lock
 
+    dry_run = dry_run or _dry_run
     preset = get_workflow_preset(preset_name)
     if preset is None:
         supported = ", ".join(preset.id for preset in list_workflow_presets())
@@ -5677,15 +6189,17 @@ def config_get(
     """Get a configuration value."""
     try:
         from gpd.core.config import effective_config_value, load_config
+        from gpd.core.config_mutation import config_revision
 
-        config = load_config(_config_project_scoped_cwd())
+        project_cwd = _config_project_scoped_cwd()
+        config = load_config(project_cwd)
         found, value = effective_config_value(config, key)
     except ConfigError as exc:
         _error(str(exc))
     if not found:
-        _output({"key": key, "found": False})
+        _output({"key": key, "found": False, "revision": config_revision(project_cwd)})
         return
-    _output({"key": key, "value": value, "found": True})
+    _output({"key": key, "value": value, "found": True, "revision": config_revision(project_cwd)})
 
 
 _NULLABLE_CONFIG_VALUE_KEYS = frozenset({"project_usd_budget", "session_usd_budget"})
@@ -5717,40 +6231,84 @@ def config_set(
     value: str = typer.Argument(..., help="Value to set"),
 ) -> None:
     """Set a configuration value (advanced local override)."""
-    from gpd.core.config import apply_config_update, canonical_config_key, effective_config_value, load_config
-    from gpd.core.constants import ProjectLayout
-    from gpd.core.utils import atomic_write, file_lock
+    from gpd.core.config import canonical_config_key
+    from gpd.core.config_mutation import update_config
 
     project_cwd = _config_project_scoped_cwd()
-    config_path = ProjectLayout(project_cwd).config_json
-    config_path.parent.mkdir(parents=True, exist_ok=True)
-    with file_lock(config_path):
-        try:
-            raw = json.loads(config_path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            raw = {}
-        except json.JSONDecodeError as e:
-            _error(f"Malformed config.json: {e}")
-        except OSError as exc:
-            _error(f"Cannot read config.json: {exc}")
-        if not isinstance(raw, dict):
-            _error("config.json must be a JSON object")
-        parsed = _parse_config_set_value(canonical_config_key(key), value)
-        try:
-            updated_config, canonical_key = apply_config_update(raw, key, parsed)
-        except ConfigError as exc:
-            _error(str(exc))
-        atomic_write(config_path, json.dumps(updated_config, indent=2) + "\n")
-
-    config = load_config(project_cwd)
-    _found, effective_value = effective_config_value(config, key)
-    result: dict[str, object] = {"key": key, "canonical_key": canonical_key, "value": effective_value, "updated": True}
-    if canonical_key == "autonomy":
-        result["guided_path"] = (
-            f"Use `{_active_runtime_settings_command(cwd=project_cwd)}` inside the runtime for guided autonomy changes."
+    canonical_key = canonical_config_key(key)
+    parsed = _parse_config_set_value(canonical_key, value)
+    try:
+        payload = update_config(
+            project_cwd,
+            {key: parsed},
+            operation="config.set",
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
         )
-        result["runtime_permissions"] = None
-    _output(result)
+    except (ConfigError, ValueError) as exc:
+        _error(str(exc))
+    payload["key"] = key
+    payload["canonical_key"] = canonical_key
+    payload["updated"] = payload.get("changed", False)
+    _emit_mutation_result(payload)
+
+
+@config_app.command("set-profile")
+def config_set_profile(
+    profile: str = typer.Argument(..., help="deep-theory, numerical, exploratory, review, or paper-writing"),
+) -> None:
+    """Set only the abstract research model profile."""
+    from gpd.core.config_mutation import update_config
+
+    try:
+        payload = update_config(
+            _config_project_scoped_cwd(),
+            {"model_profile": profile},
+            operation="config.set-profile",
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
+    except (ConfigError, ValueError) as exc:
+        _error(str(exc))
+    _emit_mutation_result(payload)
+
+
+@app.command("settings")
+def settings_cli(
+    updates: list[str] | None = typer.Option(
+        None,
+        "--set",
+        help="Repeat KEY=VALUE to apply a validated settings batch",
+    ),
+) -> None:
+    """Read or atomically update deterministic GPD settings."""
+    from gpd.core.config import canonical_config_key, supported_config_keys
+    from gpd.core.config_mutation import read_config, update_config
+
+    project_cwd = _config_project_scoped_cwd()
+    if not updates:
+        payload = read_config(project_cwd)
+        payload["supported_keys"] = sorted(supported_config_keys())
+        _output(payload)
+        return
+    parsed_updates: dict[str, object] = {}
+    for item in updates:
+        key, separator, raw_value = item.partition("=")
+        if not separator or not key.strip():
+            _error("settings --set expects KEY=VALUE")
+        canonical = canonical_config_key(key.strip())
+        parsed_updates[key.strip()] = _parse_config_set_value(canonical, raw_value)
+    try:
+        payload = update_config(
+            project_cwd,
+            parsed_updates,
+            operation="settings.update",
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
+    except (ConfigError, ValueError) as exc:
+        _error(str(exc))
+    _emit_mutation_result(payload)
 
 
 @config_app.command("set-tier-models")
@@ -5764,7 +6322,9 @@ def config_set_tier_models(
     """Update model_overrides for one runtime without touching other runtime maps."""
     from gpd.core.config import apply_config_update, effective_config_value, effective_raw_config_value, load_config
     from gpd.core.constants import ProjectLayout
-    from gpd.core.utils import atomic_write, file_lock
+    from gpd.core.config_mutation import config_revision
+    from gpd.core.mutation import atomic_write_with_backup
+    from gpd.core.utils import file_lock
 
     runtime_name = normalize_runtime_name(runtime)
     if runtime_name is None:
@@ -5783,6 +6343,20 @@ def config_set_tier_models(
     changed_tiers: list[str] = []
     cleared_tiers: list[str] = []
     with file_lock(config_path):
+        revision_before = config_revision(project_cwd)
+        if _expected_revision is not None and _expected_revision != revision_before:
+            _emit_mutation_result(
+                {
+                    "ok": False,
+                    "changed": False,
+                    "operation": "config.set-tier-models",
+                    "files": [],
+                    "revision_before": revision_before,
+                    "revision_after": revision_before,
+                    "warnings": [],
+                    "error": {"code": "revision_conflict", "message": "expected revision does not match config.json"},
+                }
+            )
         try:
             raw = json.loads(config_path.read_text(encoding="utf-8"))
         except FileNotFoundError:
@@ -5836,22 +6410,34 @@ def config_set_tier_models(
             )
         except ConfigError as exc:
             _error(str(exc))
-        atomic_write(config_path, json.dumps(updated_config, indent=2) + "\n")
+        changed = updated_config != raw
+        if changed and not _dry_run:
+            atomic_write_with_backup(config_path, json.dumps(updated_config, indent=2, ensure_ascii=False) + "\n")
+        revision_after = revision_before if _dry_run or not changed else config_revision(project_cwd)
 
     config = load_config(project_cwd)
     _found, effective_value = effective_config_value(config, canonical_key)
     runtime_model_overrides = None
     if isinstance(effective_value, dict):
         runtime_model_overrides = effective_value.get(runtime_name)
-    _output(
+    _emit_mutation_result(
         {
+            "ok": True,
+            "changed": changed,
+            "operation": "config.set-tier-models",
+            "files": ["GPD/config.json", "GPD/config.json.bak"] if changed and not _dry_run else [],
+            "revision_before": revision_before,
+            "revision_after": revision_after,
+            "warnings": ["dry_run: no files were written"] if _dry_run and changed else [],
+            "details": {
             "runtime": runtime_name,
-            "updated": True,
+            "updated": changed,
             "cleared": clear,
             "changed_tiers": changed_tiers,
             "cleared_tiers": cleared_tiers,
             "model_overrides": effective_value,
             "runtime_model_overrides": runtime_model_overrides,
+            },
         }
     )
 
@@ -10155,19 +10741,45 @@ def validate_return(
 
 @app.command("apply-return-updates")
 def apply_return_updates(
-    file_path: str = typer.Argument(..., help="Path to file containing gpd_return YAML block"),
+    file_path: list[str] = typer.Argument(..., help="One or more files containing gpd_return YAML blocks"),
     checkpoint_resume_file: str | None = typer.Option(
         None,
         "--checkpoint-resume-file",
         help="Parent-owned project-relative resume file for checkpoint-intent application.",
     ),
 ) -> None:
-    """Validate one gpd_return envelope and apply its durable child-return updates."""
-    from gpd.core.commands import cmd_apply_return_updates
+    """Validate one or more gpd_return envelopes and apply durable updates."""
+    from gpd.core.commands import cmd_apply_return_updates, cmd_apply_return_updates_batch
 
     launch_cwd = _get_cwd()
     project_root = _project_scoped_cwd(launch_cwd)
-    resolved = _resolve_return_file_path(file_path, launch_cwd=launch_cwd, project_root=project_root)
+    resolved_paths = [
+        _resolve_return_file_path(path, launch_cwd=launch_cwd, project_root=project_root) for path in file_path
+    ]
+    if len(resolved_paths) > 1 or _dry_run or _expected_revision is not None:
+        checkpoint_files = [checkpoint_resume_file] * len(resolved_paths)
+        result = cmd_apply_return_updates_batch(
+            project_root,
+            resolved_paths,
+            checkpoint_resume_files=checkpoint_files,
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
+        payload = _state_mutation_payload(
+            "apply-return-updates",
+            result,
+            cwd=project_root,
+            revision_before=getattr(result, "revision_before", None),
+            dry_run=_dry_run,
+        )
+        _output(payload)
+        error = payload.get("error")
+        if isinstance(error, dict) and error.get("code") == "revision_conflict":
+            raise typer.Exit(code=3)
+        if error is not None:
+            raise typer.Exit(code=5)
+        return
+    resolved = resolved_paths[0]
     kwargs: dict[str, object] = {}
     if checkpoint_resume_file is not None:
         if not _callable_accepts_kwarg(cmd_apply_return_updates, "checkpoint_resume_file"):

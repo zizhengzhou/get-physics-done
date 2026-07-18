@@ -11,7 +11,7 @@ __all__ = [
     "validate_root_global_cli_passthrough",
 ]
 
-_ROOT_GLOBAL_FLAG_TOKENS = frozenset({"--raw", "--version", "-v"})
+_ROOT_GLOBAL_FLAG_TOKENS = frozenset({"--raw", "--version", "-v", "--dry-run"})
 
 
 def validate_root_global_cli_passthrough(argv: list[str]) -> None:
@@ -31,12 +31,12 @@ def validate_root_global_cli_passthrough(argv: list[str]) -> None:
         if arg in _ROOT_GLOBAL_FLAG_TOKENS or arg == "--help":
             index += 1
             continue
-        if arg == "--cwd":
+        if arg in {"--cwd", "--expected-revision"}:
             if index + 1 >= len(argv):
-                raise ValueError("argument --cwd: expected one argument")
+                raise ValueError(f"argument {arg}: expected one argument")
             index += 2
             continue
-        if arg.startswith("--cwd="):
+        if arg.startswith("--cwd=") or arg.startswith("--expected-revision="):
             index += 1
             continue
         raise ValueError(f"unrecognized forwarded gpd root flag: {arg}")
@@ -67,7 +67,7 @@ def split_root_global_cli_options(argv: list[str]) -> tuple[list[str], list[str]
             index += 1
             continue
 
-        if arg == "--cwd":
+        if arg in {"--cwd", "--expected-revision"}:
             global_args.append(arg)
             if index + 1 < len(argv):
                 global_args.append(str(argv[index + 1]))
@@ -76,7 +76,7 @@ def split_root_global_cli_options(argv: list[str]) -> tuple[list[str], list[str]
                 index += 1
             continue
 
-        if arg.startswith("--cwd="):
+        if arg.startswith("--cwd=") or arg.startswith("--expected-revision="):
             global_args.append(arg)
             index += 1
             continue

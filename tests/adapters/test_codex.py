@@ -28,6 +28,7 @@ from gpd.adapters.install_utils import (
     file_hash,
     hook_python_interpreter,
 )
+from gpd.core.cli_replacements import CLI_REDIRECTS
 from gpd.registry import load_agents_from_dir
 from tests.adapters.projection_test_utils import (
     assert_compact_help_bridge_shim,
@@ -475,10 +476,8 @@ class TestInstall:
         content = (skills / "gpd-help" / "SKILL.md").read_text(encoding="utf-8")
         expected_bridge = expected_codex_bridge(target, is_global=False)
         assert "slash-command" not in content
-        assert_compact_help_bridge_shim(content, command_label="$gpd-help")
-        assert f"{expected_bridge} --raw help" in content
-        assert f"{expected_bridge} --raw help --all" in content
-        assert f"{expected_bridge} --raw help --command <name>" in content
+        assert "<cli_redirect>" in content
+        assert f"{expected_bridge} --raw help [--all] [--command <name>]" in content
         assert "$gpd-" in content
 
     def test_local_install_uses_repo_scoped_skills_dir_by_default(
@@ -749,6 +748,7 @@ class TestInstall:
             raise RuntimeError("configure boom")
 
         monkeypatch.setattr("gpd.adapters.codex._write_mcp_servers_codex_toml", fail_mcp_write)
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         with pytest.raises(RuntimeError, match="configure boom"):
             adapter.install(gpd_root, target, skills_dir=skills)
@@ -787,6 +787,7 @@ class TestInstall:
 
         monkeypatch.setattr(base_adapter._InstallRollbackSnapshot, "_copy_path", staticmethod(track_copy_path))
         monkeypatch.setattr("gpd.adapters.codex._write_mcp_servers_codex_toml", fail_mcp_write)
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
 
         with pytest.raises(RuntimeError, match="configure boom"):
             adapter.install(gpd_root, target, skills_dir=skills)
@@ -906,20 +907,49 @@ class TestInstall:
 
         _assert_codex_runtime_note_guidance(skill, expected_bridge)
         _assert_codex_shell_bridge_snippet(snippet)
-        assert expected_bridge + " config ensure-section" in skill
-        assert expected_bridge + ' config set model_profile "$PROFILE"' in skill
+        assert "<cli_redirect>" in skill
+        assert expected_bridge + " --raw config set-profile <profile>" in skill
+        assert "config ensure-section" not in skill
+        assert 'config set model_profile "$PROFILE"' not in skill
         assert f"INIT=$({expected_bridge} --raw init progress --include state,config --no-project-reentry)" not in skill
         assert 'echo "ERROR: gpd initialization failed: $INIT"' not in skill
         assert expected_bridge + " config ensure-section" in workflow
         assert expected_bridge + ' config set model_profile "$PROFILE"' in workflow
         assert f"{expected_bridge} --raw init progress --include state,config" not in workflow
         assert "$ARGUMENTS.profile" not in workflow
-        assert f'if ! {expected_bridge} verify plan "$plan"; then' in execute_phase
+        assert f"{expected_bridge} --raw apply-return-updates RETURN_1.md RETURN_2.md" in execute_phase
         assert f'INIT=$({expected_bridge} --raw init plan-phase "${{PHASE}}")' in planner_procedure
         assert "```bash\ngpd config ensure-section\n" not in workflow
         assert 'if ! gpd verify plan "$plan"; then' not in execute_phase
         assert 'INIT=$(gpd --raw init plan-phase "${PHASE}")' not in planner_procedure
         assert 'INIT=$(gpd --raw init plan-phase "${PHASE}")' not in agent
+
+    def test_install_projects_cli_replacement_skills_as_compact_redirects(
+        self,
+        adapter: CodexAdapter,
+        tmp_path: Path,
+    ) -> None:
+        gpd_root = Path(__file__).resolve().parents[2] / "src" / "gpd"
+        target = tmp_path / ".codex"
+        target.mkdir()
+        adapter.install(gpd_root, target, is_global=False)
+        local_skills = tmp_path / ".agents" / "skills"
+        expected_bridge = expected_codex_bridge(target, is_global=False)
+
+        for command_name, route in CLI_REDIRECTS.items():
+            skill_path = local_skills / f"gpd-{command_name}" / "SKILL.md"
+            content = skill_path.read_text(encoding="utf-8")
+            frontmatter = content.split("---", 2)[1]
+
+            assert content.count("<cli_redirect>") == 1, command_name
+            assert f"{expected_bridge} --raw {route}" in content, command_name
+            assert "@{GPD_INSTALL_DIR}/workflows" not in content, command_name
+            assert "<!-- [included:" not in content, command_name
+            assert "allowed-tools:\n  - shell" in frontmatter, command_name
+            assert "file_read" not in frontmatter, command_name
+            assert "file_write" not in frontmatter, command_name
+            assert "ask_user" not in frontmatter, command_name
+            assert len(content) < 2_500, command_name
 
     def test_install_uses_compact_staged_command_shim_in_generated_skill(
         self,
@@ -996,17 +1026,13 @@ class TestInstall:
         help_skill = (local_skills / "gpd-help" / "SKILL.md").read_text(encoding="utf-8")
         tour_skill = (local_skills / "gpd-tour" / "SKILL.md").read_text(encoding="utf-8")
         settings_skill = (local_skills / "gpd-settings" / "SKILL.md").read_text(encoding="utf-8")
-        settings_reference = (
-            (target / "get-physics-done" / "workflows" / "settings.md").read_text(encoding="utf-8")
-            if COMPACT_WORKFLOW_COMMAND_SHIM_SENTINEL in settings_skill
-            else settings_skill
+        settings_reference = (target / "get-physics-done" / "workflows" / "settings.md").read_text(
+            encoding="utf-8"
         )
 
         expected_bridge = expected_codex_bridge(target, is_global=False)
-        assert_compact_help_bridge_shim(help_skill, command_label="$gpd-help")
-        assert f"{expected_bridge} --raw help" in help_skill
-        assert f"{expected_bridge} --raw help --all" in help_skill
-        assert f"{expected_bridge} --raw help --command <name>" in help_skill
+        assert "<cli_redirect>" in help_skill
+        assert f"{expected_bridge} --raw help [--all] [--command <name>]" in help_skill
         assert "The normal terminal is where you install GPD, run `gpd --help`, and run" in tour_skill
         assert "`gpd resume` is the normal-terminal recovery step for reopening the right" in tour_skill
         assert "use `gpd --help` when you need the broader local CLI entrypoint" in settings_reference
@@ -1168,6 +1194,26 @@ class TestInstall:
         assert parsed["agents"]["gpd-verifier"]["config_file"] == "agents/gpd-verifier.toml"
         assert parsed["agents"]["gpd-executor"]["description"]
 
+    def test_install_keeps_compatibility_briefs_out_of_named_agent_registry(
+        self,
+        adapter: CodexAdapter,
+        gpd_root: Path,
+        tmp_path: Path,
+    ) -> None:
+        target = tmp_path / ".codex"
+        target.mkdir()
+        skills = tmp_path / "skills"
+        skills.mkdir()
+
+        adapter.install(gpd_root, target, skills_dir=skills)
+
+        parsed = tomllib.loads((target / "config.toml").read_text(encoding="utf-8"))
+        named_agents = parsed.get("agents", {})
+        for name in ("gpd-explainer", "gpd-research-synthesizer", "gpd-bibliographer"):
+            assert name not in named_agents
+            assert not (target / "agents" / f"{name}.md").exists()
+        assert "gpd-executor" in named_agents
+
     def test_install_writes_codex_mcp_startup_timeout(
         self,
         adapter: CodexAdapter,
@@ -1182,7 +1228,18 @@ class TestInstall:
         adapter.install(gpd_root, target, skills_dir=skills)
 
         parsed = tomllib.loads((target / "config.toml").read_text(encoding="utf-8"))
-        assert parsed["mcp_servers"]["gpd-state"]["startup_timeout_sec"] == 30
+        assert "gpd-state" not in parsed.get("mcp_servers", {})
+
+        legacy_target = tmp_path / "legacy-codex"
+        legacy_target.mkdir()
+        monkeypatch = pytest.MonkeyPatch()
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
+        try:
+            adapter.install(gpd_root, legacy_target, skills_dir=tmp_path / "legacy-skills")
+        finally:
+            monkeypatch.undo()
+        legacy_parsed = tomllib.loads((legacy_target / "config.toml").read_text(encoding="utf-8"))
+        assert legacy_parsed["mcp_servers"]["gpd-state"]["startup_timeout_sec"] == 30
 
     def test_install_projects_wolfram_mcp_server_and_preserves_overrides(
         self,
@@ -1227,7 +1284,7 @@ class TestInstall:
         }
         assert parsed["mcp_servers"]["custom-server"] == {"command": "node", "args": ["custom.js"]}
         assert "codex-test-key" not in (target / "config.toml").read_text(encoding="utf-8")
-        assert result["mcpServers"] == len(build_mcp_servers_dict(python_path=hook_python_interpreter())) + 1
+        assert result["mcpServers"] == 1
 
     def test_install_omits_managed_wolfram_when_project_override_disables_it(
         self,
@@ -1621,6 +1678,7 @@ class TestRuntimePermissions:
         skills = tmp_path / "skills"
         skills.mkdir()
         monkeypatch.setenv("GPD_PYTHON", "/env/override/python")
+        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         monkeypatch.setattr("gpd.version.checkout_root", lambda start=None: None)
 
         adapter.install(gpd_root, target, skills_dir=skills)
@@ -1857,11 +1915,13 @@ description: Nested command include expansion regression
         adapter.install(gpd_root, target, skills_dir=skills)
 
         content = (skills / "gpd-update" / "SKILL.md").read_text(encoding="utf-8")
-        assert "<!-- [included: update.md] -->" in content
+        assert "<cli_redirect>" in content
+        assert "update --config-dir <runtime-config-dir> [--yes]" in content
+        assert "<!-- [included: update.md] -->" not in content
         assert re.search(r"^\s*@.*?/workflows/update\.md\s*$", content, flags=re.MULTILINE) is None
-        assert "$gpd-reapply-patches" in content
+        assert "$gpd-reapply-patches" not in content
         _assert_no_legacy_codex_questioning(content)
-        _assert_compact_question_prompt_guidance(content)
+        assert len(content) < 2_500
 
     @pytest.mark.parametrize(
         ("content", "expected_mode"),

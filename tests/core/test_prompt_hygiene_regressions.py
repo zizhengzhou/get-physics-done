@@ -88,21 +88,17 @@ def test_quick_command_and_workflow_keep_the_project_gate_and_drop_the_custom_st
     _assert_forbidden(quick_workflow, "quick workflow no custom completion table", "Quick Tasks Completed")
     _assert_semantic(
         quick_command,
-        "quick command records completion through structured state commands",
-        "Records completion",
-        "structured `gpd state` commands",
+        "quick command keeps shared state root owned",
+        "Root owns",
+        "shared-state application",
+        "Git",
     )
-    _assert_machine(
-        quick_workflow, "quick workflow project gate field", "project_exists", "**Project Exists:** {project_exists}"
-    )
+    _assert_machine(quick_workflow, "quick workflow canonical child applicator", "gpd --raw apply-return-updates")
     _assert_semantic(
         quick_workflow,
         "quick workflow project gate without roadmap requirement",
-        "Quick tasks can run mid-phase",
-        "do NOT require ROADMAP.md",
-        "initialized project workspace",
-        "GPD/PROJECT.md",
-        "GPD/",
+        "project is not initialized",
+        "contract gate is blocked",
     )
     _assert_forbidden(
         quick_workflow,

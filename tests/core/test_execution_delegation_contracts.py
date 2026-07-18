@@ -65,9 +65,9 @@ def test_execute_phase_requires_on_disk_artifacts_before_accepting_success() -> 
     _assert_semantic(
         execute_phase,
         "execute-phase on-disk artifact gate before success",
-        "If the SUMMARY marks any `key-files.created` / `key-files.modified` paths as required or "
-        "final-deliverable, verify those paths on disk before accepting success",
-        "Verify first 2 files from `key-files.created` exist on disk",
+        "validate returned files and scientific claims before accepting them",
+        "files changed",
+        "required output",
     )
 
 
@@ -77,10 +77,9 @@ def test_executor_handoff_recovery_treats_commits_as_partial_evidence_only() -> 
     execute_phase = workflow_authority_text(WORKFLOWS_DIR, "execute-phase")
 
     for source in (quick, execute_plan, execute_phase):
-        _assert_machine(source, "executor handoff recovery command", "gpd apply-return-updates")
-        _assert_semantic(source, "executor handoff partial evidence gate", "partial evidence", "valid")
+        _assert_machine(source, "executor handoff recovery command", "apply-return-updates")
 
-    _assert_semantic(quick, "quick handoff commit evidence boundary", "Commits or files do not prove success")
+    _assert_semantic(quick, "quick handoff root boundary", "compact", "root", "Shared state")
     _assert_semantic(
         execute_plan,
         "execute-plan handoff commit evidence boundary",
@@ -91,8 +90,8 @@ def test_executor_handoff_recovery_treats_commits_as_partial_evidence_only() -> 
     _assert_semantic(
         execute_phase,
         "execute-phase handoff artifact gate",
-        "Run the local child artifact gate before success",
-        "git commits are partial evidence only",
+        "validate returned files and scientific claims before accepting them",
+        "Root alone performs the resulting shared-state write and Git commit",
     )
 
 
@@ -115,18 +114,14 @@ def test_execute_plan_recovery_records_commits_as_partial_evidence_until_return_
     )
 
 
-def test_execute_phase_fails_closed_on_reverification_and_notation_handoffs() -> None:
+def test_execute_phase_routes_contract_and_convention_changes_out_of_execution() -> None:
     execute_phase = workflow_authority_text(WORKFLOWS_DIR, "execute-phase")
 
-    _assert_machine(
-        execute_phase,
-        "execute-phase notation handoff commands",
-        "The next step is `gpd:validate-conventions`",
-        "fresh `gpd:execute-phase {PHASE_NUMBER}` continuation after that workflow reports a typed result",
-    )
     _assert_semantic(
         execute_phase,
-        "execute-phase reverification and notation handoff boundary",
-        "keeps gap-closure state intact",
-        "Convention repair is intentionally out-of-line here.",
+        "execute-phase material contract change boundary",
+        "material change",
+        "requires user approval before continuing",
+        "route invalid planning back to `gpd:plan-phase`",
     )
+    _assert_forbidden(execute_phase, "execute-phase no automatic convention workflow", "gpd:validate-conventions")

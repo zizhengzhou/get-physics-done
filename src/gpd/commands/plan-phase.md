@@ -1,9 +1,8 @@
 ---
 name: gpd:plan-phase
-description: Create detailed execution plan for a phase (PLAN.md) with verification loop
+description: Create a user-approved phase plan with fixed requirements and adaptable methods
 argument-hint: "[phase] [--research] [--skip-research] [--gaps] [--skip-verify] [--light] [--inline-discuss]"
 context_mode: project-required
-agent: gpd-planner
 requires:
   files: ["GPD/ROADMAP.md", "GPD/STATE.md"]
 allowed-tools:
@@ -13,6 +12,7 @@ allowed-tools:
   - find_files
   - search_files
   - task
+  - ask_user
   - web_fetch
 help:
   group: Planning and execution
@@ -20,12 +20,14 @@ help:
   compact_description: Build a detailed execution plan for a phase
   display_signature: gpd:plan-phase <number>
   notes:
-    - '`--skip-verify` may skip routine verification, but proof-bearing plans still require checker review or an equivalent main-context audit.'
+    - Plan checks are optional and user-selected; proof-bearing work still requires an independent audit before its claim is accepted.
   root_detail_order: 100
 ---
 
 <objective>
-Create executable phase prompts for a research phase.
+Create an executable, user-approved PLAN.md in the current thread. Do not
+invoke a planner. Keep fixed research requirements distinct from suggested
+methods that execution may adapt.
 </objective>
 
 <execution_context>
@@ -34,19 +36,21 @@ Create executable phase prompts for a research phase.
 
 <context>
 Phase number: $ARGUMENTS (optional; auto-detects the next unplanned phase if omitted)
-Canonical contract schema and hard validation rules are enforced later by the staged planner and checker handoffs; every proof-bearing plan must surface the theorem statement, named parameters, hypotheses, quantifier/domain obligations, and intended conclusion clauses visibly enough that a later audit can detect missing coverage.
+Every proof-bearing plan must state the theorem/claim, parameters, hypotheses,
+domains/quantifiers, conclusion, and independent audit obligation.
 
 **Flags:**
 
 - `--research` -- Re-research even if `RESEARCH.md` exists
 - `--skip-research` -- Skip research and plan directly
 - `--gaps` -- Gap-closure mode (`VERIFICATION.md`, no research)
-- `--skip-verify` -- Skip non-proof plan checker verification after planning; proof-bearing plans still require checker review or an equivalent main-context audit
+- `--skip-verify` -- Compatibility alias for declining an optional plan check; it never waives later proof audit
 - `--light` -- Produce contract-plus-constraints plans only
 
 Normalize the phase input before any directory lookups.
 </context>
 
 <process>
-Read the included bootstrap authority first. Later stage loading is manifest-owned by the workflow stage authorities; do not duplicate the stage manifest here.
+Follow the included authority. The current thread owns drafting, optional
+one-pass checking, final user approval, validation, and commit.
 </process>

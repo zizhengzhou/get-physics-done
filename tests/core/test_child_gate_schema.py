@@ -95,7 +95,7 @@ def _workflow_child_gates() -> tuple[WorkflowChildGate, ...]:
             if "child_gate" not in body:
                 continue
             line = text[: match.start()].count("\n") + 1
-            source = str(path.relative_to(WORKFLOWS_DIR))
+            source = path.relative_to(WORKFLOWS_DIR).as_posix()
             try:
                 payload = yaml.safe_load(body)
             except Exception as exc:
@@ -143,7 +143,7 @@ def _workflow_aggregate_child_gates() -> tuple[WorkflowAggregateChildGate, ...]:
             if "aggregate_child_gate" not in body:
                 continue
             line = text[: match.start()].count("\n") + 1
-            source = str(path.relative_to(WORKFLOWS_DIR))
+            source = path.relative_to(WORKFLOWS_DIR).as_posix()
             try:
                 gates.append(
                     WorkflowAggregateChildGate(

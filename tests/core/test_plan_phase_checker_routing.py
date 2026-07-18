@@ -238,57 +238,18 @@ def test_plan_phase_checker_base_defers_late_lanes_and_stale_success_criteria() 
     )
 
 
-def test_plan_phase_reloads_each_stage_and_validates_only_fresh_plan_files() -> None:
-    source = _plan_phase_authority_text()
+def test_plan_phase_uses_one_fresh_init_and_validates_before_commit() -> None:
+    source = _stage_text("phase-bootstrap.md")
 
-    assert "bind_plan_phase_init" not in source
-    assert "staged_loading.required_init_fields" not in source
-    assert "BOOTSTRAP_INIT.staged_loading.field_access_instruction" in source
-    assert "INIT.staged_loading.field_access_instruction" in source
-    assert "gpd --raw stage field-access plan-phase --stage <stage_id> --style instruction" not in source
-    assert "--alias ALIAS=field" in source
-    assert "shell variables parsed from an older stage" in source
-    assert 'BOOTSTRAP_INIT=$(gpd --raw init plan-phase "$PHASE" --stage phase_bootstrap)' in source
-    assert 'gpd --raw init plan-phase "$PHASE" --stage research_routing' in source
-    assert 'gpd --raw init plan-phase "$PHASE" --stage planner_authoring' in source
-    assert 'gpd --raw init plan-phase "$PHASE" --stage checker_revision' in source
-    assert source.count("INIT=$(gpd --raw init plan-phase") >= 3
-    assert "PLANNER_RETURN=$(\ntask(" in source
-    assert source.index("PLANNER_RETURN=$(") < source.index(
-        "Before checker/final status, validate only fresh `FRESH_PLAN_FILES`"
-    )
-    _assert_semantic(
-        source,
-        "plan-phase uses typed planner return and skeleton for main-context fallback",
-        "typed `PLANNER_RETURN`",
-        "gpd return skeleton --role planner --status completed",
-        "one `--file` entry per newly written plan",
-        "planner child_gate tuple once",
-    )
-    _assert_absent(
-        source,
-        "plan-phase no synthetic files-only planner return",
-        "printf '```yaml\\ngpd_return:\\n'",
-        "printf '  status: completed\\n  files_written:\\n'",
-        "printf '%s\\n' \"$PLAN_RETURN_MARKDOWN\"",
-        'FRESH_PLAN_FILES="$FRESH_PLAN_FILES" python3 -c',
-        'json.dumps({"gpd_return":{"files_written":os.getenv("FRESH_PLAN_FILES","").split()}})',
-    )
-    assert "gpd validate handoff-artifacts -" in source
-    assert "allowed-root" in source
-    assert "expected-glob" in source
-    assert "--required-suffix=-PLAN.md" in source
-    assert '[ -f "$plan_file" ] || continue' not in source
-    _assert_semantic(
-        source,
-        "plan-phase fresh plan validators before checker or final status",
-        "readable `${PHASE_DIR}/*-PLAN.md` paths",
-        "gpd validate plan-contract",
-        "structured plan preflight validator",
-        "fresh plan artifact",
-        "after the planner gate passes",
-        "FRESH_PLAN_FILES",
-    )
+    assert 'gpd --raw init plan-phase "$PHASE" --stage phase_bootstrap' in source
+    assert "--stage research_routing" not in source
+    assert "--stage planner_authoring" not in source
+    assert "--stage checker_revision" not in source
+    assert "PLANNER_RETURN" not in source
+    assert "Do not spawn a planner" in source
+    assert "run focused plan validation" in source
+    assert source.index("Do not commit before A") < source.index("run focused plan validation")
+    assert source.index("run focused plan validation") < source.index("gpd commit")
 
 
 def test_plan_phase_does_not_synthesize_files_only_json_planner_return() -> None:
