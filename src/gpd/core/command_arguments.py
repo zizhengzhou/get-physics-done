@@ -21,6 +21,12 @@ def _split_command_arguments(arguments: str | None) -> list[str]:
     if not arguments:
         return []
     try:
+        if os.name == "nt":
+            lexer = shlex.shlex(arguments, posix=True)
+            lexer.whitespace_split = True
+            lexer.commenters = ""
+            lexer.escape = ""
+            return list(lexer)
         return shlex.split(arguments)
     except ValueError:
         return arguments.split()

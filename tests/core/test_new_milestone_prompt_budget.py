@@ -91,7 +91,6 @@ def test_new_milestone_child_gates_preserve_artifact_contracts() -> None:
     survey = SURVEY_AUTHORITY.read_text(encoding="utf-8")
     roadmap_source = ROADMAP_AUTHORITY.read_text(encoding="utf-8")
     scouts = _child_gate(survey, "milestone_literature_scouts")
-    synthesizer = _child_gate(survey, "milestone_literature_synthesizer")
     roadmapper = _child_gate(roadmap_source, "milestone_roadmapper")
 
     assert _artifact_paths(scouts) == (
@@ -104,10 +103,8 @@ def test_new_milestone_child_gates_preserve_artifact_contracts() -> None:
     assert scouts.freshness is not None
     assert scouts.freshness.marker == "$SCOUT_HANDOFF_STARTED_AT per scout"
 
-    assert _artifact_paths(synthesizer) == ("GPD/literature/SUMMARY.md",)
-    assert synthesizer.allowed_roots == ("GPD/literature",)
-    assert synthesizer.freshness is not None
-    assert synthesizer.freshness.marker == "$SYNTHESIZER_HANDOFF_STARTED_AT"
+    assert "the root performs the\nbounded synthesis" in survey
+    assert "Write `GPD/literature/SUMMARY.md`" in survey
 
     assert _artifact_paths(roadmapper) == ("GPD/ROADMAP.md", "GPD/REQUIREMENTS.md")
     assert roadmapper.allowed_roots == ("GPD",)
@@ -143,7 +140,9 @@ def test_new_milestone_planning_stages_use_handles_instead_of_embedded_bodies() 
 
     survey_source = SURVEY_AUTHORITY.read_text(encoding="utf-8")
     roadmap_source = ROADMAP_AUTHORITY.read_text(encoding="utf-8")
-    assert "<files_to_read>" in survey_source
+    assert "the root performs the\nbounded synthesis" in survey_source
+    assert "effective_reference_intake" in survey_source
+    assert "reference_artifact_files" in survey_source
     assert "ROADMAPPER_INIT.staged_loading.field_access_instruction" in roadmap_source
     assert "stage field-access new-milestone --stage roadmap_authoring --style instruction" not in roadmap_source
     assert "reference_artifact_files" in roadmap_source

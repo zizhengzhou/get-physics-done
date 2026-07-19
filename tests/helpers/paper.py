@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpd.mcp.paper.models import Author, FigureRef, PaperConfig, Section
+from gpd.publication.models import Author, FigureRef, PaperConfig, Section
 
 
 def minimal_paper_config(

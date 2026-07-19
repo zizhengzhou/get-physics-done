@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from gpd.adapters.install_utils import expand_at_includes
-from gpd.mcp.paper.models import (
+from gpd.publication.models import (
     ReviewConfidence,
     ReviewIssueSeverity,
     ReviewIssueStatus,

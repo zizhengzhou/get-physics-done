@@ -198,90 +198,20 @@ Route `checkpoint`, `blocked`, or final `failed` through
 `gpd:new-milestone [milestone name]`, also `gpd:suggest-next`. Do not count a
 scout as complete until the tuple passes.
 
-After all 4 complete and required artifacts are present, spawn synthesizer:
+After all 4 complete and required artifacts are present, the root performs the
+bounded synthesis in the current context. Read `GPD/PROJECT.md`,
+`GPD/state.json`, `GPD/config.json`, `GPD/MILESTONES.md` when present, the four
+scout files, and the relevant paths in `effective_reference_intake` and
+`reference_artifact_files`. Write `GPD/literature/SUMMARY.md` using the
+canonical summary template. Keep known results, recommended methods,
+computational constraints, open problems, pitfalls, assumptions, and
+references distinct; do not invent evidence or modify shared state outside
+this artifact.
 
-```
-task(prompt="First, read {GPD_AGENTS_DIR}/gpd-research-synthesizer.md for your role and instructions.
-
-<task>
-Synthesize literature survey outputs into SUMMARY.md.
-</task>
-
-<files_to_read>
-Read these files using the file_read tool:
-- GPD/PROJECT.md
-- GPD/state.json
-- GPD/config.json
-- GPD/MILESTONES.md (if exists, skip if not found)
-- GPD/literature/PRIOR-WORK.md
-- GPD/literature/METHODS.md
-- GPD/literature/COMPUTATIONAL.md
-- GPD/literature/PITFALLS.md
-- GPD/literature/SUMMARY.md (if re-synthesizing an existing survey)
-- Files named in `effective_reference_intake.must_include_prior_outputs` when they exist
-- Files named in `reference_artifact_files` when they exist and are relevant to summary coverage
-</files_to_read>
-
-<survey_context>
-Contract intake: {contract_intake}
-Effective reference intake: {effective_reference_intake}
-Reference artifact file handles: {reference_artifact_files}
-Planning file paths: GPD/PROJECT.md, GPD/STATE.md, GPD/state.json, GPD/MILESTONES.md
-</survey_context>
-
-<output>
-Write to: GPD/literature/SUMMARY.md
-Use template: {GPD_INSTALL_DIR}/templates/research-project/SUMMARY.md
-Do NOT commit — the orchestrator handles commits.
-</output>
-
-<handoff_expectation>
-Use the synthesizer `gpd_return` profile from your role prompt. Local completed output is `GPD/literature/SUMMARY.md`.
-</handoff_expectation>
-", subagent_type="gpd-research-synthesizer", model="{synthesizer_model}", readonly=false, description="Synthesize literature survey")
-```
-
-Add this contract inside the spawned synthesizer prompt when adapting it:
-
-```markdown
-<spawn_contract>
-write_scope:
-  mode: scoped_write
-  allowed_paths:
-    - GPD/literature/SUMMARY.md
-expected_artifacts:
-  - GPD/literature/SUMMARY.md
-shared_state_policy: return_only
-</spawn_contract>
-```
-
-This synthesizer contract is task-local. Do not reuse survey write scopes or widen the summary handoff.
-
-**Synthesizer child gate:**
-
-```yaml
-child_gate:
-  id: "milestone_literature_synthesizer"
-  role: "gpd-research-synthesizer"
-  return_profile: "synthesizer"
-  required_status: "completed"
-  expected_artifacts:
-    - "GPD/literature/SUMMARY.md"
-  allowed_roots:
-    - "GPD/literature"
-  freshness_marker: "after $SYNTHESIZER_HANDOFF_STARTED_AT"
-  validators:
-    - "gpd validate handoff-artifacts - --expected GPD/literature/SUMMARY.md --allowed-root GPD/literature --require-status completed --require-files-written --fresh-after \"$SYNTHESIZER_HANDOFF_STARTED_AT\""
-    - "readable SUMMARY.md"
-  applicator: none
-  failure_route: "retry once | repair prompt once | stop synth path | repair path once | fail closed | stop; no stale SUMMARY.md or partial scout synthesis | ..."
-```
-
-Route `checkpoint`, `blocked`, or final `failed` through the gate to
-`## > Next Up` primary `gpd:new-milestone [milestone name]`, also
-`gpd:suggest-next`. Do not display or commit `SUMMARY.md`, create it in the
-main context, or use a stale summary unless the fresh return names it and the
-tuple passes.
+Validate all four scout artifacts and the fresh, non-empty `SUMMARY.md` before
+displaying or committing it. Route a missing or blocked scout to
+`## > Next Up` primary `gpd:new-milestone [milestone name]` and
+`gpd:suggest-next`; do not create a partial or stale summary.
 
 Display key findings from fresh SUMMARY.md:
 

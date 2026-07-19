@@ -1,47 +1,26 @@
-<purpose>
-Complete one small, bounded research task with a brief discussion, an in-chat
-mini-plan, execution, a SUMMARY, and an optional independent check. Quick mode
-does not invoke a planner or create PLAN.md by default.
-</purpose>
-
-<boundary>
-Quick is for a task that can be understood and completed as one coherent unit.
-Proof-bearing claims, publication-grade work, referee response, multi-phase
-scope, or work requiring several dependent deliverables must be promoted to a
-normal phase or a specialized workflow.
-</boundary>
+<purpose>Complete one bounded task through discussion, an in-chat mini-plan,
+one SUMMARY, and an optional check. Promote proof-bearing, publication, or
+multi-deliverable work.</purpose>
 
 <process>
 
-## 1. Brief discussion
+## 1. Discuss and bootstrap
 
-Use the user's request as the task description. Read the minimum project
-context needed to avoid asking questions answered by the repository. Ask only
-questions that materially change the target, assumptions, convention,
-deliverable, or success criterion. Use numbered questions, lettered options,
-a recommendation, and a reason. Keep the discussion proportional to a quick
-task; promote rather than stretching quick into a hidden phase.
+Read the minimum project context. Ask only material target, assumption, convention,
+deliverable, or success questions, using numbered lettered options with a
+recommendation and reason. Run:
 
-## 2. Bootstrap and route
+```bash
+gpd --raw init quick "$DESCRIPTION" --stage task_bootstrap
+```
 
-Run `gpd --raw init quick "$DESCRIPTION" --stage task_bootstrap`. Stop if the
-project is not initialized or the contract gate is blocked. Inherit only
-authoritative project assumptions and anchors. If the task crosses the quick
-boundary, ask the user to choose a normal phase, a derivation workflow, formal
-verification, or cancellation. Do not silently promote it.
+On a blocked gate or excess scope, offer promotion, a specialized workflow, or
+cancellation; never silently promote.
 
-## 3. Present an in-chat mini-plan
+## 2. Approve an in-chat mini-plan
 
-Do not invoke `gpd-planner` and do not write PLAN.md. Present a short mini-plan
-containing:
-
-- literal objective;
-- assumptions/conventions;
-- intended method as a suggestion, not a locked script;
-- expected output and success check;
-- reason the task fits quick mode.
-
-Ask:
+Present objective, assumptions/conventions, suggested method, output, and
+success check. Do not invoke `gpd-planner` and do not write PLAN.md. Ask:
 
 ```text
 Question 1
@@ -50,63 +29,49 @@ Description & target: Confirm the bounded mini-plan before work starts.
 Options:
 A. Execute this mini-plan (Recommended)
 B. Adjust the task or method
-C. Promote the work to a normal phase
-Reason: Quick should remain one coherent task with a visible success criterion.
+C. Promote to a normal phase
+Reason: Quick mode needs one visible target and success criterion.
 ```
 
-Proceed only after A. Resolve the task directory from init and create it when
-needed.
+Proceed only after A.
 
-## 4. Execute
+## 3. Execute and summarize
 
-The current thread normally executes the task directly. It may use one bounded
-child only when separate context or an independent computation is genuinely
-useful. A child writes only its assigned artifact and returns a compact
-`gpd_return`; it never writes shared state, ROADMAP, or Git.
+The current thread may use one bounded child only when it adds useful separation. A child
+writes its artifact, returns a compact `gpd_return`, and never writes shared
+state, ROADMAP, or Git. Keep relevant assumptions, signs, units, uncertainty,
+limits, and evidence type visible.
 
-Run the implementation checks needed to support the result. Keep definitions,
-assumptions, signs, normalization, units, uncertainty, and limiting behavior
-visible as relevant. Distinguish derived results from numerical evidence,
-literature claims, and conjecture.
+Write one `${quick_dir}/${task_id}-SUMMARY.md` with objective, method, result,
+evidence, limitations, files, and open questions. Use English unless Chinese
+research output was requested. Do not generate a standalone PLAN.md.
 
-Write one `${quick_dir}/${task_id}-SUMMARY.md` in English unless the user
-explicitly requested Chinese research artifacts. Do not generate a standalone
-PLAN.md. The SUMMARY records objective, method actually used, result, evidence,
-limitations, files changed, and unresolved questions.
-
-## 5. Offer an independent check
+## 4. Offer a check
 
 After presenting the result, ask:
 
 ```text
 Question 2
 Topic: Optional quick-task check
-Description & target: Decide whether the completed result needs an independent check.
+Description & target: Decide whether the result needs an independent check.
 Options:
 A. Run the recommended targeted check
-B. Choose a specific proof, math, numerical, physics, convention, or regression check
+B. Choose a proof, math, numerical, physics, convention, or regression check
 C. Skip the independent check (Recommended for routine low-risk tasks)
-Reason: A separate check should add evidence, not turn quick mode into the full verification workflow.
+Reason: A check should add evidence without turning quick into full verification.
 ```
 
-Confirm any selected check set before running it. Append compact findings to
-the SUMMARY or a specifically required audit artifact. Do not invoke full
-phase verification or close a phase.
+Confirm any selected check set before running it. Append findings to SUMMARY or
+a required audit artifact. Do not invoke full phase verification or close.
 
-## 6. Commit and finish
+## 5. Finish
 
-Apply any child return updates once with
-`gpd --raw apply-return-updates RETURN.md`, validate the SUMMARY, and let root
-commit the coherent task artifacts when policy enables commits. Do not commit
-empty/no-op state changes. Report whether a check ran and offer the next action:
-stop, revise the result, or promote follow-up work.
+Validate SUMMARY. Apply any child return updates once with
+`gpd --raw apply-return-updates RETURN.md` and let root commit when policy
+allows; never commit a no-op. Report the check choice and offer stop, revision,
+or promotion.
 
 </process>
 
-<success_criteria>
-- The user approved an in-chat mini-plan.
-- No planner ran and no default PLAN.md was created.
-- One bounded result and SUMMARY were produced with evidence and limitations.
-- The user was asked whether to run an independent check.
-- Shared state and Git remained root-owned.
-</success_criteria>
+<success_criteria>The user approved the mini-plan, received one SUMMARY, chose
+the optional check, and shared state/Git remained root-owned.</success_criteria>

@@ -370,14 +370,10 @@ def _assert_workflow_calls_staged_init_for_manifest_stages(workflow_id: str, wor
         )
 
 
-COMMAND_SPAWN_TOKENS = {
-    "explain.md": ["gpd-explainer", "gpd-bibliographer"],
-    "debug.md": ["gpd-debugger"],
-}
+COMMAND_SPAWN_TOKENS = {"debug.md": ["gpd-debugger"]}
 
 WORKFLOW_SPAWN_TOKENS = {
     "derive-equation.md": ["gpd-check-proof"],
-    "explain.md": ["gpd-explainer", "gpd-bibliographer"],
     "write-paper.md": ["gpd-paper-writer", "gpd-bibliographer", "gpd-referee"],
     "peer-review.md": [
         "gpd-review-reader",
@@ -390,11 +386,10 @@ WORKFLOW_SPAWN_TOKENS = {
     ],
     "new-project.md": [
         "gpd-project-researcher",
-        "gpd-research-synthesizer",
         "gpd-roadmapper",
         "gpd-notation-coordinator",
     ],
-    "new-milestone.md": ["gpd-project-researcher", "gpd-research-synthesizer", "gpd-roadmapper"],
+    "new-milestone.md": ["gpd-project-researcher", "gpd-roadmapper"],
 }
 
 AGENT_REFERENCE_TOKENS = {
@@ -406,12 +401,6 @@ AGENT_REFERENCE_TOKENS = {
         "references/publication/bibliography-advanced-search.md",
         "templates/notation-glossary.md",
         "references/publication/bibtex-standards.md",
-    ],
-    "gpd-explainer.md": [
-        "references/shared/shared-protocols.md",
-        "references/orchestration/agent-infrastructure.md",
-        "references/physics-subfields.md",
-        "templates/notation-glossary.md",
     ],
     "gpd-debugger.md": [
         "Spawned by the debug orchestrator workflow.",
@@ -540,11 +529,6 @@ AGENT_REFERENCE_TOKENS = {
         "references/publication/referee-review-playbook.md",
         "references/publication/peer-review-panel.md",
         "templates/paper/referee-report.tex",
-    ],
-    "gpd-research-synthesizer.md": [
-        "references/shared/shared-protocols.md",
-        "references/orchestration/agent-infrastructure.md",
-        "templates/research-project/SUMMARY.md",
     ],
     "gpd-roadmapper.md": [
         "references/shared/shared-protocols.md",
@@ -2819,15 +2803,13 @@ def test_roadmap_template_and_workflows_surface_phase_contract_coverage() -> Non
 
 def test_research_prompt_surfaces_use_canonical_literature_outputs() -> None:
     project_researcher = (AGENTS_DIR / "gpd-project-researcher.md").read_text(encoding="utf-8")
-    research_synthesizer = (AGENTS_DIR / "gpd-research-synthesizer.md").read_text(encoding="utf-8")
     phase_researcher = (AGENTS_DIR / "gpd-phase-researcher.md").read_text(encoding="utf-8")
     roadmapper_agent = (AGENTS_DIR / "gpd-roadmapper.md").read_text(encoding="utf-8")
 
-    for content in (project_researcher, research_synthesizer, phase_researcher, roadmapper_agent):
+    for content in (project_researcher, phase_researcher, roadmapper_agent):
         assert "GPD/research/" not in content
 
     assert "GPD/literature/" in project_researcher
-    assert "GPD/literature/SUMMARY.md" in research_synthesizer
     assert "GPD/literature/SUMMARY.md" in phase_researcher
     assert "literature/SUMMARY.md" in roadmapper_agent
 
@@ -4159,7 +4141,7 @@ def test_review_and_verification_prompts_explicitly_surface_schema_sources_and_c
         semantic_fragments=(
             "Follow the included authority",
             "ask a lettered multi-select",
-            "MCP is not a required path",
+            "selected local checks",
         ),
         context="verify-work command wrapper",
     )
@@ -4826,37 +4808,25 @@ def test_verify_work_asks_for_phase_instead_of_resuming_hidden_sessions() -> Non
 
 
 def test_skill_surface_exposes_contract_references_for_paper_and_review_workflows() -> None:
-    from gpd.mcp.servers.skills_server import get_skill
+    write_paper = registry.get_command("gpd:write-paper")
+    peer_review = registry.get_command("gpd:peer-review")
+    arxiv_submission = registry.get_command("gpd:arxiv-submission")
+    respond_to_referees = registry.get_command("gpd:respond-to-referees")
 
-    write_paper = get_skill("gpd-write-paper")
-    peer_review = get_skill("gpd-peer-review")
-    arxiv_submission = get_skill("gpd-arxiv-submission")
-    respond_to_referees = get_skill("gpd-respond-to-referees")
-    write_paper_schema_documents = {Path(entry["path"]).name: entry for entry in write_paper["schema_documents"]}
-    peer_review_contract_documents = {Path(entry["path"]).name: entry for entry in peer_review["contract_documents"]}
-    arxiv_contract_documents = {Path(entry["path"]).name: entry for entry in arxiv_submission["contract_documents"]}
-    respond_contract_documents = {
-        Path(entry["path"]).name: entry for entry in respond_to_referees["contract_documents"]
-    }
-
-    def _all_stage_authorities(skill: dict[str, object]) -> set[str]:
-        stages = skill.get("staged_loading", {}).get("stages", [])
+    def _all_stage_authorities(command: object) -> set[str]:
+        stages = command.staged_loading.stages if command.staged_loading is not None else ()
         return {
             authority
             for stage in stages
             for authority in (
-                *stage.get("loaded_authorities", []),
-                *(item for row in stage.get("conditional_authorities", []) for item in row.get("authorities", [])),
+                *stage.loaded_authorities,
+                *(item for row in stage.conditional_authorities for item in row.authorities),
             )
         }
 
     write_paper_stage_authorities = _all_stage_authorities(write_paper)
     peer_review_stage_authorities = _all_stage_authorities(peer_review)
 
-    assert "error" not in write_paper
-    assert "error" not in peer_review
-    assert "error" not in arxiv_submission
-    assert "error" not in respond_to_referees
     assert any(path.endswith("paper-config-schema.md") for path in write_paper_stage_authorities)
     assert any(path.endswith("artifact-manifest-schema.md") for path in write_paper_stage_authorities)
     assert any(path.endswith("bibliography-audit-schema.md") for path in write_paper_stage_authorities)
@@ -4866,40 +4836,20 @@ def test_skill_surface_exposes_contract_references_for_paper_and_review_workflow
     assert any(path.endswith("publication-review-round-artifacts.md") for path in peer_review_stage_authorities)
     assert any(path.endswith("peer-review-panel.md") for path in peer_review_stage_authorities)
     assert any(path.endswith("peer-review-reliability.md") for path in peer_review_stage_authorities)
-    arxiv_stage_authorities = {
-        authority
-        for stage in arxiv_submission.get("staged_loading", {}).get("stages", [])
-        for authority in stage.get("loaded_authorities", [])
-    }
+    arxiv_stage_authorities = _all_stage_authorities(arxiv_submission)
     assert any(path.endswith("publication-bootstrap-preflight.md") for path in arxiv_stage_authorities)
     assert any(path.endswith("publication-review-round-artifacts.md") for path in arxiv_stage_authorities)
     assert any(path.endswith("reproducibility-manifest.md") for path in write_paper_stage_authorities)
     assert not any(path.endswith("peer-review-panel.md") for path in write_paper_stage_authorities)
-    assert write_paper_schema_documents == {}
-    assert peer_review_contract_documents == {}
-    assert arxiv_contract_documents == {}
-    assert respond_contract_documents == {}
-    _m(write_paper["loading_hint"], "write-paper skill loading hint keys", "content", "referenced_files")
-    _sf(
-        write_paper["loading_hint"],
-        "wrapper/context surface",
-        "external markdown dependencies",
-        context="write-paper skill loading hint semantics",
-    )
-    _ff(
-        write_paper["loading_hint"],
-        "Load `schema_documents` and `contract_documents` too when present",
-        "transitive_schema_documents",
-        "transitive_contract_documents",
-        context="write-paper skill stale transitive loading hints",
-    )
+    assert write_paper.review_contract is not None
+    assert peer_review.review_contract is not None
+    assert arxiv_submission.review_contract is not None
+    assert respond_to_referees.review_contract is not None
 
 
 def test_peer_review_workflow_and_generated_skill_surface_keep_lifecycle_cleanup_contract() -> None:
-    from gpd.mcp.servers.skills_server import get_skill
-
     peer_review_workflow = _workflow_authority_text("peer-review")
-    peer_review_skill_content = get_skill("gpd-peer-review")["content"]
+    peer_review_skill_content = registry.get_skill("gpd-peer-review").content
 
     _sf(
         peer_review_workflow,
@@ -4955,9 +4905,7 @@ def test_peer_review_spawned_stage_prompts_keep_stage_identity_callsite_owned() 
 
 
 def test_bibliographer_skill_surface_stays_direct_only() -> None:
-    from gpd.mcp.servers.skills_server import get_skill
-
-    bibliographer = get_skill("gpd-bibliographer")
+    bibliographer = registry.get_skill("gpd-bibliographer")
     direct_reference_suffixes = {
         "references/shared/shared-protocols.md",
         "references/physics-subfields.md",
@@ -4968,9 +4916,7 @@ def test_bibliographer_skill_surface_stays_direct_only() -> None:
         "references/publication/bibliography-advanced-search.md",
     }
 
-    assert "error" not in bibliographer
-    assert bibliographer["reference_count"] == len(direct_reference_suffixes)
-    assert {entry["path"].split("}/", 1)[1] for entry in bibliographer["referenced_files"]} == direct_reference_suffixes
+    assert all(reference in bibliographer.content for reference in direct_reference_suffixes)
 
 
 def test_review_and_execution_prompts_expand_required_schema_sources() -> None:

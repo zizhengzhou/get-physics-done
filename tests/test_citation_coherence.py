@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from gpd.mcp.paper.compiler import check_citation_bib_coherence
+from gpd.publication.compiler import check_citation_bib_coherence
 
 
 class TestCitationBibCoherence:

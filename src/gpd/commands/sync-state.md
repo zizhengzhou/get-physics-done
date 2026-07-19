@@ -31,7 +31,9 @@ Reconcile `STATE.md` and `state.json` when they diverge.
 </execution_context>
 
 <process>
-Read the included sync-state bootstrap authority first. Later recovery, conflict-analysis, and reconcile stages are manifest-owned.
+Read the included sync-state bootstrap authority first. The public route remains
+`gpd:sync-state`; deterministic state repair uses `gpd --raw state repair-sync`.
+Later recovery, conflict-analysis, and reconcile stages are manifest-owned.
 </process>
 
 <success_criteria>

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from gpd import registry
+
 from tests.core.test_prompt_wiring import (
     AGENTS_DIR,
     COMMANDS_DIR,
@@ -71,10 +73,7 @@ def test_peer_review_and_arxiv_use_subject_aware_publication_roots() -> None:
 
 
 def test_generated_peer_review_skill_surface_uses_artifact_text_helper_for_non_plaintext_intake() -> None:
-    from gpd.mcp.servers.skills_server import get_skill
-
-    peer_review_skill = get_skill("gpd-peer-review")
-    peer_review_skill_content = peer_review_skill["content"]
+    peer_review_skill_content = registry.get_skill("gpd-peer-review").content
     peer_review_workflow = _workflow_authority_text("peer-review")
 
     _s(peer_review_skill_content, "generated peer-review skill staged routing", "artifact_discovery", "staged_loading")
@@ -107,18 +106,18 @@ def test_generated_peer_review_skill_surface_uses_artifact_text_helper_for_non_p
 
 
 def test_verification_and_publication_prompts_keep_decisive_contract_targets_reader_visible() -> None:
-    verify_work = _workflow_authority_text("verify-work")
+    verify_work = (WORKFLOWS_DIR / "verify-work" / "session-router.md").read_text(encoding="utf-8")
     write_paper = _workflow_authority_text("write-paper")
     peer_review = _workflow_authority_text("peer-review")
     respond = _workflow_authority_text("respond-to-referees")
 
     _sf(
         verify_work,
-        "researcher",
-        "Project contract",
+        "verifier",
+        "contract-critical",
         "claim",
-        "acceptance-test",
-        "decisive comparison gaps",
+        "acceptance criterion",
+        "evidence gaps",
         context="verify-work decisive contract targets",
     )
     _sf(
@@ -214,23 +213,19 @@ def test_route_workflow_uses_physics_scope_examples_and_ordered_compound_contrac
 
 
 def test_phase_lifecycle_workflows_fail_closed_on_dirty_state_and_stale_verification() -> None:
-    plan_phase = _workflow_authority_text("plan-phase")
+    plan_phase = (WORKFLOWS_DIR / "plan-phase" / "phase-bootstrap.md").read_text(encoding="utf-8")
     autonomous = _autonomous_authority_text()
 
     _sf(
         plan_phase,
-        "Dirty worktree safety gate",
-        "project worktree",
-        "dirty paths",
-        "never stashes",
-        "resets",
-        "cleans",
-        "overwrites",
-        "fail_closed_on_state_conflict",
-        "Canonical conflict-stop labels",
-        "convention check",
-        "route failures",
-        "convention validation",
+        "Never overwrite",
+        "stash",
+        "reset",
+        "hide user work",
+        "roadmap/state conflict",
+        "convention conflict",
+        "direct evidence",
+        "unresolved user decisions",
         context="plan-phase lifecycle gate",
     )
 

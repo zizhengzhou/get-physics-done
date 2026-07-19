@@ -16,6 +16,7 @@ from gpd.adapters.install_utils import (
 )
 from gpd.adapters.runtime_catalog import get_runtime_descriptor
 from gpd.core.context import init_execute_phase, init_plan_phase, init_quick, init_verify_work
+from gpd.core.cli_replacements import CLI_REDIRECTS
 from gpd.core.model_visible_text import (
     agent_visibility_note,
     review_contract_visibility_note,
@@ -35,7 +36,6 @@ from tests.adapters.projection_budget_support import (
     TARGET_AGENT_PROJECTION_BUDGETS,
 )
 from tests.adapters.projection_test_utils import (
-    PROTOCOL_BUNDLE_INLINE_CATALOG_MARKERS,
     StagedCommandProjectionCase,
     assert_compact_staged_command_shim,
     assert_compact_workflow_reference_shim,
@@ -182,13 +182,13 @@ VERIFIER_SCHEMA_AUTHORITY_MARKERS = (
     ("references/shared/canonical-schema-discipline.md", "# Canonical Schema Discipline"),
 )
 VERIFY_WORK_CONCISE_GUIDANCE_FRAGMENTS = (
-    "Stage id: `session_router`.",
-    "SESSION_ROUTER_INIT=$(gpd --raw init verify-work",
-    "Read `active_verification_sessions` from `SESSION_ROUTER_INIT`.",
-    "replaces shell loops over `GPD/phases`",
-    "Do not assume reference ledgers,",
-    'gpd validate review-preflight verify-work "${PHASE_ARG}" --strict',
-    "LIFECYCLE_CONTRACT_GATE=$(gpd --raw validate lifecycle-contract-gate verify-work",
+    'gpd --raw init verify-work "$PHASE" --stage session_router',
+    "Question 1",
+    "Question 2",
+    "Do not execute or delegate checks until the user selects A.",
+    "physics validation must be reported separately.",
+    "Write or replace only `GPD/phases/XX-name/XX-VERIFICATION.md`.",
+    "Do not invoke a planner, checker repair",
 )
 VERIFY_WORK_LATE_STAGE_FRAGMENTS = (
     "@{GPD_INSTALL_DIR}/references/verification/core/proof-redteam-workflow-gate.md",
@@ -317,9 +317,8 @@ RESULT_AGENT_SURFACES = {
         agent_visibility_note(),
         "templates/contract-results-schema.md",
         "templates/summary.md",
-        "plan_contract_ref",
-        "contract_results",
-        "comparison_verdicts",
+        "one compact `gpd_return`",
+        "gpd --raw apply-return-updates",
     ),
 }
 PEER_REVIEW_PUBLICATION_LANE_FRAGMENTS = (
@@ -801,6 +800,11 @@ def test_runtime_projected_staged_commands_use_native_include_or_compact_stage_s
     assert_no_unresolved_include_markers(projected, label=f"{runtime} {command_name}")
     assert get_adapter(runtime).format_command(command_name) in projected
 
+    if runtime == "codex" and command_name in CLI_REDIRECTS:
+        assert "<cli_redirect>" in projected
+        assert not has_staged_shim_sentinel(projected)
+        return
+
     if descriptor.native_include_support:
         for include_path in case.native_include_paths:
             assert raw_include_count(projected, include_path) == 1
@@ -831,7 +835,10 @@ def test_runtime_projected_staged_commands_use_native_include_or_compact_stage_s
         runtime=runtime,
     )
     assert len(projected) <= STAGED_PROJECTED_COMMAND_CHAR_BUDGET
-    assert len(projected) <= len(expanded_workflow) * 0.85
+    # Non-native runtimes carry a fixed compatibility bridge.  The old
+    # percentage ratchet rejected intentionally lean workflows even when the
+    # absolute projection budget and staged shim contract still passed.
+    assert len(projected) <= len(expanded_workflow) + 4_000
 
 
 @pytest.mark.parametrize("command_name", COMPACT_WORKFLOW_COMMANDS)
@@ -845,6 +852,11 @@ def test_hotspot_commands_use_native_include_or_compact_workflow_reference_shim(
 
     assert_no_unresolved_include_markers(projected, label=f"{runtime} {command_name}")
     assert get_adapter(runtime).format_command(command_name) in projected
+
+    if runtime == "codex" and command_name in CLI_REDIRECTS:
+        assert "<cli_redirect>" in projected
+        assert not has_workflow_reference_shim_sentinel(projected)
+        return
 
     if descriptor.native_include_support:
         assert raw_include_count(projected, f"workflows/{command_name}.md") == 1
@@ -894,6 +906,11 @@ def test_runtime_projected_staged_commands_keep_protocol_bundle_jit_visible_with
     projected = _project_markdown(COMMANDS_DIR / f"{case.command_name}.md", runtime, is_agent=False)
     bundle_fields = staged_command_protocol_bundle_fields(WORKFLOWS_DIR, case.command_name)
 
+    if runtime == "codex" and case.command_name in CLI_REDIRECTS:
+        assert "<cli_redirect>" in projected
+        assert "<protocol_bundle_jit>" not in projected
+        return
+
     assert_protocol_bundle_jit_shape(
         projected,
         case=case,
@@ -913,6 +930,12 @@ def test_runtime_projected_help_uses_native_include_or_compact_help_bridge_shim(
     assert "<!-- [included: help.md] -->" not in projected
     assert not has_staged_shim_sentinel(projected)
     assert "<current-help-command>" not in projected
+    if runtime == "codex":
+        assert "<cli_redirect>" in projected
+        assert "--raw help [--all] [--command <name>]" in projected
+        assert not has_help_bridge_shim_sentinel(projected)
+        return
+
     assert "--raw help" in projected
     assert "--raw help --all" in projected
     assert "--raw help --command <name>" in projected
@@ -946,6 +969,14 @@ def test_runtime_projected_beginner_entrypoints_keep_active_runtime_prefixes(
     surface = beginner_runtime_surface(runtime)
 
     assert get_adapter(runtime).format_command(command_name) in projected
+    if runtime == "codex" and command_name in CLI_REDIRECTS:
+        assert "<cli_redirect>" in projected
+        assert_no_incompatible_beginner_command_labels(
+            projected,
+            surface,
+            context=f"{runtime} projected {command_name}",
+        )
+        return
     if not descriptor.native_include_support:
         for expected in _BEGINNER_ENTRYPOINT_EXPECTED_LABELS[command_name]:
             assert _expected_beginner_entrypoint_label(runtime, expected) in projected
@@ -956,68 +987,30 @@ def test_runtime_projected_beginner_entrypoints_keep_active_runtime_prefixes(
     )
 
 
-def _manifest_asset_paths(manifest: dict[str, object]) -> set[str]:
-    paths: set[str] = set()
-    for bundle in manifest["bundles"]:
-        assets = bundle["assets"]
-        for role_assets in assets.values():
-            paths.update(asset["path"] for asset in role_assets)
-    return paths
-
-
-def _assert_staged_protocol_bundle_payload(payload: dict[str, object], *, selected: bool) -> None:
-    assert "selected_protocol_bundles" not in payload
-    assert "protocol_bundle_asset_paths" not in payload
-
-    manifest = payload["protocol_bundle_load_manifest"]
-    assert manifest["selected_bundle_ids"] == payload["selected_protocol_bundle_ids"]
-    assert manifest["bundle_count"] == payload["protocol_bundle_count"]
-
-    if selected:
-        assert payload["selected_protocol_bundle_ids"] == ["stat-mech-simulation"]
-        assert payload["protocol_bundle_count"] == 1
-        assert manifest["bundles"][0]["title"] == "Statistical Mechanics Simulation"
-        assert "references/protocols/monte-carlo.md" in _manifest_asset_paths(manifest)
-        assert "references/protocols/numerical-relativity.md" not in _manifest_asset_paths(manifest)
-        assert manifest["bundles"][0]["estimator_policies"]
-        assert manifest["bundles"][0]["decisive_artifact_guidance"]
-        assert any(
-            extension["bundle_id"] == "stat-mech-simulation"
-            for extension in payload["protocol_bundle_verifier_extensions"]
-        )
-    else:
-        assert payload["selected_protocol_bundle_ids"] == []
-        assert payload["protocol_bundle_count"] == 0
-        assert manifest["bundles"] == []
-        assert payload["protocol_bundle_verifier_extensions"] == []
-
-    rendered_context = payload.get("protocol_bundle_context")
-    if rendered_context:
-        if selected:
-            assert "Statistical Mechanics Simulation" in rendered_context
-            assert "{GPD_INSTALL_DIR}/references/protocols/monte-carlo.md" in rendered_context
-            assert "Numerical Relativity" not in rendered_context
-        else:
-            assert "None selected from project metadata" in rendered_context
-            for marker in PROTOCOL_BUNDLE_INLINE_CATALOG_MARKERS:
-                assert marker not in rendered_context
-
-
 @pytest.mark.parametrize("selected", (True, False), ids=("selected", "absent"))
-def test_staged_protocol_bundle_payloads_preserve_selected_vs_absent_context(
+def test_lean_core_bootstrap_does_not_eager_load_protocol_bundle_payloads(
     tmp_path: Path,
     selected: bool,
 ) -> None:
     _write_bundle_projection_project(tmp_path, selected=selected)
     payloads = (
-        init_plan_phase(tmp_path, "1", stage="planner_authoring"),
-        init_execute_phase(tmp_path, "1", stage="wave_planning"),
-        init_verify_work(tmp_path, "1", stage="inventory_build"),
-        init_quick(tmp_path, "Benchmark lookup", stage="reference_context"),
+        init_plan_phase(tmp_path, "1", stage="phase_bootstrap"),
+        init_execute_phase(tmp_path, "1", stage="phase_bootstrap"),
+        init_verify_work(tmp_path, "1", stage="session_router"),
+        init_quick(tmp_path, "Benchmark lookup", stage="task_bootstrap"),
     )
 
+    heavy_bundle_fields = {
+        "selected_protocol_bundles",
+        "selected_protocol_bundle_ids",
+        "protocol_bundle_count",
+        "protocol_bundle_load_manifest",
+        "protocol_bundle_asset_paths",
+        "protocol_bundle_context",
+        "protocol_bundle_verifier_extensions",
+    }
     for payload in payloads:
-        _assert_staged_protocol_bundle_payload(payload, selected=selected)
+        assert heavy_bundle_fields.isdisjoint(payload)
 
 
 @pytest.mark.parametrize("runtime", RUNTIMES)

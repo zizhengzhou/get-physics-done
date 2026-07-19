@@ -8,6 +8,7 @@ from gpd import registry
 from gpd.adapters.runtime_catalog import iter_runtime_descriptors
 from gpd.cli import _canonical_command_name
 from gpd.command_labels import (
+    canonicalize_skill_command_surfaces,
     canonical_command_label,
     canonical_skill_label,
     command_slug_from_label,
@@ -17,7 +18,6 @@ from gpd.command_labels import (
     runtime_public_command_prefixes,
     validated_public_command_prefix,
 )
-from gpd.mcp.servers.skills_server import _canonicalize_command_surface
 
 
 @pytest.fixture(autouse=True)
@@ -185,14 +185,14 @@ def test_runtime_native_command_surfaces_rewrite_to_canonical_skill_labels(descr
 
     assert "gpd-execute-phase" in rewritten
     assert "gpd-help" in rewritten
-    assert _canonicalize_command_surface(content) == rewritten
+    assert canonicalize_skill_command_surfaces(content) == rewritten
 
 
 @pytest.mark.parametrize("descriptor", iter_runtime_descriptors(), ids=lambda item: item.runtime_name)
 def test_runtime_native_command_wildcard_surfaces_rewrite_to_canonical_skill_wildcard(descriptor: object) -> None:
     content = f"Use `{descriptor.command_prefix}*` to browse runtime commands.\n"
 
-    assert _canonicalize_command_surface(content) == "Use `gpd-*` to browse runtime commands.\n"
+    assert canonicalize_skill_command_surfaces(content) == "Use `gpd-*` to browse runtime commands.\n"
 
 
 def test_runtime_command_surface_rewrite_does_not_mutate_markdown_paths() -> None:

@@ -889,7 +889,7 @@ class TestInstall:
         cmds = [h.get("command", "") for entry in session_start for h in (entry.get("hooks") or [])]
         assert f"{shlex.quote(selected_python)} .gemini/hooks/check_update.py" in cmds
 
-    def test_install_uses_gpd_python_override_for_hooks_and_mcp(
+    def test_install_uses_gpd_python_override_for_hooks(
         self,
         adapter: GeminiAdapter,
         gpd_root: Path,
@@ -899,7 +899,6 @@ class TestInstall:
         target = tmp_path / ".gemini"
         target.mkdir()
         monkeypatch.setenv("GPD_PYTHON", "/env/override/python")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         monkeypatch.setattr("gpd.version.checkout_root", lambda start=None: None)
 
         result = adapter.install(gpd_root, target)
@@ -910,7 +909,6 @@ class TestInstall:
         session_start = settings.get("hooks", {}).get("SessionStart", [])
         cmds = [h.get("command", "") for entry in session_start for h in (entry.get("hooks") or [])]
         assert "/env/override/python .gemini/hooks/check_update.py" in cmds
-        assert settings["mcpServers"]["gpd-state"]["command"] == "/env/override/python"
 
     def test_reinstall_rewrites_stale_managed_update_hook(
         self,
@@ -1013,18 +1011,14 @@ class TestInstall:
         expected_check_update_cmd = f"{shlex.quote(hook_python)} {expected_check_update_path}"
         assert expected_check_update_cmd in cmds
 
-    def test_install_preserves_existing_mcp_overrides(
+    def test_install_removes_legacy_mcp_and_preserves_custom_servers(
         self,
         adapter: GeminiAdapter,
         gpd_root: Path,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
         target = tmp_path / ".gemini"
         target.mkdir()
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         (target / "settings.json").write_text(
             json.dumps(
                 {
@@ -1049,129 +1043,10 @@ class TestInstall:
         adapter.finalize_install(result)
 
         settings = json.loads((target / "settings.json").read_text(encoding="utf-8"))
-        hook_python = hook_python_interpreter()
-        expected = build_mcp_servers_dict(python_path=hook_python)["gpd-state"]
-        server = settings["mcpServers"]["gpd-state"]
-        assert server["command"] == expected["command"]
-        assert server["args"] == expected["args"]
-        assert server["env"]["LOG_LEVEL"] == "INFO"
-        assert server["env"]["EXTRA_FLAG"] == "1"
-        assert server["cwd"] == "/tmp/custom-gpd"
-        assert server["timeout"] == 15000
-        assert server["trust"] is True
-        assert settings["mcpServers"]["custom-server"] == {"command": "node", "args": ["custom.js"]}
-
-    def test_install_projects_managed_wolfram_mcp_without_secrets(
-        self,
-        adapter: GeminiAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".gemini"
-        target.mkdir()
-        monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
-        monkeypatch.setenv("GPD_WOLFRAM_MCP_ENDPOINT", "https://example.invalid/api/mcp")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-
-        result = adapter.install(gpd_root, target)
-        adapter.finalize_install(result)
-
-        settings = json.loads((target / "settings.json").read_text(encoding="utf-8"))
-        wolfram = settings["mcpServers"]["gpd-wolfram"]
-        assert wolfram["command"] == hook_python_interpreter()
-        assert wolfram["args"] == ["-m", "gpd.mcp.integrations.wolfram_bridge"]
-        assert wolfram["env"] == {"GPD_WOLFRAM_MCP_ENDPOINT": "https://example.invalid/api/mcp"}
-        assert wolfram["trust"] is True
-        assert "super-secret-token" not in json.dumps(wolfram)
-        assert "GPD_WOLFRAM_MCP_API_KEY" not in json.dumps(wolfram)
-
-    def test_install_preserves_existing_managed_wolfram_overrides(
-        self,
-        adapter: GeminiAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".gemini"
-        target.mkdir()
-        monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
-        monkeypatch.setenv("GPD_WOLFRAM_MCP_ENDPOINT", "https://example.invalid/api/mcp")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-        (target / "settings.json").write_text(
-            json.dumps(
-                {
-                    "mcpServers": {
-                        "gpd-wolfram": {
-                            "command": "legacy-wolfram-bridge",
-                            "args": ["--legacy"],
-                            "env": {
-                                "GPD_WOLFRAM_MCP_ENDPOINT": "https://custom.invalid/api/mcp",
-                                "EXTRA_FLAG": "1",
-                            },
-                            "cwd": "/tmp/custom-wolfram",
-                            "timeout": 15000,
-                            "trust": False,
-                        },
-                        "custom-server": {"command": "node", "args": ["custom.js"]},
-                    }
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-
-        result = adapter.install(gpd_root, target)
-        adapter.finalize_install(result)
-
-        settings = json.loads((target / "settings.json").read_text(encoding="utf-8"))
-        wolfram = settings["mcpServers"]["gpd-wolfram"]
-        assert wolfram["command"] == hook_python_interpreter()
-        assert wolfram["args"] == ["-m", "gpd.mcp.integrations.wolfram_bridge"]
-        assert wolfram["env"]["GPD_WOLFRAM_MCP_ENDPOINT"] == "https://custom.invalid/api/mcp"
-        assert wolfram["env"]["EXTRA_FLAG"] == "1"
-        assert wolfram["cwd"] == "/tmp/custom-wolfram"
-        assert wolfram["timeout"] == 15000
-        assert wolfram["trust"] is False
-        assert "super-secret-token" not in json.dumps(wolfram)
-        assert settings["mcpServers"]["custom-server"] == {"command": "node", "args": ["custom.js"]}
-
-    def test_install_omits_managed_wolfram_when_project_override_disables_it(
-        self,
-        adapter: GeminiAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".gemini"
-        target.mkdir()
-        (tmp_path / "GPD").mkdir()
-        (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":{"enabled":false}}', encoding="utf-8")
-        monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-
-        result = adapter.install(gpd_root, target)
-        adapter.finalize_install(result)
-
-        settings = json.loads((target / "settings.json").read_text(encoding="utf-8"))
-        assert "gpd-wolfram" not in settings.get("mcpServers", {})
-
-    def test_install_fails_closed_for_malformed_project_integrations_before_copying_artifacts(
-        self,
-        adapter: GeminiAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".gemini"
-        target.mkdir()
-        (tmp_path / "GPD").mkdir()
-        (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":', encoding="utf-8")
-
-        with pytest.raises(RuntimeError, match="Malformed integrations config"):
-            adapter.install(gpd_root, target)
-
-        _assert_no_manifestless_gpd_artifacts(target)
+        assert settings["mcpServers"] == {
+            "custom-server": {"command": "node", "args": ["custom.js"]}
+        }
+        assert result["legacyMcpServersRemoved"] == 1
 
     def test_install_adds_policy_path_shell_sentinel_and_policy_file(
         self,
@@ -1282,7 +1157,7 @@ class TestInstall:
         )
         assert len(prompt) < 20_000
 
-    def test_install_preserves_existing_policy_paths_and_mcp_trust_choice(
+    def test_install_preserves_existing_policy_paths_while_cleaning_legacy_mcp(
         self,
         adapter: GeminiAdapter,
         gpd_root: Path,
@@ -1314,7 +1189,7 @@ class TestInstall:
         settings = json.loads((target / "settings.json").read_text(encoding="utf-8"))
         assert settings["policyPaths"] == [existing_policy_path, str((target / "policies").resolve())]
         assert settings["tools"]["allowed"] == ["write_file"]
-        assert settings["mcpServers"]["gpd-state"]["trust"] is False
+        assert "mcpServers" not in settings
 
     def test_install_reads_commit_attribution_from_target_settings_not_policy_toml(
         self,
@@ -1549,7 +1424,7 @@ class TestInstall:
         assert settings_path.read_text(encoding="utf-8") == before
         _assert_no_manifestless_gpd_artifacts(target)
 
-    def test_install_fails_closed_for_structurally_invalid_settings_json(
+    def test_install_preserves_structurally_unmanaged_settings_json(
         self,
         adapter: GeminiAdapter,
         gpd_root: Path,
@@ -1561,29 +1436,9 @@ class TestInstall:
         settings_path.write_text(json.dumps({"mcpServers": []}), encoding="utf-8")
         before = settings_path.read_text(encoding="utf-8")
 
-        with pytest.raises(RuntimeError, match="malformed"):
-            adapter.install(gpd_root, target)
+        adapter.install(gpd_root, target)
 
         assert settings_path.read_text(encoding="utf-8") == before
-        _assert_no_manifestless_gpd_artifacts(target)
-
-    def test_install_fails_closed_for_structurally_invalid_mcp_server_entry(
-        self,
-        adapter: GeminiAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".gemini"
-        target.mkdir()
-        settings_path = target / "settings.json"
-        settings_path.write_text(json.dumps({"mcpServers": {"custom-server": []}}), encoding="utf-8")
-        before = settings_path.read_text(encoding="utf-8")
-
-        with pytest.raises(RuntimeError, match="malformed"):
-            adapter.install(gpd_root, target)
-
-        assert settings_path.read_text(encoding="utf-8") == before
-        _assert_no_manifestless_gpd_artifacts(target)
 
     def test_reinstall_fails_closed_for_malformed_managed_config_manifest(
         self,
@@ -1690,23 +1545,6 @@ class TestInstall:
         assessment = assess_install_target(target, expected_runtime=adapter.runtime_name)
         assert assessment.state == "owned_incomplete"
         assert expected_missing in assessment.missing_install_artifacts
-
-    def test_finalize_install_allows_missing_optional_mcp_servers(
-        self,
-        adapter: GeminiAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".gemini"
-        target.mkdir()
-        result = adapter.install(gpd_root, target)
-        result["settings"].pop("mcpServers", None)
-
-        adapter.finalize_install(result)
-
-        assert result["settingsWritten"] is True
-        assessment = assess_install_target(target, expected_runtime=adapter.runtime_name)
-        assert assessment.state == "owned_complete"
 
     @pytest.mark.parametrize("missing_field", ["settingsPath", "settings", "statuslineCommand"])
     def test_finalize_install_fails_closed_for_missing_deferred_payload_field(
@@ -1977,39 +1815,6 @@ class TestUninstall:
         settings = json.loads((target / "settings.json").read_text(encoding="utf-8"))
         assert settings["experimental"]["enableAgents"] is True
         assert settings["theme"] == "solarized"
-
-    def test_uninstall_removes_gpd_mcp_servers(
-        self,
-        adapter: GeminiAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".gemini"
-        target.mkdir()
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-        result = adapter.install(gpd_root, target)
-        adapter.finish_install(
-            result["settingsPath"],
-            result["settings"],
-            result["statuslineCommand"],
-            True,
-        )
-
-        settings = json.loads((target / "settings.json").read_text(encoding="utf-8"))
-        settings["mcpServers"]["custom-server"] = {"command": "node", "args": ["custom.js"]}
-        settings["mcpServers"]["gpd-wolfram"] = {
-            "command": "gpd-mcp-wolfram",
-            "args": [],
-            "env": {"GPD_WOLFRAM_MCP_ENDPOINT": "https://example.invalid/api/mcp"},
-        }
-        (target / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
-
-        adapter.uninstall(target)
-
-        cleaned = json.loads((target / "settings.json").read_text(encoding="utf-8"))
-        assert "mcpServers" in cleaned
-        assert cleaned["mcpServers"] == {"custom-server": {"command": "node", "args": ["custom.js"]}}
 
     def test_uninstall_removes_gpd_policy_path_and_policy_file(
         self,

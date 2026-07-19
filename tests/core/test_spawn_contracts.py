@@ -291,13 +291,11 @@ def test_representative_workflows_keep_runtime_note_and_agent_prompt_bootstrap()
         "validate-conventions.md": ["gpd-consistency-checker"],
         "new-project.md": [
             "gpd-project-researcher",
-            "gpd-research-synthesizer",
             "gpd-roadmapper",
             "gpd-notation-coordinator",
         ],
         "verify-work.md": ["gpd-check-proof", "gpd-verifier"],
         "derive-equation.md": ["gpd-check-proof"],
-        "explain.md": ["gpd-explainer"],
         "audit-milestone.md": ["gpd-consistency-checker", "gpd-referee"],
         "debug.md": ["gpd-debugger"],
     }
@@ -310,15 +308,6 @@ def test_representative_workflows_keep_runtime_note_and_agent_prompt_bootstrap()
         _assert_runtime_note_include(path)
         _assert_expanded_runtime_note(path)
         expanded_content = expand_at_includes(content, REPO_ROOT / "src/gpd", "/runtime/")
-        if workflow_name == "explain.md":
-            _assert_machine(
-                content,
-                "explain workflow filled prompt task parameters",
-                "prompt=filled_prompt",
-                'subagent_type="gpd-explainer"',
-                'description="Explain {slug}"',
-            )
-            continue
         for agent_name in agent_names:
             _assert_prompt_bootstrap_in_content(expanded_content, agent_name)
 
@@ -515,12 +504,12 @@ def test_execute_phase_requires_state_return_envelope_and_handoff_spot_checks() 
     _assert_forbidden(content, "execute-phase no planner task dispatch", 'subagent_type="gpd-planner"')
 
 
-def test_execute_phase_initial_verification_spawns_verifier_agent() -> None:
+def test_execute_phase_requires_user_choice_before_optional_check() -> None:
     content = _read(WORKFLOWS_DIR / "execute-phase" / "phase-bootstrap.md")
     _assert_semantic(
         content,
         "execute-phase optional post-execution check boundary",
-        "never automatically verifies",
+        "never plan, automatically verify, or close",
         "Independent post-execution check",
         "Run the recommended risk-matched check(s)",
     )
@@ -598,21 +587,12 @@ def test_new_project_parallel_researchers_write_to_disjoint_artifacts() -> None:
         _assert_spawn_contract(task, task_outputs)
 
     content = _read(path)
-    synth = _find_single_task(path, "gpd-research-synthesizer")
-    _assert_spawn_contract(synth, ("GPD/literature/SUMMARY.md",))
-    _assert_machine(
-        synth.text,
-        "new-project synthesizer source and output paths",
-        "GPD/PROJECT.md",
-        "GPD/config.json",
-        "GPD/literature/SUMMARY.md (if re-synthesizing an existing survey)",
-    )
     _assert_machine(
         content,
-        "new-project literature child gates",
+        "new-project literature scout gate and root synthesis",
         'child_gate:\n  id: "literature_scouts"',
-        'child_gate:\n  id: "literature_synthesizer"',
-        "gpd validate handoff-artifacts - --expected GPD/literature/SUMMARY.md",
+        "the root performs the synthesis in",
+        "write `GPD/literature/SUMMARY.md`",
     )
     _assert_semantic(
         content,
@@ -752,13 +732,13 @@ def test_new_milestone_research_and_roadmapper_gate_success_path_artifacts() -> 
     content = _read(WORKFLOWS_DIR / "new-milestone.md")
     gate = _child_gate(content, "milestone_roadmapper")
 
-    assert content.count("<spawn_contract>") >= 3
+    assert content.count("<spawn_contract>") >= 2
     assert _artifact_paths(gate) == ("GPD/ROADMAP.md", "GPD/REQUIREMENTS.md")
     _assert_machine(
         content,
         "new-milestone literature and roadmapper gates",
         'child_gate:\n  id: "milestone_literature_scouts"',
-        'child_gate:\n  id: "milestone_literature_synthesizer"',
+        "the root performs the\nbounded synthesis",
         "gpd validate handoff-artifacts - --expected GPD/ROADMAP.md --expected GPD/REQUIREMENTS.md",
         "GPD/REQUIREMENTS.md",
         "require-files-written",
@@ -780,7 +760,6 @@ def test_new_milestone_research_and_roadmapper_gate_success_path_artifacts() -> 
         "METHODS.md",
         "COMPUTATIONAL.md",
         "PITFALLS.md",
-        'subagent_type="gpd-research-synthesizer"',
         "GPD/literature/SUMMARY.md",
         'subagent_type="gpd-roadmapper"',
         "GPD/ROADMAP.md",

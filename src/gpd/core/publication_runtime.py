@@ -49,8 +49,8 @@ from gpd.core.referee_policy import evaluate_referee_decision, validate_referee_
 from gpd.core.reference_ingestion import ManuscriptReferenceStatusIngestion, ingest_manuscript_reference_status
 from gpd.core.reproducibility import compute_sha256
 from gpd.core.state import load_state_json_readonly
-from gpd.mcp.paper.models import ReviewIssueStatus
-from gpd.mcp.paper.review_artifacts import read_referee_decision, read_review_ledger
+from gpd.publication.models import ReviewIssueStatus
+from gpd.publication.review_artifacts import read_referee_decision, read_review_ledger
 
 __all__ = [
     "PublicationResponseFreshnessStatus",

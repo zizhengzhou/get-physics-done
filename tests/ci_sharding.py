@@ -15,7 +15,6 @@ CI_CATEGORY_SHARD_COUNTS = {
     "root": 9,
     "adapters": 2,
     "hooks": 2,
-    "mcp": 2,
     "core": 5,
 }
 CI_FULL_SUITE_SHARD_BUDGET_SECONDS = 180
@@ -49,12 +48,6 @@ CI_HOT_TEST_FILE_SPLITS = {
     "hooks/test_statusline.py": 2,
     "hooks/test_todo_resolution.py": 2,
     "hooks/test_update_resolution.py": 2,
-    "mcp/test_servers.py": 6,
-    "mcp/test_verification_contract_server_regressions.py": 6,
-    "mcp/test_tool_contract_visibility.py": 3,
-    "mcp/test_servers_integration.py": 3,
-    "mcp/test_skills_server_tool_lists.py": 2,
-    "mcp/test_server_regressions.py": 2,
     "core/test_provider_free_persona_canary_acceptance.py": 2,
     "core/test_cli.py": 3,
     "core/test_contract_validation.py": 3,
@@ -85,12 +78,6 @@ CI_HOT_TEST_FILE_WEIGHT_MULTIPLIERS = {
     "hooks/test_statusline.py": 1.5,
     "hooks/test_todo_resolution.py": 2.0,
     "hooks/test_update_resolution.py": 2.0,
-    "mcp/test_servers.py": 4.0,
-    "mcp/test_verification_contract_server_regressions.py": 4.0,
-    "mcp/test_tool_contract_visibility.py": 2.0,
-    "mcp/test_servers_integration.py": 2.0,
-    "mcp/test_skills_server_tool_lists.py": 1.5,
-    "mcp/test_server_regressions.py": 1.5,
     "core/test_provider_free_persona_canary_acceptance.py": 6.0,
 }
 
@@ -151,7 +138,6 @@ def synthetic_test_inventory() -> dict[str, tuple[str, ...]]:
         rel_path: _nodeids(rel_path, split_count) for rel_path, split_count in CI_HOT_TEST_FILE_SPLITS.items()
     }
     inventory["test_smoke.py"] = _nodeids("test_smoke.py", 2)
-    inventory["mcp/test_wolfram.py"] = ("tests/mcp/test_wolfram.py::test_smoke",)
     return inventory
 
 
@@ -307,7 +293,6 @@ def assert_tests_readme_documents_ci_shard_policy(tests_readme: str) -> None:
         "test_registry.py",
         "test_update_workflow.py",
         "hooks/test_runtime_detect.py",
-        "mcp/test_verification_contract_server_regressions.py",
     ):
         assert relpath in CI_HOT_TEST_FILE_SPLITS
         assert f"tests/{relpath}" in code_spans
@@ -409,7 +394,8 @@ def _git_test_relpaths(repo_root: Path, *ls_files_args: str) -> tuple[str, ...]:
         capture_output=True,
         timeout=CI_GIT_INVENTORY_TIMEOUT_SECONDS,
     )
-    return _test_relpaths_from_git_lines(tuple(proc.stdout.splitlines()))
+    relpaths = _test_relpaths_from_git_lines(tuple(proc.stdout.splitlines()))
+    return tuple(relpath for relpath in relpaths if (repo_root / "tests" / relpath).is_file())
 
 
 def checked_in_test_relpaths(

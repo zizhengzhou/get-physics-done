@@ -13,7 +13,7 @@ from gpd.contracts import (
     ContractProofAudit,
     VerificationEvidence,
 )
-from gpd.mcp.paper.models import (
+from gpd.publication.models import (
     ProofAuditStatus,
     ReviewConfidence,
     ReviewIssueSeverity,

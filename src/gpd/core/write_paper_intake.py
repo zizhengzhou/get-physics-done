@@ -14,7 +14,7 @@ from gpd.core.constants import ProjectLayout
 from gpd.core.utils import normalize_ascii_slug
 
 if TYPE_CHECKING:
-    from gpd.mcp.paper.models import WritePaperAuthoringInput
+    from gpd.publication.models import WritePaperAuthoringInput
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +153,7 @@ def resolve_write_paper_external_authoring_intake(
 ) -> WritePaperExternalAuthoringIntakeResolution | None:
     """Validate the bounded external-authoring intake manifest for ``write-paper``."""
 
-    from gpd.mcp.paper.models import WritePaperAuthoringInput
+    from gpd.publication.models import WritePaperAuthoringInput
 
     intake_argument = write_paper_external_authoring_intake_argument(arguments)
     if intake_argument is None:

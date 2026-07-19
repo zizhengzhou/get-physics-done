@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from gpd.core.referee_policy import RefereeDecisionInput
-from gpd.mcp.paper.models import (
+from gpd.publication.models import (
     ClaimIndex,
     ClaimRecord,
     ClaimType,
@@ -23,7 +23,7 @@ from gpd.mcp.paper.models import (
     ReviewSupportStatus,
     StageReviewReport,
 )
-from gpd.mcp.paper.review_artifacts import (
+from gpd.publication.review_artifacts import (
     read_claim_index,
     read_referee_decision,
     read_review_ledger,

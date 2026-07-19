@@ -10,15 +10,15 @@ from PIL import Image
 from pybtex.database import BibliographyData, Entry
 from pydantic import ConfigDict
 
-from gpd.mcp.paper.bibliography import CitationSource
-from gpd.mcp.paper.compiler import (
+from gpd.publication.bibliography import CitationSource
+from gpd.publication.compiler import (
     CompilationResult,
     _get_tlmgr_package,
     check_class_file,
     check_journal_dependencies,
 )
-from gpd.mcp.paper.journal_map import get_journal_spec
-from gpd.mcp.paper.models import (
+from gpd.publication.journal_map import get_journal_spec
+from gpd.publication.models import (
     REQUIRED_GPD_ACKNOWLEDGMENT,
     Author,
     FigureRef,
@@ -30,7 +30,7 @@ from gpd.mcp.paper.models import (
 
 def _allow_journal_dependencies(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep happy-path build tests focused on build orchestration, not TeX setup."""
-    monkeypatch.setattr("gpd.mcp.paper.compiler.check_journal_dependencies", lambda spec: (True, []))
+    monkeypatch.setattr("gpd.publication.compiler.check_journal_dependencies", lambda spec: (True, []))
 
 
 class CitationSourceWithReferenceId(CitationSource):
@@ -66,7 +66,7 @@ class TestCompilerWrapper:
         observed_commands: list[list[str]] = []
 
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler.find_latex_compiler",
+            "gpd.publication.compiler.find_latex_compiler",
             lambda binary: "/opt/tex/bin/kpsewhich" if binary == "kpsewhich" else None,
         )
 
@@ -74,7 +74,7 @@ class TestCompilerWrapper:
             observed_commands.append(command)
             return SimpleNamespace(returncode=0, stdout="/opt/tex/texmf-dist/tex/latex/base/article.cls\n")
 
-        monkeypatch.setattr("gpd.mcp.paper.compiler.subprocess.run", fake_run)
+        monkeypatch.setattr("gpd.publication.compiler.subprocess.run", fake_run)
 
         available, msg = check_class_file("article")
 
@@ -87,7 +87,7 @@ class TestCompilerWrapper:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler.find_latex_compiler",
+            "gpd.publication.compiler.find_latex_compiler",
             lambda binary: None if binary == "kpsewhich" else f"/usr/bin/{binary}",
         )
 
@@ -103,7 +103,7 @@ class TestCompilerWrapper:
 class TestBuildPaper:
     @pytest.mark.asyncio
     async def test_build_paper_renders_tex(self, tmp_path, monkeypatch):
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication.compiler import build_paper
 
         config = PaperConfig(
             title="Test Paper",
@@ -127,7 +127,7 @@ class TestBuildPaper:
             return mock_result
 
         _allow_journal_dependencies(monkeypatch)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", mock_compile)
+        monkeypatch.setattr("gpd.publication.compiler.compile_paper", mock_compile)
 
         output = await build_paper(config, tmp_path, bib_data=bib)
 
@@ -166,7 +166,7 @@ class TestBuildPaper:
 
     @pytest.mark.asyncio
     async def test_build_paper_merges_bib_data_and_citation_sources(self, tmp_path, monkeypatch):
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication.compiler import build_paper
 
         config = PaperConfig(
             title="Merged Bibliography Paper",
@@ -189,7 +189,7 @@ class TestBuildPaper:
             return mock_result
 
         _allow_journal_dependencies(monkeypatch)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", mock_compile)
+        monkeypatch.setattr("gpd.publication.compiler.compile_paper", mock_compile)
 
         output = await build_paper(
             config,
@@ -230,7 +230,7 @@ class TestBuildPaper:
 
     @pytest.mark.asyncio
     async def test_build_paper_prepares_config_figures(self, tmp_path, monkeypatch):
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication.compiler import build_paper
 
         fig_path = tmp_path / "velocity.png"
         Image.new("RGB", (200, 200), color="blue").save(fig_path)
@@ -251,7 +251,7 @@ class TestBuildPaper:
             return mock_result
 
         _allow_journal_dependencies(monkeypatch)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", mock_compile)
+        monkeypatch.setattr("gpd.publication.compiler.compile_paper", mock_compile)
 
         output = await build_paper(config, tmp_path)
 
@@ -269,7 +269,7 @@ class TestBuildPaper:
 
     @pytest.mark.asyncio
     async def test_build_paper_writes_bibliography_audit_from_sources(self, tmp_path, monkeypatch):
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication.compiler import build_paper
 
         config = PaperConfig(
             title="Audit Paper",
@@ -286,7 +286,7 @@ class TestBuildPaper:
             return mock_result
 
         _allow_journal_dependencies(monkeypatch)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", mock_compile)
+        monkeypatch.setattr("gpd.publication.compiler.compile_paper", mock_compile)
 
         output = await build_paper(
             config,
@@ -319,8 +319,8 @@ class TestBuildPaper:
 
     @pytest.mark.asyncio
     async def test_build_paper_surfaces_preferred_bibtex_key_mapping(self, tmp_path, monkeypatch):
-        from gpd.mcp.paper import bibliography as paper_bibliography
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication import bibliography as paper_bibliography
+        from gpd.publication.compiler import build_paper
 
         config = PaperConfig(
             title="Preferred Key Paper",
@@ -353,8 +353,8 @@ class TestBuildPaper:
             return real_create_bib_key(source, existing_keys)
 
         _allow_journal_dependencies(monkeypatch)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", mock_compile)
-        monkeypatch.setattr("gpd.mcp.paper.bibliography._create_bib_key", mock_create_bib_key)
+        monkeypatch.setattr("gpd.publication.compiler.compile_paper", mock_compile)
+        monkeypatch.setattr("gpd.publication.bibliography._create_bib_key", mock_create_bib_key)
 
         output = await build_paper(
             config,
@@ -372,8 +372,8 @@ class TestBuildPaper:
 
     @pytest.mark.asyncio
     async def test_build_paper_preserves_stable_reference_ids_in_bibliography_hook(self, tmp_path, monkeypatch):
-        from gpd.mcp.paper import compiler as paper_compiler
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication import compiler as paper_compiler
+        from gpd.publication.compiler import build_paper
 
         config = PaperConfig(
             title="Reference ID Paper",
@@ -406,8 +406,8 @@ class TestBuildPaper:
             return real_build_bibliography_with_audit(sources, enrich, reserved_bib_keys)
 
         _allow_journal_dependencies(monkeypatch)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", mock_compile)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.build_bibliography_with_audit", spy_build_bibliography_with_audit)
+        monkeypatch.setattr("gpd.publication.compiler.compile_paper", mock_compile)
+        monkeypatch.setattr("gpd.publication.compiler.build_bibliography_with_audit", spy_build_bibliography_with_audit)
 
         output = await build_paper(
             config,
@@ -427,7 +427,7 @@ class TestBuildPaper:
     async def test_build_paper_manifest_keeps_figure_source_alignment_when_some_figures_are_skipped(
         self, tmp_path, monkeypatch
     ):
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication.compiler import build_paper
 
         existing_figure = tmp_path / "existing.png"
         Image.new("RGB", (200, 200), color="green").save(existing_figure)
@@ -444,7 +444,7 @@ class TestBuildPaper:
         )
 
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler.check_journal_dependencies",
+            "gpd.publication.compiler.check_journal_dependencies",
             lambda spec: (False, ["missing TeX dependency"]),
         )
 
@@ -463,7 +463,7 @@ class TestBuildPaper:
     async def test_build_paper_fails_when_some_figures_cannot_be_prepared_but_keeps_valid_figures(
         self, tmp_path, monkeypatch
     ):
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication.compiler import build_paper
 
         good_figure = tmp_path / "good.png"
         Image.new("RGB", (200, 200), color="purple").save(good_figure)
@@ -488,8 +488,8 @@ class TestBuildPaper:
         async def mock_compile(tex_path, output_dir, compiler="pdflatex"):
             return mock_result
 
-        monkeypatch.setattr("gpd.mcp.paper.compiler.check_journal_dependencies", lambda spec: (True, []))
-        monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", mock_compile)
+        monkeypatch.setattr("gpd.publication.compiler.check_journal_dependencies", lambda spec: (True, []))
+        monkeypatch.setattr("gpd.publication.compiler.compile_paper", mock_compile)
 
         output = await build_paper(config, tmp_path)
 
@@ -510,7 +510,7 @@ class TestBuildPaper:
 
 class TestPublicAPI:
     def test_public_api_imports(self):
-        from gpd.mcp.paper import (
+        from gpd.publication import (
             ArtifactManifest,
             Author,
             BibliographyAudit,
@@ -587,7 +587,7 @@ class TestPublicAPI:
         assert callable(write_stage_review_report)
 
     def test_public_api_review_artifact_helpers_round_trip(self, tmp_path):
-        from gpd.mcp.paper import (
+        from gpd.publication import (
             ClaimIndex,
             ClaimRecord,
             ClaimType,
@@ -674,7 +674,7 @@ class TestPublicAPI:
 class TestClassFileFallback:
     @pytest.mark.asyncio
     async def test_build_paper_missing_class_file(self, tmp_path, monkeypatch):
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication.compiler import build_paper
 
         config = PaperConfig(
             title="Test",
@@ -684,7 +684,7 @@ class TestClassFileFallback:
         )
 
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler.check_class_file",
+            "gpd.publication.compiler.check_class_file",
             lambda dc, install_hint=None, assume_present_when_unavailable=True: (
                 False,
                 f"{dc}.cls not found. Install via: tlmgr install revtex",
@@ -704,7 +704,7 @@ class TestClassFileFallback:
 
     @pytest.mark.asyncio
     async def test_build_paper_missing_jhep_support_file(self, tmp_path, monkeypatch):
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication.compiler import build_paper
 
         config = PaperConfig(
             title="Test",
@@ -715,11 +715,11 @@ class TestClassFileFallback:
         )
 
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler.check_class_file",
+            "gpd.publication.compiler.check_class_file",
             lambda dc, install_hint=None, assume_present_when_unavailable=True: (True, "ok"),
         )
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler.check_tex_file",
+            "gpd.publication.compiler.check_tex_file",
             lambda resource_name, install_hint=None, assume_present_when_unavailable=True: (
                 (False, "jheppub.sty not found. Install via: tlmgr install jhep")
                 if resource_name == "jheppub.sty"
@@ -737,7 +737,7 @@ class TestClassFileFallback:
     @pytest.mark.asyncio
     async def test_build_paper_warns_on_zero_citations(self, tmp_path, monkeypatch):
         """Assert build_paper warns when bib has entries but tex has no citations."""
-        from gpd.mcp.paper.compiler import build_paper
+        from gpd.publication.compiler import build_paper
 
         config = PaperConfig(
             title="Test Paper",
@@ -757,7 +757,7 @@ class TestClassFileFallback:
             return mock_result
 
         _allow_journal_dependencies(monkeypatch)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", mock_compile)
+        monkeypatch.setattr("gpd.publication.compiler.compile_paper", mock_compile)
 
         output = await build_paper(config, tmp_path, bib_data=bib)
 

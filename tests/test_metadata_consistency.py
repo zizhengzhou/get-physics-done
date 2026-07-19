@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import ast
-import importlib
 import json
 import re
-import sys
 import tomllib
 from pathlib import Path
 
@@ -45,108 +42,6 @@ def _read(relative_path: str) -> str:
 
 def _workflow_authority(name: str) -> str:
     return workflow_authority_text(_repo_root() / "src/gpd/specs/workflows", name)
-
-
-def _decorated_mcp_tools(relative_path: str) -> list[str]:
-    """Return top-level ``@mcp.tool()`` function names from a server module."""
-    tree = ast.parse(_read(relative_path), filename=relative_path)
-    tool_names: list[str] = []
-    for node in tree.body:
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        for decorator in node.decorator_list:
-            if not isinstance(decorator, ast.Call):
-                continue
-            func = decorator.func
-            if (
-                isinstance(func, ast.Attribute)
-                and func.attr == "tool"
-                and isinstance(func.value, ast.Name)
-                and func.value.id == "mcp"
-            ):
-                tool_names.append(node.name)
-                break
-    return tool_names
-
-
-def test_decorated_mcp_tools_includes_async_function_defs(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    module_path = tmp_path / "async_mcp_module.py"
-    module_path.write_text(
-        "\n".join(
-            [
-                "mcp = object()",
-                "",
-                "@mcp.tool()",
-                "async def async_tool():",
-                "    return None",
-                "",
-            ]
-        ),
-        encoding="utf-8",
-    )
-
-    monkeypatch.setattr(
-        sys.modules[__name__],
-        "_read",
-        lambda relative_path: module_path.read_text(encoding="utf-8"),
-    )
-
-    assert _decorated_mcp_tools("async_mcp_module.py") == ["async_tool"]
-
-
-def _descriptor_python_module(descriptor: dict[str, object]) -> str | None:
-    args = descriptor.get("args")
-    if isinstance(args, list) and len(args) == 2 and args[0] == "-m":
-        return str(args[1])
-
-    alternatives = descriptor.get("alternatives")
-    if not isinstance(alternatives, dict):
-        return None
-    python_module = alternatives.get("python_module")
-    if not isinstance(python_module, dict):
-        return None
-    alt_args = python_module.get("args")
-    if isinstance(alt_args, list) and len(alt_args) == 2 and alt_args[0] == "-m":
-        return str(alt_args[1])
-    return None
-
-
-def _module_advertised_mcp_tools(module_name: str) -> list[str]:
-    module = importlib.import_module(module_name)
-    advertised = getattr(module, "ADVERTISED_TOOL_NAMES", None)
-    if isinstance(advertised, tuple):
-        return list(advertised)
-    if isinstance(advertised, list):
-        return advertised
-    module_path = Path("src") / Path(*module_name.split(".")).with_suffix(".py")
-    return _decorated_mcp_tools(module_path.as_posix())
-
-
-def _project_script_lines(repo_root: Path) -> list[str]:
-    pyproject = (repo_root / "pyproject.toml").read_text(encoding="utf-8").splitlines()
-    collecting = False
-    script_lines: list[str] = []
-    for line in pyproject:
-        stripped = line.strip()
-        if stripped == "[project.scripts]":
-            collecting = True
-            continue
-        if collecting and stripped.startswith("["):
-            break
-        if collecting and stripped:
-            script_lines.append(stripped)
-    return script_lines
-
-
-def _project_script_targets(repo_root: Path) -> dict[str, str]:
-    script_targets: dict[str, str] = {}
-    for line in _project_script_lines(repo_root):
-        name, target = line.split("=", 1)
-        script_targets[name.strip().strip('"')] = target.strip().strip('"')
-    return script_targets
 
 
 def _python_floor_from_requires_python(specifier: str) -> tuple[int, int]:
@@ -250,36 +145,17 @@ def test_public_package_keywords_do_not_hand_maintain_runtime_names() -> None:
         assert leaked == [], f"{source} should not hand-maintain runtime catalog names in package keywords"
 
 
-def _mcp_server_modules_with_main(repo_root: Path) -> list[Path]:
-    """Return server modules that expose a ``main`` entrypoint (public CLI surface)."""
-
-    candidates = [
-        p
-        for p in (repo_root / "src" / "gpd" / "mcp" / "servers").glob("*.py")
-        if p.name != "__init__.py" and not p.name.startswith("_")
-    ]
-    main_pattern = re.compile(r"^(?:async\s+)?def\s+main\s*\(", re.MULTILINE)
-    return [p for p in candidates if main_pattern.search(p.read_text(encoding="utf-8"))]
-
-
 def test_canonical_registry_skill_inventory_counts_match_repo_contents() -> None:
     repo_root = _repo_root()
     commands_count = len(list((repo_root / "src" / "gpd" / "commands").glob("*.md")))
     agents_count = len(list((repo_root / "src" / "gpd" / "agents").glob("*.md")))
     content_registry.invalidate_cache()
     canonical_skills_count = len(content_registry.list_skills())
-    mcp_server_count = len(_mcp_server_modules_with_main(repo_root))
-    mcp_script_count = sum(1 for line in _project_script_lines(repo_root) if line.startswith('"gpd-mcp-'))
-    managed_integration_script_count = sum(
-        1 for name in _project_script_targets(repo_root) if name == "gpd-mcp-wolfram"
-    )
 
     assert commands_count > 0
     assert agents_count > 0
-    # The canonical registry/MCP skill index remains commands + agents even
-    # when a runtime projects a narrower discoverable install surface.
+    # Runtime projections derive from the canonical commands + agents inventory.
     assert canonical_skills_count == commands_count + agents_count
-    assert mcp_server_count == mcp_script_count - managed_integration_script_count
 
 
 def test_agent_metadata_inventory_uses_valid_enums_without_changing_canonical_skill_surface() -> None:
@@ -321,138 +197,8 @@ def test_pattern_domain_counts_match_source_of_truth() -> None:
     )
 
 
-def test_mcp_server_count_matches_public_entrypoints() -> None:
-    from gpd.mcp.managed_integrations import WOLFRAM_BRIDGE_COMMAND
-
-    repo_root = _repo_root()
-    mcp_server_count = len(_mcp_server_modules_with_main(repo_root))
-    builtin_mcp_script_count = sum(
-        1
-        for name in _project_script_targets(repo_root)
-        if name.startswith("gpd-mcp-") and name != WOLFRAM_BRIDGE_COMMAND
-    )
-    assert mcp_server_count > 0
-    assert mcp_server_count == builtin_mcp_script_count
-
-
-def test_managed_mcp_server_keys_match_public_descriptors_and_infra_inventory() -> None:
-    from gpd.mcp.builtin_servers import GPD_MCP_SERVER_KEYS, build_public_descriptors
-
-    repo_root = _repo_root()
-    descriptor_keys = set(build_public_descriptors())
-    infra_keys = {path.stem for path in (repo_root / "infra").glob("gpd-*.json")}
-
-    assert GPD_MCP_SERVER_KEYS == descriptor_keys
-    assert GPD_MCP_SERVER_KEYS == infra_keys
-
-
-def test_gpd_skills_infra_health_check_tracks_the_research_vertical() -> None:
-    descriptor = json.loads(_read("infra/gpd-skills.json"))
-    health_check = descriptor["health_check"]
-
-    assert health_check["tool"] == "list_skills"
-    assert health_check["input"] == {}
-    assert "gpd-execute-phase" in health_check["expect"]
-    assert "gpd-research-phase" in health_check["expect"]
-
-
-def test_optional_wolfram_bridge_stays_outside_builtin_public_mcp_surface() -> None:
-    from gpd.mcp.builtin_servers import GPD_MCP_SERVER_KEYS, build_public_descriptors
-    from gpd.mcp.managed_integrations import WOLFRAM_BRIDGE_COMMAND, WOLFRAM_MANAGED_SERVER_KEY
-
-    repo_root = _repo_root()
-    descriptor_keys = set(build_public_descriptors())
-    infra_keys = {path.stem for path in (repo_root / "infra").glob("gpd-*.json")}
-    script_targets = _project_script_targets(repo_root)
-
-    assert WOLFRAM_MANAGED_SERVER_KEY not in GPD_MCP_SERVER_KEYS
-    assert WOLFRAM_MANAGED_SERVER_KEY not in descriptor_keys
-    assert WOLFRAM_MANAGED_SERVER_KEY not in infra_keys
-
-    if WOLFRAM_BRIDGE_COMMAND in script_targets:
-        assert script_targets[WOLFRAM_BRIDGE_COMMAND] == "gpd.mcp.integrations.wolfram_bridge:main"
-
-
-def test_public_mcp_descriptor_capabilities_match_server_tools() -> None:
-    from gpd.mcp.builtin_servers import build_public_descriptors
-
-    descriptors = build_public_descriptors()
-    for name, descriptor in descriptors.items():
-        module_name = _descriptor_python_module(descriptor)
-        assert isinstance(module_name, str), name
-        assert descriptor["capabilities"] == _module_advertised_mcp_tools(module_name), name
-
-
-def test_public_mcp_descriptor_entry_point_alternatives_match_pyproject_scripts() -> None:
-    from gpd.mcp.builtin_servers import build_public_descriptors
-
-    repo_root = _repo_root()
-    script_targets: dict[str, str] = {}
-    for line in _project_script_lines(repo_root):
-        name, target = line.split("=", 1)
-        script_targets[name.strip().strip('"')] = target.strip().strip('"')
-
-    descriptors = build_public_descriptors()
-    for name, descriptor in descriptors.items():
-        module_name = _descriptor_python_module(descriptor)
-        assert isinstance(module_name, str), name
-        script_name = descriptor.get("command")
-        assert isinstance(script_name, str), name
-        assert descriptor.get("args") == []
-        assert script_name.startswith("gpd-mcp-")
-        assert script_targets[script_name] == f"{module_name}:main"
-
-        alternatives = descriptor.get("alternatives")
-        assert isinstance(alternatives, dict), name
-        python_module = alternatives.get("python_module")
-        assert isinstance(python_module, dict), name
-        assert python_module.get("command") == "${GPD_PYTHON}"
-        assert python_module.get("args") == ["-m", module_name]
-        assert (
-            python_module.get("notes")
-            == "Replace `${GPD_PYTHON}` with a Python >=3.11 interpreter that has GPD installed."
-        )
-
-
-def test_arxiv_descriptor_tracks_optional_dependency_surface() -> None:
-    from gpd.mcp.builtin_servers import build_public_descriptors
-    from gpd.mcp.servers.arxiv_bridge import ADVERTISED_TOOL_NAMES, DOWNLOAD_SOURCE_TOOL_NAME, UPSTREAM_CORE_TOOL_NAMES
-
-    project = tomllib.loads(_read("pyproject.toml"))["project"]
-    dependencies: list[str] = project["dependencies"]
-    optional = project.get("optional-dependencies", {})
-    assert not any(item.startswith("arxiv-mcp-server") for item in dependencies)
-    assert set(optional) == {"arxiv", "paper"}
-    assert set(optional["paper"]) == {
-        "cairosvg>=2.7.0",
-        "pypdf>=5.0",
-    }
-    assert set(optional["arxiv"]) == {
-        "arxiv-mcp-server[pdf]>=0.4.11",
-        "arxiv>=2.4.1",
-        "httpx>=0.27",
-        "cairosvg>=2.7.0",
-        "pypdf>=5.0",
-    }
-
-    descriptor = build_public_descriptors()["gpd-arxiv"]
-    infra_descriptor = json.loads(_read("infra/gpd-arxiv.json"))
-    expected_prerequisites = [
-        "Install GPD before enabling built-in MCP servers.",
-        "Install GPD with the `arxiv` Python extra in the same environment before enabling gpd-arxiv.",
-    ]
-    assert descriptor["prerequisites"] == expected_prerequisites
-    assert infra_descriptor["prerequisites"] == expected_prerequisites
-    assert descriptor["capability_surface"] == "baseline_dynamic_upstream"
-    assert descriptor["dynamic_upstream_capabilities"] is True
-    assert descriptor["baseline_upstream_capabilities"] == list(UPSTREAM_CORE_TOOL_NAMES)
-    assert descriptor["local_capabilities"] == [DOWNLOAD_SOURCE_TOOL_NAME]
-    assert descriptor["capabilities"] == list(ADVERTISED_TOOL_NAMES)
-    assert descriptor["capabilities"][-1] == "download_source"
-
-
 def test_paper_journal_vocabulary_docs_match_builder_contract() -> None:
-    from gpd.mcp.paper.models import SUPPORTED_PAPER_JOURNALS
+    from gpd.publication.models import SUPPORTED_PAPER_JOURNALS
 
     expected = set(SUPPORTED_PAPER_JOURNALS)
 
@@ -495,14 +241,15 @@ def test_settings_workflow_documents_runtime_native_model_override_guidance() ->
 def test_branching_strategy_docs_use_canonical_config_literals() -> None:
     settings = _read("src/gpd/specs/workflows/settings.md")
     planning = _read("src/gpd/specs/references/planning/planning-config.md")
-    execute_phase = _workflow_authority("execute-phase")
+    execute_phase = _read("src/gpd/specs/workflows/execute-phase/phase-bootstrap.md")
     complete_milestone = _read("src/gpd/specs/workflows/complete-milestone.md")
 
     assert '"branching_strategy": "none" | "per-phase" | "per-milestone"' in settings
     assert 'Git branching approach: `"none"`, `"per-phase"`, or `"per-milestone"`' in planning
     assert "| `per-phase`     | At `execute-phase` start" in planning
     assert "| `per-milestone` | At first `execute-phase` of milestone" in planning
-    assert "`per-phase` or `per-milestone`: use precomputed `branch_name`" in execute_phase
+    assert "current thread owns scheduling" in execute_phase
+    assert "Never invoke `gpd-planner`" in execute_phase
     assert '**For "per-phase" strategy:**' in complete_milestone
     assert '**For "per-milestone" strategy:**' in complete_milestone
     assert 'if [ "$BRANCHING_STRATEGY" = "per-phase" ]; then' in complete_milestone
@@ -526,7 +273,7 @@ def test_help_and_settings_surface_current_commit_docs_and_review_cadence_shapes
 
 def test_execute_phase_docs_use_review_cadence_not_removed_verify_between_waves_knob() -> None:
     execute_command = _read("src/gpd/commands/execute-phase.md")
-    execute_workflow = _workflow_authority("execute-phase")
+    execute_workflow = _read("src/gpd/specs/workflows/execute-phase/phase-bootstrap.md")
 
     assert "@{GPD_INSTALL_DIR}/workflows/execute-phase/phase-bootstrap.md" in execute_command
     assert "@{GPD_INSTALL_DIR}/workflows/execute-phase.md" not in execute_command
@@ -535,11 +282,8 @@ def test_execute_phase_docs_use_review_cadence_not_removed_verify_between_waves_
     assert "adaptive" not in execute_command
     assert "sparse" not in execute_command
     assert "workflow.verify_between_waves" not in execute_command
-    assert "review_cadence" in execute_workflow
-    assert "dense" in execute_workflow
-    assert "adaptive" in execute_workflow
-    assert "sparse" in execute_workflow
-    assert "verify_between_waves" not in execute_workflow
+    assert "user chose any check" in execute_workflow
+    assert "automatically verify" in execute_workflow
 
 
 def test_health_check_count_matches_skill_documentation() -> None:

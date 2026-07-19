@@ -2051,7 +2051,7 @@ def _doctor_check_provider_auth(runtime: str, launch_command: str, target_dir: P
 def _doctor_check_latex_toolchain() -> HealthCheck:
     """Report LaTeX toolchain availability as an advisory capability check."""
     try:
-        from gpd.mcp.paper.compiler import detect_latex_toolchain
+        from gpd.publication.compiler import detect_latex_toolchain
     except Exception as exc:  # pragma: no cover - import failure is environment specific
         return HealthCheck(
             status=CheckStatus.WARN,

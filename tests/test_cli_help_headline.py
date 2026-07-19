@@ -25,7 +25,7 @@ _LOCAL_BRIDGE_HEADLINE_FRAGMENTS = frozenset(
         "cost",
         "presets",
         "diagnostics",
-        "shared Wolfram integration CLI",
+        "local Wolfram executable checks",
     }
 )
 

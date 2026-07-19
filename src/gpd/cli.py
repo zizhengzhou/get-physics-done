@@ -212,13 +212,11 @@ from gpd.core.workflow_presets import (
     list_workflow_presets,
     preview_workflow_preset_application,
 )
-from gpd.mcp.managed_integrations import WOLFRAM_MANAGED_INTEGRATION
-
 if TYPE_CHECKING:
     from gpd.core.constants import ProjectLayout
     from gpd.core.health import UnattendedReadinessResult
-    from gpd.mcp.paper.bibliography import CitationSource
-    from gpd.mcp.paper.models import PaperConfig
+    from gpd.publication.bibliography import CitationSource
+    from gpd.publication.models import PaperConfig
     from gpd.registry import ReviewContractConditionalRequirement
 
 # ─── Output helpers ─────────────────────────────────────────────────────────
@@ -246,9 +244,15 @@ _expected_revision: str | None = None
 _PROJECT_AWARE_EXPLICIT_INPUT_PREDICATES = _CORE_PROJECT_AWARE_EXPLICIT_INPUT_PREDICATES
 
 
+def _raw_json_default(value: object) -> str:
+    if isinstance(value, Path):
+        return value.as_posix()
+    return str(value)
+
+
 def _emit_raw_json(data: object, *, err: bool = False) -> None:
     """Emit literal JSON without Rich syntax styling."""
-    typer.echo(json.dumps(data, default=str, indent=2), err=err)
+    typer.echo(json.dumps(data, default=_raw_json_default, indent=2), err=err)
 
 
 def _output(data: object) -> None:
@@ -1123,7 +1127,7 @@ def _cli_epilog() -> str:
 
 app = _GPDTyper(
     name="gpd",
-    help="GPD local bridge: local install, readiness, validation, permissions, observability, recovery, cost, presets, diagnostics, and shared Wolfram integration CLI",
+    help="GPD local bridge: local install, readiness, validation, permissions, observability, recovery, cost, presets, diagnostics, and local Wolfram executable checks",
     no_args_is_help=True,
     add_completion=True,
     epilog=_cli_epilog(),
@@ -5853,150 +5857,7 @@ config_app = typer.Typer(help="GPD configuration")
 app.add_typer(config_app, name="config")
 
 
-_WOLFRAM_INTEGRATION_NAME = WOLFRAM_MANAGED_INTEGRATION.integration_id
 _INSTALL_RESULT_ADAPTER_KEY = "__gpd_install_adapter_instance__"
-
-
-def _integrations_config_path(cwd: Path) -> Path:
-    """Return the per-project shared-integration config path."""
-    project_root = _require_project_root(cwd, command_label="gpd integrations")
-    return WOLFRAM_MANAGED_INTEGRATION.project_config_path(project_root)
-
-
-def _update_wolfram_integration_state(cwd: Path, *, enabled: bool) -> dict[str, object]:
-    """Persist the Wolfram integration override in the project-local config file."""
-    from gpd.core.utils import atomic_write, file_lock
-
-    project_root = _require_project_root(cwd, command_label="gpd integrations")
-    config_path = _integrations_config_path(project_root)
-    with file_lock(config_path):
-        try:
-            payload = WOLFRAM_MANAGED_INTEGRATION.project_payload(project_root)
-            WOLFRAM_MANAGED_INTEGRATION.project_record(project_root)
-        except RuntimeError as exc:
-            _error(str(exc))
-        updated: dict[str, object] = {"enabled": enabled}
-        payload[_WOLFRAM_INTEGRATION_NAME] = updated
-        config_path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write(config_path, json.dumps(payload, indent=2) + "\n")
-
-    try:
-        ready = WOLFRAM_MANAGED_INTEGRATION.is_configured(cwd=project_root)
-        endpoint = WOLFRAM_MANAGED_INTEGRATION.resolved_endpoint(cwd=project_root)
-    except RuntimeError as exc:
-        _error(str(exc))
-
-    return {
-        "integration": _WOLFRAM_INTEGRATION_NAME,
-        "config_path": str(config_path),
-        "configured": True,
-        "enabled": enabled,
-        "ready": ready,
-        "endpoint": endpoint,
-        "api_key_env": WOLFRAM_MANAGED_INTEGRATION.api_key_env_var,
-        "scope": "project-local",
-        "plan_readiness_command": local_cli_plan_preflight_command(),
-    }
-
-
-def _wolfram_integration_status_payload(cwd: Path) -> dict[str, object]:
-    """Return the effective project-local status payload for the Wolfram integration."""
-    project_root = _require_project_root(cwd, command_label="gpd integrations")
-    config_path = _integrations_config_path(project_root)
-    try:
-        record = WOLFRAM_MANAGED_INTEGRATION.project_record(project_root)
-        enabled = WOLFRAM_MANAGED_INTEGRATION.project_enabled(project_root)
-        ready = WOLFRAM_MANAGED_INTEGRATION.is_configured(cwd=project_root)
-        endpoint = WOLFRAM_MANAGED_INTEGRATION.resolved_endpoint(cwd=project_root)
-    except RuntimeError as exc:
-        _error(str(exc))
-
-    configured = record is not None
-    api_key_present = WOLFRAM_MANAGED_INTEGRATION.api_key_present()
-    missing_api_key_env_vars = list(WOLFRAM_MANAGED_INTEGRATION.missing_api_key_env_vars())
-    api_key_recovery = WOLFRAM_MANAGED_INTEGRATION.api_key_recovery_message()
-    state = "ready" if ready else "disabled" if not enabled else "missing-api-key"
-    if not enabled:
-        next_step = "Run `gpd integrations enable wolfram` to re-enable the shared Wolfram bridge for this project."
-    elif ready:
-        next_step = f"Use `{local_cli_plan_preflight_command()}` to verify whether a specific plan can run."
-    elif api_key_recovery:
-        next_step = (
-            f"{api_key_recovery} This makes the shared Wolfram bridge available, "
-            "or run `gpd integrations disable wolfram` to suppress it for this project."
-        )
-    else:
-        next_step = (
-            f"Set `{WOLFRAM_MANAGED_INTEGRATION.api_key_env_var}` to make the shared Wolfram bridge available, "
-            "or run `gpd integrations disable wolfram` to suppress it for this project."
-        )
-    projected_server = WOLFRAM_MANAGED_INTEGRATION.projected_server_entry(cwd=project_root) if ready else None
-    projection_status = "projected" if ready else "disabled" if not enabled else "blocked_missing_api_key"
-
-    return {
-        "integration": _WOLFRAM_INTEGRATION_NAME,
-        "managed_server_key": WOLFRAM_MANAGED_INTEGRATION.managed_server_key,
-        "bridge_command": WOLFRAM_MANAGED_INTEGRATION.bridge_command,
-        "bridge_module": WOLFRAM_MANAGED_INTEGRATION.bridge_module,
-        "configured": configured,
-        "enabled": enabled,
-        "ready": ready,
-        "state": state,
-        "projection_status": projection_status,
-        "projected_server": projected_server,
-        "config_path": str(config_path),
-        "scope": "project-local",
-        "endpoint": endpoint,
-        "api_key_env": WOLFRAM_MANAGED_INTEGRATION.api_key_env_var,
-        "api_key_env_vars": list(WOLFRAM_MANAGED_INTEGRATION.api_key_env_vars),
-        "api_key_present": api_key_present,
-        "missing_api_key_env_vars": missing_api_key_env_vars,
-        "api_key_recovery": api_key_recovery,
-        "plan_readiness_command": local_cli_plan_preflight_command(),
-        "next_step": next_step,
-        "local_mathematica_note": (
-            "Local Mathematica / Wolfram Language installs are separate from this shared optional integration."
-        ),
-    }
-
-
-integrations_app = typer.Typer(help="Optional shared capability integrations")
-app.add_typer(integrations_app, name="integrations")
-
-
-def _resolve_wolfram_integration_name(integration: str) -> str:
-    """Resolve and validate the supported shared integration name."""
-    normalized = integration.strip().lower()
-    if normalized != _WOLFRAM_INTEGRATION_NAME:
-        _error(f"Unknown integration {integration!r}. Supported: {_WOLFRAM_INTEGRATION_NAME}")
-    return normalized
-
-
-@integrations_app.command("status")
-def integrations_status(
-    integration: str = typer.Argument(..., help="Integration name (currently only wolfram)"),
-) -> None:
-    """Show the effective project-local status of a shared optional integration."""
-    _resolve_wolfram_integration_name(integration)
-    _output(_wolfram_integration_status_payload(_get_cwd()))
-
-
-@integrations_app.command("enable")
-def integrations_enable(
-    integration: str = typer.Argument(..., help="Integration name (currently only wolfram)"),
-) -> None:
-    """Enable the shared optional integration for the current project."""
-    _resolve_wolfram_integration_name(integration)
-    _output(_update_wolfram_integration_state(_get_cwd(), enabled=True))
-
-
-@integrations_app.command("disable")
-def integrations_disable(
-    integration: str = typer.Argument(..., help="Integration name (currently only wolfram)"),
-) -> None:
-    """Disable the shared optional integration for the current project."""
-    _resolve_wolfram_integration_name(integration)
-    _output(_update_wolfram_integration_state(_get_cwd(), enabled=False))
 
 
 _PermissionsResolutionError = _permissions_cli_support.PermissionsResolutionError
@@ -6250,6 +6111,16 @@ def config_set(
     payload["key"] = key
     payload["canonical_key"] = canonical_key
     payload["updated"] = payload.get("changed", False)
+    details = payload.get("details")
+    if isinstance(details, dict):
+        effective_values = details.get("effective_values")
+        if isinstance(effective_values, dict) and canonical_key in effective_values:
+            payload["value"] = effective_values[canonical_key]
+    if canonical_key == "autonomy" and payload.get("ok") is True:
+        payload["guided_path"] = (
+            f"Use `{_active_runtime_settings_command(cwd=project_cwd)}` inside the runtime for guided autonomy changes."
+        )
+        payload["runtime_permissions"] = None
     _emit_mutation_result(payload)
 
 
@@ -6420,6 +6291,15 @@ def config_set_tier_models(
     runtime_model_overrides = None
     if isinstance(effective_value, dict):
         runtime_model_overrides = effective_value.get(runtime_name)
+    compatibility_details = {
+            "runtime": runtime_name,
+            "updated": changed,
+            "cleared": clear,
+            "changed_tiers": changed_tiers,
+            "cleared_tiers": cleared_tiers,
+            "model_overrides": effective_value,
+            "runtime_model_overrides": runtime_model_overrides,
+    }
     _emit_mutation_result(
         {
             "ok": True,
@@ -6429,15 +6309,8 @@ def config_set_tier_models(
             "revision_before": revision_before,
             "revision_after": revision_after,
             "warnings": ["dry_run: no files were written"] if _dry_run and changed else [],
-            "details": {
-            "runtime": runtime_name,
-            "updated": changed,
-            "cleared": clear,
-            "changed_tiers": changed_tiers,
-            "cleared_tiers": cleared_tiers,
-            "model_overrides": effective_value,
-            "runtime_model_overrides": runtime_model_overrides,
-            },
+            "details": compatibility_details,
+            **compatibility_details,
         }
     )
 
@@ -6631,11 +6504,11 @@ def _validate_artifact_manifest_semantics(
     require_freshness: bool = True,
 ) -> tuple[bool, str]:
     """Validate artifact-manifest structure and manuscript freshness."""
-    from gpd.mcp.paper.artifact_manifest import (
+    from gpd.publication.artifact_manifest import (
         validate_artifact_manifest_freshness,
         validate_artifact_manifest_integrity,
     )
-    from gpd.mcp.paper.models import ArtifactManifest
+    from gpd.publication.models import ArtifactManifest
 
     detail = f"{_format_display_path(artifact_manifest)} present"
     try:
@@ -6680,7 +6553,7 @@ def _validate_artifact_manifest_semantics(
 
 def _validate_bibliography_audit_semantics(bibliography_audit: Path) -> tuple[bool, str]:
     """Validate bibliography-audit structure and publication semantics."""
-    from gpd.mcp.paper.bibliography import BibliographyAudit
+    from gpd.publication.bibliography import BibliographyAudit
 
     try:
         audit_payload = json.loads(bibliography_audit.read_text(encoding="utf-8"))
@@ -7128,7 +7001,7 @@ def _managed_publication_manuscript_output_policy(
 
 def _resolve_paper_config_paths(config: object, *, base_dir: Path) -> PaperConfig:
     """Resolve relative figure paths in a PaperConfig against its config file directory."""
-    from gpd.mcp.paper.models import FigureRef, PaperConfig
+    from gpd.publication.models import FigureRef, PaperConfig
 
     paper_config = PaperConfig.model_validate(config)
     if not paper_config.figures:
@@ -7169,7 +7042,7 @@ def _resolve_bibliography_path(
 def _citation_source_bound_stems(paper_config: PaperConfig) -> frozenset[str]:
     """Return filename stems that explicitly bind citation sources to this paper build."""
 
-    from gpd.mcp.paper.models import derive_output_filename
+    from gpd.publication.models import derive_output_filename
 
     stems: set[str] = set()
     output_stem = derive_output_filename(paper_config).strip()
@@ -7231,7 +7104,7 @@ def _discover_literature_review_citation_sources(
 
 def _load_citation_sources_payload(citation_source_path: Path) -> list[CitationSource]:
     """Load a CitationSource[] payload from JSON."""
-    from gpd.mcp.paper.bibliography import parse_citation_source_sidecar_payload
+    from gpd.publication.bibliography import parse_citation_source_sidecar_payload
 
     raw_sources = _load_json_document(str(citation_source_path))
     try:
@@ -7280,7 +7153,7 @@ def _paper_build_reference_bibtex_bridge(result: object) -> list[dict[str, str]]
 
 def _paper_build_toolchain_payload() -> dict[str, object]:
     """Return the paper-build toolchain contract payload."""
-    from gpd.mcp.paper.compiler import detect_latex_toolchain
+    from gpd.publication.compiler import detect_latex_toolchain
 
     latex_status = detect_latex_toolchain()
     toolchain = latex_status.model_dump(mode="python")
@@ -8211,7 +8084,7 @@ def _build_review_preflight(
                         if ledger_path is not None and review_checks_requested.intersection(
                             {"review_ledger_valid", "referee_decision_valid", "publication_review_outcome"}
                         ):
-                            from gpd.mcp.paper.review_artifacts import read_review_ledger
+                            from gpd.publication.review_artifacts import read_review_ledger
 
                             try:
                                 review_ledger = read_review_ledger(ledger_path)
@@ -8262,8 +8135,8 @@ def _build_review_preflight(
                         ):
                             from gpd.core.referee_policy import evaluate_referee_decision
                             from gpd.core.reproducibility import compute_sha256
-                            from gpd.mcp.paper.models import ReviewRecommendation
-                            from gpd.mcp.paper.review_artifacts import read_referee_decision
+                            from gpd.publication.models import ReviewRecommendation
+                            from gpd.publication.review_artifacts import read_referee_decision
 
                             try:
                                 decision = read_referee_decision(decision_path)
@@ -10448,7 +10321,7 @@ def validate_review_claim_index_cmd(
     input_path: str = typer.Argument(..., help="Path to a claim-index JSON file, or '-' for stdin"),
 ) -> None:
     """Validate a staged peer-review claim index."""
-    from gpd.mcp.paper.models import ClaimIndex
+    from gpd.publication.models import ClaimIndex
 
     payload = _load_json_document_or_error(input_path)
     try:
@@ -10471,7 +10344,7 @@ def validate_review_stage_report_cmd(
         validate_stage_review_artifact_file,
         validate_stage_review_artifact_payload,
     )
-    from gpd.mcp.paper.models import StageReviewReport
+    from gpd.publication.models import StageReviewReport
 
     payload = _load_json_document_or_error(input_path)
     try:
@@ -10512,7 +10385,7 @@ def validate_review_ledger_cmd(
     input_path: str = typer.Argument(..., help="Path to a review-ledger JSON file, or '-' for stdin"),
 ) -> None:
     """Validate a staged peer-review issue ledger."""
-    from gpd.mcp.paper.models import ReviewLedger
+    from gpd.publication.models import ReviewLedger
 
     payload = _load_json_document_or_error(input_path)
     try:
@@ -10542,7 +10415,7 @@ def validate_referee_decision(
 ) -> None:
     """Validate a staged peer-review decision against hard recommendation gates."""
     from gpd.core.referee_policy import RefereeDecisionInput, evaluate_referee_decision
-    from gpd.mcp.paper.models import ReviewLedger
+    from gpd.publication.models import ReviewLedger
 
     if input_path == "-" and ledger_path == "-":
         _error("Cannot read both referee-decision and review-ledger from stdin in the same command.")
@@ -10831,11 +10704,11 @@ def paper_build(
         ),
     ),
 ) -> None:
-    """Build a paper from the canonical mcp.paper JSON config surface."""
+    """Build a paper from the canonical publication JSON config surface."""
 
     from gpd.core.storage_paths import DurableOutputKind, ProjectStorageLayout
-    from gpd.mcp.paper.compiler import build_paper
-    from gpd.mcp.paper.models import derive_output_filename
+    from gpd.publication.compiler import build_paper
+    from gpd.publication.models import derive_output_filename
 
     cwd = _get_cwd()
     project_root = _project_scoped_cwd(cwd)
@@ -11564,6 +11437,7 @@ def _target_dir_matches_global(runtime_name: str, target_dir: str, *, action: st
         target_dir,
         cwd=_get_cwd(),
         action=action,
+        home=Path.home(),
         adapter_lookup=lambda runtime: _get_adapter_or_error(runtime, action=action),
     )
 
@@ -12046,97 +11920,6 @@ def uninstall(
         _output({"uninstalled": uninstall_results})
     if failures:
         raise typer.Exit(code=1)
-
-
-@app.command("mcp-serve", help="Launch a GPD MCP server by name (for sidecar/binary mode).")
-def mcp_serve(
-    server: str = typer.Argument(
-        ...,
-        help="Server name (e.g., conventions, errors, patterns, protocols, skills, state, verification, arxiv).",
-    ),
-) -> None:
-    """Launch a specific GPD MCP server via stdio transport."""
-    import importlib
-
-    from gpd.mcp.builtin_servers import _BUILTIN_SERVERS
-    from gpd.mcp.managed_integrations import list_managed_integrations
-
-    requested_server = server.strip()
-    managed_aliases = {
-        alias: integration
-        for integration in list_managed_integrations().values()
-        for alias in (integration.integration_id, integration.managed_server_key)
-        if alias
-    }
-    prefixed_server = requested_server if requested_server.startswith("gpd-") else f"gpd-{requested_server}"
-    managed_integration = managed_aliases.get(requested_server) or managed_aliases.get(prefixed_server)
-    if managed_integration is not None:
-        module_path = getattr(managed_integration, "bridge_module", None)
-        if not isinstance(module_path, str) or not module_path.strip():
-            raise typer.BadParameter(
-                f"Managed server {managed_integration.managed_server_key} has no descriptor module path "
-                f"for {managed_integration.bridge_command}"
-            )
-        module_path = module_path.strip()
-        sys.argv = [sys.argv[0]]
-        mod = importlib.import_module(module_path)
-        mod.main()
-        return
-
-    # Accept both "conventions" and "gpd-conventions"
-    server = prefixed_server
-
-    if server not in _BUILTIN_SERVERS:
-        managed_server_keys = {integration.managed_server_key for integration in managed_aliases.values()}
-        available = ", ".join(sorted(set(_BUILTIN_SERVERS.keys()) | managed_server_keys))
-        raise typer.BadParameter(f"Unknown server: {server}. Available: {available}")
-
-    entry = _BUILTIN_SERVERS[server]
-    args = entry.get("args", [])
-    if len(args) >= 2 and args[0] == "-m":
-        module_path = args[1]
-    else:
-        raise typer.BadParameter(f"Server {server} has no module path")
-
-    # Clean argv so the server's argparse sees no leftover args
-    sys.argv = [sys.argv[0]]
-
-    mod = importlib.import_module(module_path)
-    mod.main()
-
-
-@app.command("list-servers", help="List available MCP servers as JSON config for runtime integration.")
-def list_servers(
-    json_output: bool = typer.Option(True, "--json/--text", help="Output as JSON (default) or text."),
-    binary_path: str = typer.Option(None, "--binary", help="Override binary path in command arrays."),
-) -> None:
-    """Emit runtime-compatible MCP server config JSON from the builtin registry."""
-    import json as json_mod
-
-    from gpd.mcp.builtin_servers import build_mcp_servers_dict, merge_managed_mcp_servers
-    from gpd.mcp.managed_integrations import projected_managed_optional_mcp_servers
-
-    servers: dict[str, dict[str, object]] = build_mcp_servers_dict(python_path=sys.executable)
-    managed_servers = projected_managed_optional_mcp_servers(cwd=_read_only_project_scoped_cwd())
-    if managed_servers:
-        servers = merge_managed_mcp_servers(servers, managed_servers)
-
-    sidecar = binary_path or (sys.executable if getattr(sys, "frozen", False) else None)
-    if sidecar:
-        servers = {
-            name: {
-                "command": sidecar,
-                "args": ["mcp-serve", name.removeprefix("gpd-")],
-                **({"env": entry["env"]} if isinstance(entry.get("env"), dict) and entry["env"] else {}),
-            }
-            for name, entry in servers.items()
-        }
-
-    if json_output:
-        typer.echo(json_mod.dumps(servers, indent=2))
-    else:
-        for name in sorted(servers):
-            typer.echo(f"  {name}")
 
 
 def entrypoint() -> int | None:

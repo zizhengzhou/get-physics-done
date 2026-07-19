@@ -42,8 +42,7 @@
       "project_contract_gate"
     ],
     "literature_models": [
-      "researcher_model",
-      "synthesizer_model"
+      "researcher_model"
     ],
     "roadmap_model": [
       "roadmapper_model"

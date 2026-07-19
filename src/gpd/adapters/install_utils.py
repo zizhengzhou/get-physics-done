@@ -55,6 +55,23 @@ GPD_INSTALL_DIR_NAME = _SHARED_INSTALL_METADATA.install_root_dir_name
 CACHE_DIR_NAME = "cache"
 UPDATE_CACHE_FILENAME = "gpd-update-check.json"
 
+# Keys written by GPD releases that projected bundled MCP servers. New
+# installs never create them; adapters keep this inventory only to remove
+# stale runtime configuration during update or uninstall.
+LEGACY_GPD_MCP_SERVER_KEYS = frozenset(
+    {
+        "gpd-arxiv",
+        "gpd-conventions",
+        "gpd-errors",
+        "gpd-patterns",
+        "gpd-protocols",
+        "gpd-skills",
+        "gpd-state",
+        "gpd-verification",
+        "gpd-wolfram",
+    }
+)
+
 # Top-level manifest fields owned by the shared install contract. Adapter
 # metadata may add runtime-specific keys, but it must not rewrite these.
 _RESERVED_MANIFEST_METADATA_KEYS = frozenset(
@@ -270,52 +287,6 @@ def build_runtime_install_repair_command(
     if explicit_target:
         command = f"{command} --target-dir {shlex.quote(str(target_dir))}"
     return command
-
-
-def build_runtime_managed_mcp_servers(
-    *,
-    cwd: Path | None = None,
-    env: Mapping[str, str] | None = None,
-    python_path: str | None = None,
-    include_builtin: bool | None = None,
-) -> dict[str, dict[str, object]]:
-    """Return neutral managed MCP entries.
-
-    Built-in MCP servers are opt-in. Set ``GPD_MCP_PROFILE=legacy-mcp`` for
-    compatibility with older installs, or pass ``include_builtin=True`` from
-    an explicitly selected legacy profile. Built-in and GPD-managed optional
-    MCP integrations are both absent from the default runtime projection.
-    """
-    from gpd.mcp import managed_integrations as _managed_integrations
-    from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
-    resolved_python_path = python_path or hook_python_interpreter()
-    if include_builtin is None:
-        include_builtin = os.environ.get("GPD_MCP_PROFILE", "").strip().casefold() == "legacy-mcp"
-    servers: dict[str, dict[str, object]] = {}
-    if include_builtin:
-        servers.update(build_mcp_servers_dict(python_path=resolved_python_path))
-        servers.update(
-            _managed_integrations.projected_managed_optional_mcp_servers(
-                env,
-                cwd=cwd,
-                python_path=resolved_python_path,
-            )
-        )
-    return servers
-
-
-def runtime_managed_mcp_server_keys(*, include_builtin: bool = True) -> frozenset[str]:
-    """Return neutral managed MCP server keys owned by GPD runtime installs."""
-    from gpd.mcp import managed_integrations as _managed_integrations
-
-    optional_keys = set(_managed_integrations.managed_optional_mcp_server_keys())
-    if not include_builtin:
-        return frozenset(optional_keys)
-
-    from gpd.mcp.builtin_servers import GPD_MCP_SERVER_KEYS
-
-    return frozenset(set(GPD_MCP_SERVER_KEYS) | optional_keys)
 
 
 def projection_target_dir_from_path_prefix(path_prefix: str, *, config_dir_name: str) -> Path:
@@ -3391,10 +3362,10 @@ def hook_python_interpreter() -> str:
 
     Hook scripts import ``gpd.*`` modules, so they need the same interpreter
     lineage as the active install source. Source checkouts prefer their local
-    virtualenv so copied hooks, runtime bridges, and MCP servers all import the
+    virtualenv so copied hooks and runtime bridges import the
     live checkout rather than a stale managed package at the same version.
     Managed installs prefer the shared ``~/.gpd/venv`` interpreter when
-    available so hooks and MCP servers do not inherit an unrelated ambient
+    available so hooks and runtime bridges do not inherit an unrelated ambient
     Python.
     """
     override = expand_tilde(os.environ.get("GPD_PYTHON", "").strip())

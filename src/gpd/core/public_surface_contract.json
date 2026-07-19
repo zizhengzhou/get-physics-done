@@ -35,7 +35,7 @@
       "gpd cost",
       "gpd presets list",
       "gpd validate plan-preflight <PLAN.md>",
-      "gpd integrations status wolfram"
+      "wolframscript -version"
     ],
     "named_commands": {
       "help": "gpd --help",
@@ -49,10 +49,10 @@
       "cost": "gpd cost",
       "presets_list": "gpd presets list",
       "plan_preflight": "gpd validate plan-preflight <PLAN.md>",
-      "integrations_status_wolfram": "gpd integrations status wolfram"
+      "integrations_status_wolfram": "wolframscript -version"
     },
     "terminal_phrase": "from your normal terminal",
-    "purpose_phrase": "install/readiness checks, typed command validation, permissions, observability, diagnostics, recovery, cost from recorded local telemetry, presets, and shared Wolfram integration",
+    "purpose_phrase": "install/readiness checks, typed command validation, permissions, observability, diagnostics, recovery, cost from recorded local telemetry, presets, and local Wolfram executable checks",
     "install_local_example": "gpd install <runtime> --local",
     "doctor_local_command": "gpd doctor --runtime <runtime> --local",
     "doctor_global_command": "gpd doctor --runtime <runtime> --global",

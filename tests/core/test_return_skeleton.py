@@ -60,7 +60,6 @@ def test_return_profiles_cover_core_roles() -> None:
         "notation",
         "researcher",
         "reviewer",
-        "synthesizer",
         "roadmapper",
     }
     assert set(RETURN_STATUS_ORDER) == VALID_RETURN_STATUSES
@@ -184,10 +183,6 @@ def test_new_project_role_profiles_use_conservative_existing_defaults() -> None:
     assert (
         GPD_RETURN_ROLE_PROFILES["reviewer"].default_render_fields_by_status["completed"]
         == GPD_RETURN_ROLE_PROFILES["referee"].default_render_fields_by_status["completed"]
-    )
-    assert (
-        GPD_RETURN_ROLE_PROFILES["synthesizer"].default_render_fields_by_status["completed"]
-        == GPD_RETURN_ROLE_PROFILES["researcher"].default_render_fields_by_status["completed"]
     )
     assert (
         GPD_RETURN_ROLE_PROFILES["roadmapper"].default_render_fields_by_status["completed"]

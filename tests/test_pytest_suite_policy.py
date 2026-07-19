@@ -309,23 +309,6 @@ def test_hook_hotspot_metadata_tracks_measured_slow_hook_files() -> None:
     assert all(CI_HOT_TEST_FILE_WEIGHT_MULTIPLIERS[rel_path] > 1.0 for rel_path in measured_slow_hook_files)
 
 
-def test_mcp_hotspot_metadata_tracks_measured_slow_mcp_files() -> None:
-    measured_slow_mcp_files = {
-        "mcp/test_server_regressions.py",
-        "mcp/test_servers.py",
-        "mcp/test_servers_integration.py",
-        "mcp/test_skills_server_tool_lists.py",
-        "mcp/test_tool_contract_visibility.py",
-        "mcp/test_verification_contract_server_regressions.py",
-    }
-
-    assert CI_CATEGORY_SHARD_COUNTS["mcp"] == 2
-    assert measured_slow_mcp_files <= set(CI_HOT_TEST_FILE_SPLITS)
-    assert measured_slow_mcp_files <= set(CI_HOT_TEST_FILE_WEIGHT_MULTIPLIERS)
-    assert all(CI_HOT_TEST_FILE_SPLITS[rel_path] >= 2 for rel_path in measured_slow_mcp_files)
-    assert all(CI_HOT_TEST_FILE_WEIGHT_MULTIPLIERS[rel_path] > 1.0 for rel_path in measured_slow_mcp_files)
-
-
 def test_adapter_hotspot_metadata_tracks_catalog_runtime_adapter_tests() -> None:
     runtime_adapter_test_files = set(_catalog_runtime_adapter_test_relpaths())
 
@@ -455,7 +438,6 @@ def test_ci_collection_ignores_caller_pytest_addopts_and_disables_cache_writes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     captured: dict[str, object] = {}
-
     def _fake_run(args: list[str], **kwargs: object) -> SimpleNamespace:
         captured["args"] = args
         captured["env"] = kwargs["env"]
@@ -498,6 +480,9 @@ def test_checked_in_test_inventory_git_call_has_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     captured: dict[str, object] = {}
+    sample = tmp_path / "tests" / "test_sample.py"
+    sample.parent.mkdir()
+    sample.write_text("def test_sample(): pass\n", encoding="utf-8")
 
     def _fake_run(args: list[str], **kwargs: object) -> SimpleNamespace:
         captured["args"] = args
@@ -582,7 +567,6 @@ def test_hotspot_files_are_split_into_multiple_work_units() -> None:
         assert len(matching) == split_count
         assert sum(len(unit.targets) for unit in matching) == len(inventory[rel_path])
     assert any(unit.label == "test_smoke.py" for unit in work_units)
-    assert any(unit.label == "mcp/test_wolfram.py" for unit in work_units)
 
 
 def test_synthetic_category_shard_layout_covers_every_nodeid_without_overlap() -> None:

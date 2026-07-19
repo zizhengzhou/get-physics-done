@@ -1652,7 +1652,6 @@ _SKILL_CATEGORY_MAP: dict[str, str] = {
     "gpd-discuss-phase": "planning",
     "gpd-executor": "execution",
     "gpd-experiment-designer": "planning",
-    "gpd-explainer": "help",
     "gpd-list-phase-assumptions": "planning",
     "gpd-notation-coordinator": "verification",
     "gpd-phase-researcher": "research",
@@ -1692,7 +1691,7 @@ def _canonical_skill_name_for_command(command: CommandDef) -> str:
 
 
 def _discover_skills(commands: dict[str, CommandDef], agents: dict[str, AgentDef]) -> dict[str, SkillDef]:
-    """Build the canonical registry/MCP skill index from primary commands and agents."""
+    """Build the canonical registry skill index from primary commands and agents."""
     result: dict[str, SkillDef] = {}
 
     for registry_name, command in sorted(commands.items()):

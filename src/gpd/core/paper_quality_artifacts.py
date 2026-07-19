@@ -50,8 +50,8 @@ from gpd.core.paper_quality import (
     _visible_tex_content,
     validate_tex_draft,
 )
-from gpd.mcp.paper.bibliography import BibliographyAudit
-from gpd.mcp.paper.models import ArtifactManifest, PaperConfig, is_supported_paper_journal
+from gpd.publication.bibliography import BibliographyAudit
+from gpd.publication.models import ArtifactManifest, PaperConfig, is_supported_paper_journal
 
 __all__ = ["build_paper_quality_input"]
 

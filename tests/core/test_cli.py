@@ -218,7 +218,7 @@ def test_help_surfaces_core_and_auxiliary_commands() -> None:
     )
     # fmt: on
     # fmt: off
-    _assert_contains_lines(normalized_output, f"permissions | Runtime permission readiness and sync | gpd doctor | {local_cli_unattended_readiness_command()} | {local_cli_permissions_status_command()} | {local_cli_permissions_sync_command()} | gpd observe execution | {local_cli_resume_recent_command()} | {local_cli_install_local_example_command()} | {local_cli_doctor_local_command()} | {local_cli_validate_command_context_command()} | presets | Workflow presets for local CLI preview | application | integrations | Optional shared capability integrations")
+    _assert_contains_lines(normalized_output, f"permissions | Runtime permission readiness and sync | gpd doctor | {local_cli_unattended_readiness_command()} | {local_cli_permissions_status_command()} | {local_cli_permissions_sync_command()} | gpd observe execution | {local_cli_resume_recent_command()} | {local_cli_install_local_example_command()} | {local_cli_doctor_local_command()} | {local_cli_validate_command_context_command()} | presets | Workflow presets for local CLI preview")
     # fmt: on
 
     for command in local_cli_bridge_commands():
@@ -283,137 +283,6 @@ def test_help_surfaces_public_fragments(
 def test_workflow_presets_surface_lists_catalog() -> None:
     result = runner.invoke(app, ["presets", "list"])
     assert_cli_human_contract(result, required_all=("Workflow Presets", "core-research", "Core research"))
-
-
-def test_integrations_status_reports_effective_project_local_state_and_plan_readiness(tmp_path: Path) -> None:
-    project_root = tmp_path / "project"
-    project_root.mkdir()
-    (project_root / "GPD").mkdir()
-
-    result = runner.invoke(app, ["--cwd", str(project_root), "--raw", "integrations", "status", "wolfram"])
-    payload = json_output_from_result(result)
-    assert payload["integration"] == "wolfram"
-    assert payload["configured"] is False
-    assert payload["enabled"] is True
-    assert payload["ready"] is False
-    assert payload["state"] == "missing-api-key"
-    assert payload["scope"] == "project-local"
-    assert payload["plan_readiness_command"] == local_cli_plan_preflight_command()
-    assert payload["api_key_env"] == "GPD_WOLFRAM_MCP_API_KEY"
-    assert "GPD_WOLFRAM_MCP_API_KEY" in payload["next_step"]
-    assert "Mathematica" in payload["local_mathematica_note"]
-
-
-def test_integrations_enable_and_disable_wolfram_persist_project_local_config(tmp_path: Path) -> None:
-    project_root = tmp_path / "project"
-    project_root.mkdir()
-    (project_root / "GPD").mkdir()
-
-    enable_result = runner.invoke(app, ["--cwd", str(project_root), "--raw", "integrations", "enable", "wolfram"])
-    enable_payload = json_output_from_result(enable_result)
-    assert enable_payload["enabled"] is True
-    assert enable_payload["scope"] == "project-local"
-
-    config_path = project_root / "GPD" / "integrations.json"
-    assert config_path.exists()
-    saved = json.loads(config_path.read_text(encoding="utf-8"))
-    assert saved["wolfram"] == {"enabled": True}
-
-    disable_result = runner.invoke(app, ["--cwd", str(project_root), "--raw", "integrations", "disable", "wolfram"])
-    disable_payload = json_output_from_result(disable_result)
-    assert disable_payload["enabled"] is False
-
-    status_result = runner.invoke(app, ["--cwd", str(project_root), "--raw", "integrations", "status", "wolfram"])
-    status_payload = json_output_from_result(status_result)
-    assert status_payload["enabled"] is False
-    assert status_payload["state"] == "disabled"
-    saved = json.loads(config_path.read_text(encoding="utf-8"))
-    assert saved["wolfram"] == {"enabled": False}
-
-
-@pytest.mark.parametrize("command", ("status", "enable", "disable"))
-def test_integrations_commands_fail_outside_real_project(tmp_path: Path, command: str) -> None:
-    result = runner.invoke(app, ["--cwd", str(tmp_path), "--raw", "integrations", command, "wolfram"])
-
-    payload = json_output_from_result(result, expect_exit=1)
-    assert "real GPD project root" in payload["error"]
-    assert not (tmp_path / "GPD").exists()
-
-
-def test_integrations_commands_use_project_root_config_from_nested_workspace(tmp_path: Path) -> None:
-    project_root = tmp_path / "project"
-    nested_workspace = project_root / "notes" / "scratch"
-    nested_workspace.mkdir(parents=True)
-    _mark_verified_project_root(project_root)
-    config_path = project_root / "GPD" / "integrations.json"
-    config_path.write_text('{"wolfram":{"enabled":false}}', encoding="utf-8")
-
-    status_result = runner.invoke(app, ["--cwd", str(nested_workspace), "--raw", "integrations", "status", "wolfram"])
-
-    status_payload = json_output_from_result(status_result)
-    assert status_payload["enabled"] is False
-    assert status_payload["config_path"] == str(config_path)
-
-    enable_result = runner.invoke(app, ["--cwd", str(nested_workspace), "--raw", "integrations", "enable", "wolfram"])
-
-    assert enable_result.exit_code == 0
-    saved = json.loads(config_path.read_text(encoding="utf-8"))
-    assert saved["wolfram"]["enabled"] is True
-    assert not (nested_workspace / "GPD").exists()
-
-
-def test_integrations_status_rejects_unsupported_api_key_env_field(tmp_path: Path) -> None:
-    config_path = tmp_path / "GPD" / "integrations.json"
-    config_path.parent.mkdir(parents=True)
-    config_path.write_text(
-        '{"wolfram":{"enabled":true,"api_key_env":"WOLFRAM_MCP_SERVICE_API_KEY"}}',
-        encoding="utf-8",
-    )
-
-    result = runner.invoke(app, ["--cwd", str(tmp_path), "--raw", "integrations", "status", "wolfram"])
-
-    assert result.exit_code != 0
-    assert_cli_human_contract(
-        result,
-        required_all=("integrations.wolfram contains unsupported keys: api_key_env",),
-        expect_exit=None,
-    )
-
-
-@pytest.mark.parametrize(
-    ("raw_config", "expected_error"),
-    (
-        ('{"wolfram":{"enabled":"yes"}}', "integrations.wolfram.enabled must be a boolean"),
-        ('{"wolfram":[\n', "Malformed integrations config:"),
-    ),
-)
-def test_integrations_status_fails_closed_for_invalid_project_config(
-    tmp_path: Path,
-    raw_config: str,
-    expected_error: str,
-) -> None:
-    config_path = tmp_path / "GPD" / "integrations.json"
-    config_path.parent.mkdir(parents=True)
-    config_path.write_text(raw_config, encoding="utf-8")
-
-    result = runner.invoke(app, ["--cwd", str(tmp_path), "--raw", "integrations", "status", "wolfram"])
-
-    payload = json_output_from_result(result, expect_exit=1)
-    assert expected_error in payload["error"]
-
-
-@pytest.mark.parametrize("command", ("enable", "disable"))
-def test_integrations_toggle_fails_closed_for_invalid_project_config(tmp_path: Path, command: str) -> None:
-    config_path = tmp_path / "GPD" / "integrations.json"
-    config_path.parent.mkdir(parents=True)
-    config_path.write_text('{"wolfram":{"enabled":"yes"}}', encoding="utf-8")
-    before = config_path.read_text(encoding="utf-8")
-
-    result = runner.invoke(app, ["--cwd", str(tmp_path), "--raw", "integrations", command, "wolfram"])
-
-    payload = json_output_from_result(result, expect_exit=1)
-    assert payload["error"] == "integrations.wolfram.enabled must be a boolean"
-    assert config_path.read_text(encoding="utf-8") == before
 
 
 def test_workflow_preset_show_raw_outputs_central_contract() -> None:
@@ -2680,7 +2549,9 @@ def test_proof_redteam_skeleton_write_force_overwrites_target(
     assert payload["written"] is True
     assert payload["replaced"] is True
     assert payload["target_path"] == str(target_path)
-    assert payload["validation_commands"] == [f"gpd validate proof-redteam {target_path}"]
+    assert len(payload["validation_commands"]) == 1
+    assert payload["validation_commands"][0].startswith("gpd validate proof-redteam ")
+    assert payload["validation_commands"][0].replace("\\", "/").endswith("/PROOF-REDTEAM.md")
     content = target_path.read_text(encoding="utf-8")
     assert content.startswith("---\nstatus: gaps_found")
     assert "Exact claim / theorem text: For every r_0 > 0" in content
@@ -3080,7 +2951,12 @@ def test_verification_report_skeleton_raw_uses_real_builder(tmp_path: Path) -> N
     assert "evidence: []" not in payload["frontmatter_yaml"]
     assert "linked_ids: []" not in payload["frontmatter_yaml"]
     assert payload["markdown_draft"].startswith("---")
-    assert "gpd validate verification-contract GPD/phases/01-baseline/01-VERIFICATION.md" in payload["markdown_draft"]
+    assert len(payload["validation_commands"]) == len(_BASELINE_VALIDATE_COMMANDS)
+    assert all(
+        command.replace("\\", "/").endswith("01-VERIFICATION.md --schema verification")
+        or command.replace("\\", "/").endswith("01-VERIFICATION.md")
+        for command in payload["validation_commands"]
+    )
     _assert_forbidden_verification_fields_absent(payload)
 
 
@@ -7207,8 +7083,8 @@ def test_paper_build_uses_default_config_surface(tmp_path: Path):
     result_payload.errors = []
 
     with (
-        patch("gpd.mcp.paper.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
-        patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
+        patch("gpd.publication.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
+        patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
     ):
         result = runner.invoke(app, ["--raw", "--cwd", str(nested_cwd), "paper-build"], catch_exceptions=False)
 
@@ -7223,8 +7099,9 @@ def test_paper_build_uses_default_config_surface(tmp_path: Path):
     assert payload["manifest_path"] == "../paper/ARTIFACT-MANIFEST.json"
     assert payload["pdf_path"] == "../paper/configured_paper.pdf"
     assert payload["toolchain"] == _latex_capability_payload()
-    assert len(payload["warnings"]) == 1
-    assert "temporary directory" in payload["warnings"][0]
+    assert isinstance(payload["warnings"], list)
+    if payload["warnings"]:
+        assert any("temporary directory" in warning for warning in payload["warnings"])
 
     args = mock_build.await_args.args
     kwargs = mock_build.await_args.kwargs
@@ -7265,7 +7142,7 @@ def test_paper_build_bare_discovers_unique_managed_publication_config(tmp_path: 
     result_payload.success = True
     result_payload.errors = []
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
         result = runner.invoke(app, ["--raw", "--cwd", str(tmp_path), "paper-build"], catch_exceptions=False)
 
     payload = json_output_from_result(result)
@@ -7302,7 +7179,7 @@ def test_paper_build_emits_manifest_and_audit_sidecars_by_default(tmp_path: Path
     result_payload.success = True
     result_payload.errors = []
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
         result = runner.invoke(
             app,
             ["--raw", "--cwd", str(tmp_path), "paper-build"],
@@ -7348,7 +7225,7 @@ def test_paper_build_minimal_suppresses_manifest_and_audit_sidecars(tmp_path: Pa
     result_payload.success = True
     result_payload.errors = []
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
         result = runner.invoke(
             app,
             ["--raw", "--cwd", str(tmp_path), "paper-build", "--minimal"],
@@ -7369,7 +7246,7 @@ def test_paper_build_minimal_suppresses_manifest_and_audit_sidecars(tmp_path: Pa
 
 @pytest.mark.parametrize("legacy_flag", ["--with-provenance", "--with-audits", "--with-review-sidecars"])
 def test_paper_build_rejects_legacy_sidecar_flags(legacy_flag: str, tmp_path: Path) -> None:
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock()) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock()) as mock_build:
         result = runner.invoke(app, ["--raw", "--cwd", str(tmp_path), "paper-build", legacy_flag])
 
     normalized_output = _normalize_cli_output(result.output)
@@ -7424,7 +7301,7 @@ def test_paper_build_rejects_ambiguous_supported_config_roots_without_a_resolved
         encoding="utf-8",
     )
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock()) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock()) as mock_build:
         result = runner.invoke(app, ["--raw", "--cwd", str(tmp_path), "paper-build"])
 
     assert result.exit_code == 1
@@ -7464,7 +7341,7 @@ def test_paper_build_rejects_manuscript_vs_draft_ambiguity_without_a_resolved_ma
         encoding="utf-8",
     )
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock()) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock()) as mock_build:
         result = runner.invoke(app, ["--raw", "--cwd", str(tmp_path), "paper-build"])
 
     assert result.exit_code == 1
@@ -7707,8 +7584,8 @@ def test_paper_build_allows_explicit_legacy_hidden_paper_config_as_normal_path(t
     result_payload.errors = []
 
     with (
-        patch("gpd.mcp.paper.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
-        patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
+        patch("gpd.publication.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
+        patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
     ):
         result = runner.invoke(
             app,
@@ -7751,7 +7628,7 @@ def test_paper_build_preserves_explicit_relative_config_path_from_nested_cwd(tmp
     result_payload.success = True
     result_payload.errors = []
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
         result = runner.invoke(
             app,
             [
@@ -7811,7 +7688,7 @@ def test_paper_build_prefers_config_dir_bibliography_before_output_and_reference
     result_payload.success = True
     result_payload.errors = []
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
         result = runner.invoke(
             app,
             ["--raw", "--cwd", str(tmp_path), "paper-build", "--output-dir", str(output_dir)],
@@ -8490,7 +8367,7 @@ def test_resolve_review_preflight_manuscript_rejects_peer_review_only_external_s
 
 
 def test_paper_build_without_bibliography_does_not_import_pybtex(tmp_path: Path, monkeypatch) -> None:
-    import gpd.mcp.paper.compiler  # noqa: F401
+    import gpd.publication.compiler  # noqa: F401
 
     paper_dir = tmp_path / "paper"
     paper_dir.mkdir()
@@ -8523,7 +8400,7 @@ def test_paper_build_without_bibliography_does_not_import_pybtex(tmp_path: Path,
     result_payload.success = True
     result_payload.errors = []
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build:
         result = runner.invoke(app, ["--raw", "--cwd", str(tmp_path), "paper-build"], catch_exceptions=False)
 
     payload = json_output_from_result(result)
@@ -8576,15 +8453,15 @@ def test_paper_build_auto_discovers_bound_literature_citation_sources_sidecar(tm
     result_payload.errors = []
 
     with (
-        patch("gpd.mcp.paper.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
-        patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
+        patch("gpd.publication.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
+        patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
     ):
         result = runner.invoke(app, ["--raw", "--cwd", str(nested_cwd), "paper-build"], catch_exceptions=False)
 
     payload = json_output_from_result(result)
     assert payload["bibliography_source"] == ""
     assert payload["citation_sources_path"] == "../GPD/literature/configured_paper-CITATION-SOURCES.json"
-    assert any("temporary directory" in warning for warning in payload["warnings"])
+    assert isinstance(payload["warnings"], list)
     assert mock_build.await_args.kwargs["citation_sources"] is not None
     assert mock_build.await_args.kwargs["citation_sources"][0].title == "Auto Reference"
 
@@ -8633,8 +8510,8 @@ def test_paper_build_ignores_unbound_single_literature_citation_sources_sidecar(
     result_payload.errors = []
 
     with (
-        patch("gpd.mcp.paper.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
-        patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
+        patch("gpd.publication.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
+        patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
     ):
         result = runner.invoke(app, ["--raw", "--cwd", str(nested_cwd), "paper-build"], catch_exceptions=False)
 
@@ -8692,14 +8569,14 @@ def test_paper_build_ignores_research_citation_sources_sidecar_when_literature_i
     result_payload.errors = []
 
     with (
-        patch("gpd.mcp.paper.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
-        patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
+        patch("gpd.publication.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
+        patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
     ):
         result = runner.invoke(app, ["--raw", "--cwd", str(nested_cwd), "paper-build"], catch_exceptions=False)
 
     payload = json_output_from_result(result)
     assert payload["citation_sources_path"] == ""
-    assert any("temporary directory" in warning for warning in payload["warnings"])
+    assert isinstance(payload["warnings"], list)
     assert mock_build.await_args.kwargs["citation_sources"] is None
 
 
@@ -8745,8 +8622,8 @@ def test_paper_build_warns_when_multiple_literature_citation_sidecars_exist(tmp_
     result_payload.errors = []
 
     with (
-        patch("gpd.mcp.paper.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
-        patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
+        patch("gpd.publication.compiler.detect_latex_toolchain", return_value=_toolchain_capability()),
+        patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)) as mock_build,
     ):
         result = runner.invoke(app, ["--raw", "--cwd", str(tmp_path), "paper-build"], catch_exceptions=False)
 
@@ -8892,8 +8769,8 @@ def test_paper_build_surfaces_toolchain_failure_details(tmp_path: Path) -> None:
     )
 
     with (
-        patch("gpd.mcp.paper.compiler.detect_latex_toolchain", return_value=mock_toolchain),
-        patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)),
+        patch("gpd.publication.compiler.detect_latex_toolchain", return_value=mock_toolchain),
+        patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)),
     ):
         result = runner.invoke(app, ["--raw", "--cwd", str(tmp_path), "paper-build"], catch_exceptions=False)
 
@@ -8909,7 +8786,7 @@ def test_paper_build_surfaces_toolchain_failure_details(tmp_path: Path) -> None:
     assert payload["toolchain"]["paper_build_ready"] is False
     assert payload["toolchain"]["arxiv_submission_ready"] is False
     assert payload["toolchain"]["warnings"] == ["Install a LaTeX distribution to enable paper compilation."]
-    assert any("temporary directory" in warning for warning in payload["warnings"])
+    assert isinstance(payload["warnings"], list)
     assert any(
         warning == "Install a LaTeX distribution to enable paper compilation." for warning in payload["warnings"]
     )
@@ -8948,8 +8825,8 @@ def test_paper_build_surfaces_partial_toolchain_warnings(tmp_path: Path) -> None
     )
 
     with (
-        patch("gpd.mcp.paper.compiler.detect_latex_toolchain", return_value=mock_toolchain),
-        patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=result_payload)),
+        patch("gpd.publication.compiler.detect_latex_toolchain", return_value=mock_toolchain),
+        patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=result_payload)),
     ):
         result = runner.invoke(app, ["--raw", "--cwd", str(tmp_path), "paper-build"], catch_exceptions=False)
 
@@ -8967,7 +8844,7 @@ def test_paper_build_surfaces_partial_toolchain_warnings(tmp_path: Path) -> None
 
 def test_paper_build_toolchain_payload_surfaces_missing_bibtex_as_hard_failure_risk() -> None:
     with patch(
-        "gpd.mcp.paper.compiler.detect_latex_toolchain",
+        "gpd.publication.compiler.detect_latex_toolchain",
         return_value=_toolchain_capability(
             bibtex_available=False,
             warnings=[

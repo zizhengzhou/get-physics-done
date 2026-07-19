@@ -22,11 +22,8 @@ help:
   root_detail_order: 110
 ---
 
-<objective>
-Execute approved plans. The current thread chooses direct, sequential, or
-parallel child work from actual dependencies. It never invokes a planner and
-does not automatically verify or close the phase.
-</objective>
+<objective>Execute approved plans; the current thread chooses direct, sequential, or
+child work and does not automatically verify or close.</objective>
 
 <execution_context>
 @{GPD_INSTALL_DIR}/workflows/execute-phase/phase-bootstrap.md
@@ -38,7 +35,5 @@ Phase: $ARGUMENTS
 - `--gaps-only`: only gap-closure plans.
 </arguments>
 
-<process>
-Follow the included authority. Root owns child acceptance, batched shared-state
-updates, SUMMARY artifacts, Git, and the post-execution check question.
-</process>
+<process>Follow the authority. Root owns acceptance, batched shared-state
+updates, SUMMARY, Git, and the optional check.</process>

@@ -21,6 +21,7 @@ from gpd.adapters.install_utils import (
     project_markdown_for_runtime,
 )
 from gpd.adapters.runtime_catalog import get_runtime_descriptor
+from gpd.core.cli_replacements import CLI_REDIRECTS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SRC_ROOT = REPO_ROOT / "src/gpd"
@@ -98,6 +99,11 @@ def test_compact_shims_use_descriptor_public_prefix_through_runtime_projection(
     public_label = f"{public_prefix}{command_name}"
     default_prefix = get_runtime_descriptor(runtime).public_command_surface_prefix
     runtime_label_guidance = _runtime_label_guidance_lines(projected)
+
+    if runtime == "codex" and command_name in CLI_REDIRECTS:
+        assert "<cli_redirect>" in projected
+        assert f"Public route: `{public_label}`." in projected
+        return
 
     assert sentinel in projected
     assert f'command="{public_label}"' in projected

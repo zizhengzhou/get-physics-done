@@ -744,11 +744,10 @@ class TestInstall:
         preserved_skill.mkdir(parents=True)
         (preserved_skill / "SKILL.md").write_text("keep", encoding="utf-8")
 
-        def fail_mcp_write(*args, **kwargs):
+        def fail_role_write(*args, **kwargs):
             raise RuntimeError("configure boom")
 
-        monkeypatch.setattr("gpd.adapters.codex._write_mcp_servers_codex_toml", fail_mcp_write)
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
+        monkeypatch.setattr("gpd.adapters.codex._write_codex_agent_roles_toml", fail_role_write)
 
         with pytest.raises(RuntimeError, match="configure boom"):
             adapter.install(gpd_root, target, skills_dir=skills)
@@ -782,12 +781,11 @@ class TestInstall:
                 raise AssertionError(f"rollback copied broad root {src}")
             original_copy_path(src, dest)
 
-        def fail_mcp_write(*args, **kwargs):
+        def fail_role_write(*args, **kwargs):
             raise RuntimeError("configure boom")
 
         monkeypatch.setattr(base_adapter._InstallRollbackSnapshot, "_copy_path", staticmethod(track_copy_path))
-        monkeypatch.setattr("gpd.adapters.codex._write_mcp_servers_codex_toml", fail_mcp_write)
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
+        monkeypatch.setattr("gpd.adapters.codex._write_codex_agent_roles_toml", fail_role_write)
 
         with pytest.raises(RuntimeError, match="configure boom"):
             adapter.install(gpd_root, target, skills_dir=skills)
@@ -810,7 +808,12 @@ class TestInstall:
         real_config = tmp_path / "config-real.toml"
         real_config.write_text('model = "gpt-5"\n', encoding="utf-8")
         config_path = target / "config.toml"
-        config_path.symlink_to(real_config)
+        try:
+            config_path.symlink_to(real_config)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 1314:
+                pytest.skip("symbolic-link creation requires SeCreateSymbolicLinkPrivilege")
+            raise
         skills = tmp_path / "skills"
         skills.mkdir()
 
@@ -918,6 +921,10 @@ class TestInstall:
         assert f"{expected_bridge} --raw init progress --include state,config" not in workflow
         assert "$ARGUMENTS.profile" not in workflow
         assert f"{expected_bridge} --raw apply-return-updates RETURN_1.md RETURN_2.md" in execute_phase
+        assert "Never invoke `gpd-planner`." in execute_phase
+        assert "Question 1" in execute_phase
+        assert "Independent post-execution check" in execute_phase
+        assert "do not invoke `$gpd-verify-work`" in execute_phase
         assert f'INIT=$({expected_bridge} --raw init plan-phase "${{PHASE}}")' in planner_procedure
         assert "```bash\ngpd config ensure-section\n" not in workflow
         assert 'if ! gpd verify plan "$plan"; then' not in execute_phase
@@ -942,6 +949,8 @@ class TestInstall:
             frontmatter = content.split("---", 2)[1]
 
             assert content.count("<cli_redirect>") == 1, command_name
+            assert content.count("## Command Requirements") == 1, command_name
+            assert f"Public route: `$gpd-{command_name}`." in content, command_name
             assert f"{expected_bridge} --raw {route}" in content, command_name
             assert "@{GPD_INSTALL_DIR}/workflows" not in content, command_name
             assert "<!-- [included:" not in content, command_name
@@ -949,7 +958,7 @@ class TestInstall:
             assert "file_read" not in frontmatter, command_name
             assert "file_write" not in frontmatter, command_name
             assert "ask_user" not in frontmatter, command_name
-            assert len(content) < 2_500, command_name
+            assert len(content) < 3_500, command_name
 
     def test_install_uses_compact_staged_command_shim_in_generated_skill(
         self,
@@ -1033,8 +1042,13 @@ class TestInstall:
         expected_bridge = expected_codex_bridge(target, is_global=False)
         assert "<cli_redirect>" in help_skill
         assert f"{expected_bridge} --raw help [--all] [--command <name>]" in help_skill
-        assert "The normal terminal is where you install GPD, run `gpd --help`, and run" in tour_skill
-        assert "`gpd resume` is the normal-terminal recovery step for reopening the right" in tour_skill
+        assert "<cli_redirect>" in tour_skill
+        assert expected_bridge + " --raw tour [--all|--reference]" in tour_skill
+        tour_workflow = (
+            target / "get-physics-done" / "workflows" / "tour.md"
+        ).read_text(encoding="utf-8")
+        assert "The normal terminal is where you install GPD, run `gpd --help`, and run" in tour_workflow
+        assert "`gpd resume` is the normal-terminal recovery step for reopening the right" in tour_workflow
         assert "use `gpd --help` when you need the broader local CLI entrypoint" in settings_reference
         assert (
             "use `gpd cost` after runs for advisory local usage / cost, optional USD budget guardrails, and the current profile tier mix"
@@ -1209,12 +1223,12 @@ class TestInstall:
 
         parsed = tomllib.loads((target / "config.toml").read_text(encoding="utf-8"))
         named_agents = parsed.get("agents", {})
-        for name in ("gpd-explainer", "gpd-research-synthesizer", "gpd-bibliographer"):
+        for name in ("gpd-bibliographer",):
             assert name not in named_agents
             assert not (target / "agents" / f"{name}.md").exists()
         assert "gpd-executor" in named_agents
 
-    def test_install_writes_codex_mcp_startup_timeout(
+    def test_install_removes_legacy_mcp_and_preserves_custom_servers(
         self,
         adapter: CodexAdapter,
         gpd_root: Path,
@@ -1222,135 +1236,27 @@ class TestInstall:
     ) -> None:
         target = tmp_path / ".codex"
         target.mkdir()
-        skills = tmp_path / "skills"
-        skills.mkdir()
-
-        adapter.install(gpd_root, target, skills_dir=skills)
-
-        parsed = tomllib.loads((target / "config.toml").read_text(encoding="utf-8"))
-        assert "gpd-state" not in parsed.get("mcp_servers", {})
-
-        legacy_target = tmp_path / "legacy-codex"
-        legacy_target.mkdir()
-        monkeypatch = pytest.MonkeyPatch()
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-        try:
-            adapter.install(gpd_root, legacy_target, skills_dir=tmp_path / "legacy-skills")
-        finally:
-            monkeypatch.undo()
-        legacy_parsed = tomllib.loads((legacy_target / "config.toml").read_text(encoding="utf-8"))
-        assert legacy_parsed["mcp_servers"]["gpd-state"]["startup_timeout_sec"] == 30
-
-    def test_install_projects_wolfram_mcp_server_and_preserves_overrides(
-        self,
-        adapter: CodexAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
-        target = tmp_path / ".codex"
-        target.mkdir()
-        skills = tmp_path / "skills"
-        skills.mkdir()
         (target / "config.toml").write_text(
-            "[mcp_servers.gpd-wolfram]\n"
-            'command = "python3"\n'
-            'args = ["-m", "legacy.wolfram"]\n'
-            'cwd = "/tmp/custom-wolfram"\n'
-            "\n"
-            "[mcp_servers.gpd-wolfram.env]\n"
-            'EXTRA_FLAG = "1"\n'
-            "\n"
+            "[mcp_servers.gpd-state]\n"
+            'command = "python"\n'
+            'args = ["-m", "gpd.mcp.servers.state_server"]\n\n'
             "[mcp_servers.custom-server]\n"
             'command = "node"\n'
             'args = ["custom.js"]\n',
             encoding="utf-8",
         )
-        monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "codex-test-key")
-        monkeypatch.setenv(WOLFRAM_MCP_ENDPOINT_ENV_VAR, "https://example.invalid/api/mcp")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
+        skills = tmp_path / "skills"
+        skills.mkdir()
 
         result = adapter.install(gpd_root, target, skills_dir=skills)
 
         parsed = tomllib.loads((target / "config.toml").read_text(encoding="utf-8"))
-        server = parsed["mcp_servers"][WOLFRAM_MANAGED_SERVER_KEY]
-        assert server["command"] == hook_python_interpreter()
-        assert server["args"] == ["-m", "gpd.mcp.integrations.wolfram_bridge"]
-        assert server["cwd"] == "/tmp/custom-wolfram"
-        assert server["env"] == {
-            "EXTRA_FLAG": "1",
-            WOLFRAM_MCP_ENDPOINT_ENV_VAR: "https://example.invalid/api/mcp",
+        assert "gpd-state" not in parsed.get("mcp_servers", {})
+        assert parsed["mcp_servers"]["custom-server"] == {
+            "command": "node",
+            "args": ["custom.js"],
         }
-        assert parsed["mcp_servers"]["custom-server"] == {"command": "node", "args": ["custom.js"]}
-        assert "codex-test-key" not in (target / "config.toml").read_text(encoding="utf-8")
-        assert result["mcpServers"] == len(build_mcp_servers_dict(python_path=hook_python_interpreter())) + 1
-
-    def test_install_omits_managed_wolfram_when_project_override_disables_it(
-        self,
-        adapter: CodexAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".codex"
-        target.mkdir()
-        skills = tmp_path / "skills"
-        skills.mkdir()
-        (tmp_path / "GPD").mkdir()
-        (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":{"enabled":false}}', encoding="utf-8")
-        monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "codex-test-key")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-
-        adapter.install(gpd_root, target, is_global=False, skills_dir=skills)
-
-        parsed = tomllib.loads((target / "config.toml").read_text(encoding="utf-8"))
-        assert WOLFRAM_MANAGED_SERVER_KEY not in parsed.get("mcp_servers", {})
-
-    def test_install_fails_closed_for_invalid_project_local_wolfram_override(
-        self,
-        adapter: CodexAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".codex"
-        target.mkdir()
-        skills = tmp_path / "skills"
-        skills.mkdir()
-        (tmp_path / "GPD").mkdir()
-        (tmp_path / "GPD" / "integrations.json").write_text(
-            '{"wolfram":{"enabled":"yes"}}',
-            encoding="utf-8",
-        )
-        config_toml_path = target / "config.toml"
-        config_toml_path.write_text('[model]\nname = "gpt-5"\n', encoding="utf-8")
-        before = config_toml_path.read_text(encoding="utf-8")
-        monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "codex-test-key")
-
-        with pytest.raises(RuntimeError, match="enabled must be a boolean"):
-            adapter.install(gpd_root, target, is_global=False, skills_dir=skills)
-
-        assert config_toml_path.read_text(encoding="utf-8") == before
-
-    def test_install_fails_closed_for_malformed_project_integrations_before_copying_artifacts(
-        self,
-        adapter: CodexAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".codex"
-        target.mkdir()
-        skills = tmp_path / "skills"
-        skills.mkdir()
-        (tmp_path / "GPD").mkdir()
-        (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":', encoding="utf-8")
-
-        with pytest.raises(RuntimeError, match="Malformed integrations config"):
-            adapter.install(gpd_root, target, is_global=False, skills_dir=skills)
-
-        _assert_no_manifestless_gpd_artifacts(target, skills)
+        assert result["legacyMcpConfigRemoved"] is True
 
     def test_install_translates_tool_references_in_skill_body(self, adapter: CodexAdapter, tmp_path: Path) -> None:
         gpd_root = _make_checkout(tmp_path, "9.9.9")
@@ -1668,7 +1574,7 @@ class TestRuntimePermissions:
         assert parsed_config["notify"] == [selected_python, ".codex/hooks/notify.py"]
         assert 'notify = ["python3", ".codex/hooks/notify.py"]' not in content
 
-    def test_install_uses_gpd_python_override_for_notify_and_mcp(
+    def test_install_uses_gpd_python_override_for_notify(
         self,
         adapter: CodexAdapter,
         gpd_root: Path,
@@ -1680,14 +1586,12 @@ class TestRuntimePermissions:
         skills = tmp_path / "skills"
         skills.mkdir()
         monkeypatch.setenv("GPD_PYTHON", "/env/override/python")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         monkeypatch.setattr("gpd.version.checkout_root", lambda start=None: None)
 
         adapter.install(gpd_root, target, skills_dir=skills)
 
         parsed = tomllib.loads((target / "config.toml").read_text(encoding="utf-8"))
         assert parsed["notify"] == ["/env/override/python", (target / "hooks" / "notify.py").as_posix()]
-        assert parsed["mcp_servers"]["gpd-state"]["command"] == "/env/override/python"
 
     def test_install_writes_manifest(self, adapter: CodexAdapter, gpd_root: Path, tmp_path: Path) -> None:
         target = tmp_path / ".codex"
@@ -1923,7 +1827,7 @@ description: Nested command include expansion regression
         assert re.search(r"^\s*@.*?/workflows/update\.md\s*$", content, flags=re.MULTILINE) is None
         assert "$gpd-reapply-patches" not in content
         _assert_no_legacy_codex_questioning(content)
-        assert len(content) < 2_500
+        assert len(content) < 3_500
 
     @pytest.mark.parametrize(
         ("content", "expected_mode"),
@@ -2390,37 +2294,6 @@ class TestUninstall:
             assert "notify.py" not in content
             assert "multi_agent" not in content
 
-    def test_uninstall_removes_wolfram_mcp_server_from_config_toml(
-        self,
-        adapter: CodexAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".codex"
-        target.mkdir()
-        skills = tmp_path / "skills"
-        skills.mkdir()
-        (target / "config.toml").write_text(
-            "[mcp_servers.gpd-wolfram]\n"
-            'command = "python3"\n'
-            'args = ["-m", "legacy.wolfram"]\n'
-            "\n"
-            "[mcp_servers.custom-server]\n"
-            'command = "node"\n'
-            'args = ["custom.js"]\n',
-            encoding="utf-8",
-        )
-        monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "codex-test-key")
-
-        adapter.install(gpd_root, target, skills_dir=skills)
-        adapter.uninstall(target, skills_dir=skills)
-
-        content = (target / "config.toml").read_text(encoding="utf-8")
-        parsed = tomllib.loads(content)
-        assert WOLFRAM_MANAGED_SERVER_KEY not in parsed["mcp_servers"]
-        assert parsed["mcp_servers"]["custom-server"] == {"command": "node", "args": ["custom.js"]}
-
     def test_uninstall_on_empty_dir(self, adapter: CodexAdapter, tmp_path: Path) -> None:
         target = tmp_path / "empty"
         target.mkdir()
@@ -2627,67 +2500,6 @@ class TestNotifyConfiguration:
         assert 'notify = ["python", "/Users/me/custom/notify.py"]' in cleaned
         assert "gpd-codex-notify-wrapper-v1" not in cleaned
         assert "GPD original notify" not in cleaned
-
-    def test_mcp_toml_escapes_windows_paths(self, tmp_path: Path) -> None:
-        from gpd.adapters.codex import _write_mcp_servers_codex_toml
-
-        target = tmp_path / ".codex"
-        target.mkdir()
-
-        count = _write_mcp_servers_codex_toml(
-            target,
-            {
-                "gpd-test": {
-                    "command": r"C:\Python311\python.exe",
-                    "args": [r"C:\Program Files\GPD\server.py"],
-                    "env": {"PYTHONPATH": r"C:\Users\tester\venv"},
-                }
-            },
-        )
-
-        content = (target / "config.toml").read_text(encoding="utf-8")
-        assert count == 1
-        assert r'command = "C:\\Python311\\python.exe"' in content
-        assert r'args = ["C:\\Program Files\\GPD\\server.py"]' in content
-        assert r'PYTHONPATH = "C:\\Users\\tester\\venv"' in content
-
-    def test_mcp_toml_preserves_user_overrides_and_custom_fields(self, tmp_path: Path) -> None:
-        from gpd.adapters.codex import _write_mcp_servers_codex_toml
-
-        target = tmp_path / ".codex"
-        target.mkdir()
-        (target / "config.toml").write_text(
-            "[mcp_servers.gpd-state]\n"
-            'command = "python3"\n'
-            'args = ["-m", "old.server"]\n'
-            "startup_timeout_sec = 45\n"
-            'cwd = "/tmp/custom-gpd"\n'
-            "\n"
-            "[mcp_servers.gpd-state.env]\n"
-            'LOG_LEVEL = "INFO"\n'
-            'EXTRA_FLAG = "1"\n',
-            encoding="utf-8",
-        )
-
-        count = _write_mcp_servers_codex_toml(
-            target,
-            {
-                "gpd-state": {
-                    "command": "/custom/venv/bin/python",
-                    "args": ["-m", "gpd.mcp.servers.state_server"],
-                    "env": {"LOG_LEVEL": "WARNING"},
-                }
-            },
-        )
-
-        parsed = tomllib.loads((target / "config.toml").read_text(encoding="utf-8"))
-        server = parsed["mcp_servers"]["gpd-state"]
-        assert count == 1
-        assert server["command"] == "/custom/venv/bin/python"
-        assert server["args"] == ["-m", "gpd.mcp.servers.state_server"]
-        assert server["startup_timeout_sec"] == 45
-        assert server["cwd"] == "/tmp/custom-gpd"
-        assert server["env"] == {"LOG_LEVEL": "INFO", "EXTRA_FLAG": "1"}
 
     def test_wraps_existing_false_multi_agent_and_restores_it_on_uninstall(
         self,

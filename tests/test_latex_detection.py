@@ -4,29 +4,29 @@ from __future__ import annotations
 
 import pytest
 
-from gpd.mcp.paper.compiler import (
+from gpd.publication.compiler import (
     detect_latex_toolchain,
     find_latex_compiler,
     get_latex_install_guidance,
 )
-from gpd.mcp.paper.models import PaperToolchainCapability
+from gpd.publication.models import PaperToolchainCapability
 
 
 class TestFindLatexCompiler:
     def test_returns_path_when_compiler_on_path(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr("gpd.mcp.paper.compiler._which", lambda _: "/usr/bin/pdflatex")
+        monkeypatch.setattr("gpd.publication.compiler._which", lambda _: "/usr/bin/pdflatex")
         assert find_latex_compiler("pdflatex") == "/usr/bin/pdflatex"
 
     def test_returns_none_when_not_found_on_non_windows(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr("gpd.mcp.paper.compiler._which", lambda _: None)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.platform.system", lambda: "Linux")
+        monkeypatch.setattr("gpd.publication.compiler._which", lambda _: None)
+        monkeypatch.setattr("gpd.publication.compiler.platform.system", lambda: "Linux")
         assert find_latex_compiler("pdflatex") is None
 
     def test_searches_windows_paths_when_not_on_path(
         self, tmp_path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr("gpd.mcp.paper.compiler._which", lambda _: None)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.platform.system", lambda: "Windows")
+        monkeypatch.setattr("gpd.publication.compiler._which", lambda _: None)
+        monkeypatch.setattr("gpd.publication.compiler.platform.system", lambda: "Windows")
 
         # Create a fake MiKTeX install directory
         miktex_bin = tmp_path / "MiKTeX" / "miktex" / "bin" / "x64"
@@ -34,7 +34,7 @@ class TestFindLatexCompiler:
         (miktex_bin / "pdflatex.exe").write_text("fake", encoding="utf-8")
 
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler._WINDOWS_LATEX_SEARCH_DIRS",
+            "gpd.publication.compiler._WINDOWS_LATEX_SEARCH_DIRS",
             [str(tmp_path / "MiKTeX" / "miktex" / "bin" / "x64")],
         )
 
@@ -45,8 +45,8 @@ class TestFindLatexCompiler:
     def test_searches_texlive_year_dirs_on_windows(
         self, tmp_path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr("gpd.mcp.paper.compiler._which", lambda _: None)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.platform.system", lambda: "Windows")
+        monkeypatch.setattr("gpd.publication.compiler._which", lambda _: None)
+        monkeypatch.setattr("gpd.publication.compiler.platform.system", lambda: "Windows")
 
         # Create a fake TeX Live install directory with year subdir
         tl_bin = tmp_path / "texlive" / "2024" / "bin" / "windows"
@@ -54,7 +54,7 @@ class TestFindLatexCompiler:
         (tl_bin / "pdflatex.exe").write_text("fake", encoding="utf-8")
 
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler._WINDOWS_LATEX_SEARCH_DIRS",
+            "gpd.publication.compiler._WINDOWS_LATEX_SEARCH_DIRS",
             [str(tmp_path / "texlive")],
         )
 
@@ -66,7 +66,7 @@ class TestFindLatexCompiler:
 class TestDetectLatexToolchain:
     def test_available_on_path(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler._which",
+            "gpd.publication.compiler._which",
             lambda compiler: "/usr/bin/pdflatex" if compiler == "pdflatex" else None,
         )
         status = detect_latex_toolchain()
@@ -75,8 +75,8 @@ class TestDetectLatexToolchain:
         assert status.distribution is not None
 
     def test_not_available(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr("gpd.mcp.paper.compiler._which", lambda _: None)
-        monkeypatch.setattr("gpd.mcp.paper.compiler._find_in_windows_paths", lambda _: None)
+        monkeypatch.setattr("gpd.publication.compiler._which", lambda _: None)
+        monkeypatch.setattr("gpd.publication.compiler._find_in_windows_paths", lambda _: None)
         status = detect_latex_toolchain()
         assert status.available is False
         assert status.compiler_path is None
@@ -94,7 +94,7 @@ class TestDetectLatexToolchain:
             }
             return mapping.get(binary)
 
-        monkeypatch.setattr("gpd.mcp.paper.compiler._which", fake_find)
+        monkeypatch.setattr("gpd.publication.compiler._which", fake_find)
 
         status = detect_latex_toolchain()
 
@@ -133,7 +133,7 @@ class TestDetectLatexToolchain:
                     raise ImportError("pypdf is disabled for this test")
                 return None
 
-        monkeypatch.setattr("gpd.mcp.paper.compiler._which", fake_find)
+        monkeypatch.setattr("gpd.publication.compiler._which", fake_find)
         original_pypdf = sys.modules.pop("pypdf", None)
         blocker = _BlockPypdf()
         sys.meta_path.insert(0, blocker)
@@ -160,8 +160,8 @@ class TestDetectLatexToolchain:
             }
             return mapping.get(binary)
 
-        monkeypatch.setattr("gpd.mcp.paper.compiler._which", fake_find)
-        monkeypatch.setattr("gpd.mcp.paper.compiler._find_in_windows_paths", lambda _: None)
+        monkeypatch.setattr("gpd.publication.compiler._which", fake_find)
+        monkeypatch.setattr("gpd.publication.compiler._find_in_windows_paths", lambda _: None)
 
         status = detect_latex_toolchain()
 
@@ -220,8 +220,8 @@ class TestPaperToolchainCapability:
             }
             return mapping.get(binary)
 
-        monkeypatch.setattr("gpd.mcp.paper.compiler._which", fake_find)
-        monkeypatch.setattr("gpd.mcp.paper.compiler._find_in_windows_paths", lambda _: None)
+        monkeypatch.setattr("gpd.publication.compiler._which", fake_find)
+        monkeypatch.setattr("gpd.publication.compiler._find_in_windows_paths", lambda _: None)
 
         status = detect_latex_toolchain()
 
@@ -241,7 +241,7 @@ class TestPaperToolchainCapability:
 
     def test_detects_miktex_distribution(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler._which",
+            "gpd.publication.compiler._which",
             lambda compiler: "C:\\Users\\user\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64\\pdflatex.exe"
             if compiler == "pdflatex"
             else None,
@@ -252,7 +252,7 @@ class TestPaperToolchainCapability:
 
     def test_detects_texlive_distribution(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler._which",
+            "gpd.publication.compiler._which",
             lambda compiler: "C:\\texlive\\2024\\bin\\windows\\pdflatex.exe" if compiler == "pdflatex" else None,
         )
         status = detect_latex_toolchain()
@@ -261,7 +261,7 @@ class TestPaperToolchainCapability:
 
     def test_detects_mactex_distribution(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler._which",
+            "gpd.publication.compiler._which",
             lambda compiler: "/Library/TeX/texbin/pdflatex" if compiler == "pdflatex" else None,
         )
         status = detect_latex_toolchain()
@@ -271,20 +271,20 @@ class TestPaperToolchainCapability:
 
 class TestGetLatexInstallGuidance:
     def test_windows_guidance(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr("gpd.mcp.paper.compiler.platform.system", lambda: "Windows")
+        monkeypatch.setattr("gpd.publication.compiler.platform.system", lambda: "Windows")
         msg = get_latex_install_guidance()
         assert "MiKTeX" in msg
         assert "miktex.org" in msg
         assert "TeX Live" in msg
 
     def test_macos_guidance(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr("gpd.mcp.paper.compiler.platform.system", lambda: "Darwin")
+        monkeypatch.setattr("gpd.publication.compiler.platform.system", lambda: "Darwin")
         msg = get_latex_install_guidance()
         assert "MacTeX" in msg or "mactex" in msg
         assert "brew" in msg
 
     def test_linux_guidance(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr("gpd.mcp.paper.compiler.platform.system", lambda: "Linux")
+        monkeypatch.setattr("gpd.publication.compiler.platform.system", lambda: "Linux")
         msg = get_latex_install_guidance()
         assert "texlive" in msg
         assert "apt" in msg
@@ -297,13 +297,13 @@ class TestCompilePaperMissingCompiler:
         """compile_paper returns install guidance when no compiler is found."""
         import asyncio
 
-        from gpd.mcp.paper.compiler import compile_paper
+        from gpd.publication.compiler import compile_paper
 
         tex_path = tmp_path / "paper.tex"
         tex_path.write_text(r"\documentclass{article}\begin{document}test\end{document}", encoding="utf-8")
 
-        monkeypatch.setattr("gpd.mcp.paper.compiler.find_latex_compiler", lambda compiler: None)
-        monkeypatch.setattr("gpd.mcp.paper.compiler.platform.system", lambda: "Windows")
+        monkeypatch.setattr("gpd.publication.compiler.find_latex_compiler", lambda compiler: None)
+        monkeypatch.setattr("gpd.publication.compiler.platform.system", lambda: "Windows")
 
         result = asyncio.run(compile_paper(tex_path, tmp_path))
         assert result.success is False

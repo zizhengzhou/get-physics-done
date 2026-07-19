@@ -192,6 +192,29 @@ def rewrite_runtime_command_surfaces(content: str, *, canonical: str = "skill") 
     return runtime_command_surface_pattern().sub(_replace, content)
 
 
+@lru_cache(maxsize=1)
+def _runtime_command_wildcard_pattern() -> re.Pattern[str]:
+    prefixes = tuple(prefix for prefix in runtime_command_prefixes() if prefix != CANONICAL_SKILL_PREFIX)
+    if not prefixes:
+        return re.compile(r"(?!x)x")
+    escaped_prefixes = "|".join(re.escape(prefix) for prefix in prefixes)
+    return re.compile(rf"(?<![A-Za-z0-9_-])(?P<prefix>(?:{escaped_prefixes}))\*(?![A-Za-z0-9_-])")
+
+
+def canonicalize_skill_command_surfaces(content: str) -> str:
+    """Rewrite concrete and wildcard runtime commands to canonical skill labels."""
+
+    rewritten = rewrite_runtime_command_surfaces(content, canonical="skill")
+    pattern = _runtime_command_wildcard_pattern()
+
+    def _replace(match: re.Match[str]) -> str:
+        if runtime_command_surface_is_path_like_context(rewritten, match):
+            return match.group(0)
+        return f"{CANONICAL_SKILL_PREFIX}*"
+
+    return pattern.sub(_replace, rewritten)
+
+
 def rewrite_runtime_command_surfaces_to_public(content: str, *, public_prefix: str) -> str:
     """Rewrite registered runtime command references to a runtime-public prefix."""
 
@@ -211,6 +234,7 @@ __all__ = [
     "CANONICAL_COMMAND_PREFIX",
     "CANONICAL_SKILL_PREFIX",
     "CommandLabelParts",
+    "canonicalize_skill_command_surfaces",
     "canonical_command_label",
     "canonical_skill_label",
     "command_slug_from_label",

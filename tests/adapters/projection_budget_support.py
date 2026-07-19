@@ -68,7 +68,6 @@ COMPACT_WORKFLOW_REFERENCE_TARGET_COMMANDS = tuple(COMPACT_WORKFLOW_REFERENCE_CO
 
 TARGET_AGENT_PROJECTION_BUDGETS = {
     "gpd-planner": {"lines": 600, "chars": 33_000},
-    "gpd-research-synthesizer": {"lines": 520, "chars": 29_000},
     "gpd-roadmapper": {"lines": 520, "chars": 27_500},
 }
 TARGET_AGENT_COMBINED_NON_NATIVE_PROJECTION_CHAR_BUDGET = 86_000

@@ -261,75 +261,18 @@ continuation, `blocked` -> surface blocker and stop this scout path, `failed`
 synthesize from incomplete scout output, or silently downgrade to manual
 main-context research.
 
-After all 4 scout artifacts pass the gate, spawn synthesizer to create
-`GPD/literature/SUMMARY.md`:
+After all 4 scout artifacts pass the gate, the root performs the synthesis in
+the current context. Read `GPD/PROJECT.md`, `GPD/config.json`, and the four
+scout files, then write `GPD/literature/SUMMARY.md` from the canonical
+`SUMMARY.md` template. Keep the summary evidence-backed: distinguish known
+results, recommended methods, computational constraints, open problems, and
+pitfalls; preserve references and assumptions from the scout artifacts. Do not
+delegate this bounded aggregation or write shared state from a child.
 
-```bash
-SYNTHESIZER_HANDOFF_STARTED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-```
-
-```
-task(prompt="First, read {GPD_AGENTS_DIR}/gpd-research-synthesizer.md for your role and instructions.
-
-<task>
-Synthesize literature survey outputs into SUMMARY.md.
-</task>
-
-<research_files>
-Read these files:
-- GPD/PROJECT.md
-- GPD/config.json
-- GPD/literature/PRIOR-WORK.md
-- GPD/literature/METHODS.md
-- GPD/literature/COMPUTATIONAL.md
-- GPD/literature/PITFALLS.md
-- GPD/literature/SUMMARY.md (if re-synthesizing an existing survey)
-</research_files>
-
-<output>
-Write to: GPD/literature/SUMMARY.md
-Use template: {GPD_INSTALL_DIR}/templates/research-project/SUMMARY.md
-Do NOT commit - the orchestrator handles commits.
-</output>
-<spawn_contract>
-write_scope:
-  mode: scoped_write
-  allowed_paths:
-    - GPD/literature/SUMMARY.md
-expected_artifacts:
-  - GPD/literature/SUMMARY.md
-shared_state_policy: return_only
-</spawn_contract>
-", subagent_type="gpd-research-synthesizer", model="{synthesizer_model}", readonly=false, description="Synthesize research")
-```
-
-**Synthesizer child gate:**
-
-```yaml
-child_gate:
-  id: "literature_synthesizer"
-  role: "gpd-research-synthesizer"
-  return_profile: "synthesizer"
-  required_status: "completed"
-  expected_artifacts:
-    - "GPD/literature/SUMMARY.md"
-  allowed_roots:
-    - "GPD/literature"
-  freshness_marker: "after $SYNTHESIZER_HANDOFF_STARTED_AT"
-  validators:
-    - "gpd validate handoff-artifacts - --expected GPD/literature/SUMMARY.md --allowed-root GPD/literature --require-status completed --require-files-written --fresh-after \"$SYNTHESIZER_HANDOFF_STARTED_AT\""
-    - "readable SUMMARY.md"
-  applicator: none
-  failure_route: "retry once | repair prompt once | stop synth path | retry once for fresh SUMMARY.md proof | repair path once | fail closed | ..."
-```
-
-Run the synthesizer gate before displaying or committing `SUMMARY.md`. Route
-`checkpoint` through `references/orchestration/continuation-boundary.md`,
-`blocked` -> surface blocker and stop synth path until resolved, `failed` ->
-retry once then stop. If scout output is
-incomplete, stop before the synthesizer. If the synthesizer gate remains
-incomplete after retry, surface the blocker rather than creating a fallback
-summary in the main context.
+Validate that all four scout files are readable and that `SUMMARY.md` is a
+fresh, non-empty artifact before displaying or committing it. If any scout is
+missing or incomplete, stop the survey path and surface the blocker rather than
+creating a partial summary.
 
 Display a concise literature-survey-complete banner and summarize key findings
 from `GPD/literature/SUMMARY.md`.

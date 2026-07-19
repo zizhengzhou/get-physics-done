@@ -189,7 +189,7 @@
       "gpd cost",
       "gpd presets list",
       "gpd validate plan-preflight <PLAN.md>",
-      "gpd integrations status wolfram"
+      "wolframscript -version"
     ],
     "localCliBridge": {
       "doctorCommand": "gpd doctor",
@@ -202,9 +202,9 @@
       "costCommand": "gpd cost",
       "presetsListCommand": "gpd presets list",
       "planPreflightCommand": "gpd validate plan-preflight <PLAN.md>",
-      "integrationsStatusWolframCommand": "gpd integrations status wolfram",
+      "integrationsStatusWolframCommand": "wolframscript -version",
       "terminalPhrase": "from your normal terminal",
-      "purposePhrase": "install/readiness checks, typed command validation, permissions, observability, diagnostics, recovery, cost from recorded local telemetry, presets, and shared Wolfram integration",
+      "purposePhrase": "install/readiness checks, typed command validation, permissions, observability, diagnostics, recovery, cost from recorded local telemetry, presets, and local Wolfram executable checks",
       "installLocalExample": "gpd install <runtime> --local",
       "doctorLocalCommand": "gpd doctor --runtime <runtime> --local",
       "doctorGlobalCommand": "gpd doctor --runtime <runtime> --global",

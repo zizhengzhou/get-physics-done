@@ -11,8 +11,10 @@ from typer.testing import CliRunner
 
 from gpd.cli import app
 from gpd.core.state import default_state_dict, save_state_json, state_revision
+from gpd.adapters.runtime_catalog import iter_runtime_descriptors
 
 RUNNER = CliRunner()
+RUNTIME_NAME = next(iter(iter_runtime_descriptors())).runtime_name
 
 
 def _payload(result, *, exit_code: int = 0) -> dict[str, object]:
@@ -615,7 +617,7 @@ def test_update_requires_trusted_install_provenance_and_supports_dry_run(tmp_pat
     assert missing_payload["error"]["code"] == "domain_invariant"
 
     (config_dir / "gpd-file-manifest.json").write_text(
-        json.dumps({"runtime": "codex", "install_scope": "local", "explicit_target": True}),
+        json.dumps({"runtime": RUNTIME_NAME, "install_scope": "local", "explicit_target": True}),
         encoding="utf-8",
     )
     version_dir = config_dir / "get-physics-done"

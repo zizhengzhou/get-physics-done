@@ -1762,7 +1762,7 @@ def assert_wolfram_plan_boundary_contract(content: str) -> None:
             "Mathematica",
             "local Mathematica",
             "Wolfram Language",
-            "shared Wolfram integration",
+            "local Wolfram executable checks",
         ),
         label="local Mathematica boundary",
     )

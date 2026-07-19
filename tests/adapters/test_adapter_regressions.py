@@ -10,9 +10,8 @@ from unittest.mock import patch
 
 import pytest
 
-from gpd.adapters.install_utils import build_runtime_managed_mcp_servers, runtime_managed_mcp_server_keys
+from gpd.adapters.install_utils import LEGACY_GPD_MCP_SERVER_KEYS
 from gpd.core.public_surface_contract import local_cli_bridge_commands
-from gpd.mcp.builtin_servers import GPD_MCP_SERVER_KEYS
 
 
 def test_write_settings_errors_reference_the_directory(tmp_path: Path) -> None:
@@ -116,63 +115,20 @@ def test_configure_opencode_permissions_fails_closed_for_non_dict_json(tmp_path:
     assert (config_dir / "opencode.json").read_text(encoding="utf-8") == before
 
 
-def test_write_mcp_servers_opencode_fails_closed_for_non_dict_mcp_key(tmp_path: Path) -> None:
-    from gpd.adapters.opencode import _write_mcp_servers_opencode
-
-    config_dir = tmp_path / "opencode"
-    config_dir.mkdir()
-    (config_dir / "opencode.json").write_text(json.dumps({"mcp": "not a dict"}), encoding="utf-8")
-    before = (config_dir / "opencode.json").read_text(encoding="utf-8")
-
-    with pytest.raises(RuntimeError, match="malformed"):
-        _write_mcp_servers_opencode(
-            config_dir,
-            {
-                "gpd-errors": {
-                    "command": "python",
-                    "args": ["-m", "gpd.mcp.servers.errors_mcp"],
-                }
-            },
-        )
-
-    assert (config_dir / "opencode.json").read_text(encoding="utf-8") == before
-
-
-def test_runtime_managed_mcp_projection_helper_hides_api_key_and_preserves_endpoint() -> None:
-    env = {
-        "GPD_WOLFRAM_MCP_API_KEY": "super-secret-token",
-        "GPD_WOLFRAM_MCP_ENDPOINT": "https://example.invalid/api/mcp",
-    }
-
-    servers = build_runtime_managed_mcp_servers(
-        env=env,
-        python_path="/tmp/gpd-managed-python",
-        include_builtin=False,
+def test_legacy_mcp_cleanup_inventory_is_exact() -> None:
+    assert LEGACY_GPD_MCP_SERVER_KEYS == frozenset(
+        {
+            "gpd-arxiv",
+            "gpd-conventions",
+            "gpd-errors",
+            "gpd-patterns",
+            "gpd-protocols",
+            "gpd-skills",
+            "gpd-state",
+            "gpd-verification",
+            "gpd-wolfram",
+        }
     )
-    wolfram = servers["gpd-wolfram"]
-    payload = json.dumps(wolfram)
-
-    assert wolfram["command"] == "/tmp/gpd-managed-python"
-    assert wolfram["args"] == ["-m", "gpd.mcp.integrations.wolfram_bridge"]
-    assert "super-secret-token" not in payload
-    assert "GPD_WOLFRAM_MCP_API_KEY" not in payload
-    assert "https://example.invalid/api/mcp" in payload
-
-
-@pytest.mark.parametrize(
-    ("include_builtin", "expected_keys"),
-    [
-        (False, frozenset({"gpd-wolfram"})),
-        (True, frozenset({*GPD_MCP_SERVER_KEYS, "gpd-wolfram"})),
-    ],
-)
-def test_runtime_managed_mcp_key_helper_includes_registry_backed_optional_keys(
-    include_builtin: bool,
-    expected_keys: frozenset[str],
-) -> None:
-    keys = runtime_managed_mcp_server_keys(include_builtin=include_builtin)
-
-    assert keys == expected_keys
 
 
 @pytest.mark.parametrize(

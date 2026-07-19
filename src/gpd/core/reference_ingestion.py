@@ -16,7 +16,7 @@ from gpd.core.manuscript_artifacts import (
     locate_publication_artifact,
     resolve_current_publication_subject,
 )
-from gpd.mcp.paper.bibliography import CitationSource, parse_citation_source_payload
+from gpd.publication.bibliography import CitationSource, parse_citation_source_payload
 
 __all__ = [
     "ArtifactReference",
@@ -349,7 +349,7 @@ def ingest_manuscript_reference_status(
     publication_subject: PublicationSubjectResolution | None = None,
 ) -> ManuscriptReferenceStatusIngestion:
     """Parse the current manuscript's bibliography audit into a derived status view."""
-    from gpd.mcp.paper.bibliography import BibliographyAudit
+    from gpd.publication.bibliography import BibliographyAudit
 
     subject = publication_subject or resolve_current_publication_subject(project_root)
     manuscript_dir = subject.manuscript_root or subject.artifact_base

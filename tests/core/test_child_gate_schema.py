@@ -194,9 +194,7 @@ def _renderer_gate() -> ChildGateTuple:
 _EXPECTED_WORKFLOW_CHILD_GATE_SOURCES = {
     "gap_closure_reverification": "execute-phase/gap-reverification.md",
     "literature_scouts": "new-project/literature-survey.md",
-    "literature_synthesizer": "new-project/literature-survey.md",
     "milestone_literature_scouts": "new-milestone/survey-objectives.md",
-    "milestone_literature_synthesizer": "new-milestone/survey-objectives.md",
     "milestone_roadmapper": "new-milestone/roadmap-authoring.md",
     "notation_conventions": "new-project/conventions-handoff.md",
     "peer_review_stage6_referee": "peer-review/final-adjudication.md",
@@ -240,9 +238,7 @@ def _expected_workflow_child_gate_keys() -> tuple[tuple[str, str], ...]:
 _EXPECTED_WORKFLOW_CHILD_GATE_ROLE_PROFILE = {
     "gap_closure_reverification": ("gpd-verifier", "verifier"),
     "literature_scouts": ("gpd-project-researcher", "researcher"),
-    "literature_synthesizer": ("gpd-research-synthesizer", "synthesizer"),
     "milestone_literature_scouts": ("gpd-project-researcher", "researcher"),
-    "milestone_literature_synthesizer": ("gpd-research-synthesizer", "synthesizer"),
     "milestone_roadmapper": ("gpd-roadmapper", "roadmapper"),
     "notation_conventions": ("gpd-notation-coordinator", "roadmapper"),
     "peer_review_stage6_referee": ("gpd-referee", "referee"),
@@ -275,14 +271,12 @@ _EXPECTED_WORKFLOW_CHILD_GATE_ARTIFACTS = {
         ("GPD/literature/COMPUTATIONAL.md", "path", True, True),
         ("GPD/literature/PITFALLS.md", "path", True, True),
     ),
-    "literature_synthesizer": (("GPD/literature/SUMMARY.md", "path", True, True),),
     "milestone_literature_scouts": (
         ("GPD/literature/PRIOR-WORK.md", "path", True, True),
         ("GPD/literature/METHODS.md", "path", True, True),
         ("GPD/literature/COMPUTATIONAL.md", "path", True, True),
         ("GPD/literature/PITFALLS.md", "path", True, True),
     ),
-    "milestone_literature_synthesizer": (("GPD/literature/SUMMARY.md", "path", True, True),),
     "milestone_roadmapper": (("GPD/ROADMAP.md", "path", True, True), ("GPD/REQUIREMENTS.md", "path", True, True)),
     "notation_conventions": (("GPD/CONVENTIONS.md", "path", True, True),),
     "peer_review_stage6_referee": (
@@ -332,9 +326,7 @@ _EXPECTED_WORKFLOW_CHILD_GATE_ARTIFACTS = {
 _EXPECTED_WORKFLOW_CHILD_GATE_ROOTS = {
     "gap_closure_reverification": ("{phase_dir}",),
     "literature_scouts": ("GPD/literature",),
-    "literature_synthesizer": ("GPD/literature",),
     "milestone_literature_scouts": ("GPD/literature",),
-    "milestone_literature_synthesizer": ("GPD/literature",),
     "milestone_roadmapper": ("GPD",),
     "notation_conventions": ("GPD",),
     "peer_review_stage6_referee": (),
@@ -362,9 +354,7 @@ _EXPECTED_WORKFLOW_CHILD_GATE_ROOTS = {
 _EXPECTED_WORKFLOW_CHILD_GATE_FRESHNESS_MARKERS = {
     "gap_closure_reverification": "$REVERIFY_HANDOFF_STARTED_AT",
     "literature_scouts": "$SCOUT_HANDOFF_STARTED_AT per scout",
-    "literature_synthesizer": "$SYNTHESIZER_HANDOFF_STARTED_AT",
     "milestone_literature_scouts": "$SCOUT_HANDOFF_STARTED_AT per scout",
-    "milestone_literature_synthesizer": "$SYNTHESIZER_HANDOFF_STARTED_AT",
     "milestone_roadmapper": "$MILESTONE_ROADMAPPER_HANDOFF_STARTED_AT",
     "notation_conventions": "$NOTATION_HANDOFF_STARTED_AT",
     "peer_review_stage6_referee": None,
@@ -392,9 +382,7 @@ _EXPECTED_WORKFLOW_CHILD_GATE_FRESHNESS_MARKERS = {
 _EXPECTED_WORKFLOW_CHILD_GATE_VALIDATOR_COUNTS = {
     "gap_closure_reverification": 4,
     "literature_scouts": 2,
-    "literature_synthesizer": 2,
     "milestone_literature_scouts": 2,
-    "milestone_literature_synthesizer": 2,
     "milestone_roadmapper": 2,
     "notation_conventions": 3,
     "peer_review_stage6_referee": 2,
@@ -425,9 +413,7 @@ _EXPECTED_WORKFLOW_CHILD_GATE_APPLICATORS = {
         False,
     ),
     "literature_scouts": ("none", False),
-    "literature_synthesizer": ("none", False),
     "milestone_literature_scouts": ("none", False),
-    "milestone_literature_synthesizer": ("none", False),
     "milestone_roadmapper": (
         "main workflow applies accepted state changes with gpd state patch / gpd state add-decision after the artifact gate",
         False,

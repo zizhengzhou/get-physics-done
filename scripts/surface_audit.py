@@ -54,7 +54,7 @@ REVIEW_DISPOSITION = frozenset(
         "peer-review", "respond-to-referees",
     }
 )
-AGENT_REDIRECT_DISPOSITION = frozenset({"gpd-explainer", "gpd-research-synthesizer"})
+AGENT_REDIRECT_DISPOSITION = frozenset()
 AGENT_REVIEW_DISPOSITION = frozenset({"gpd-bibliographer"})
 
 

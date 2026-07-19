@@ -8,7 +8,7 @@ from typer.testing import CliRunner
 
 from gpd.cli import app
 from gpd.core.referee_policy import RefereeDecisionInput, ReviewAdequacy, evaluate_referee_decision
-from gpd.mcp.paper.models import (
+from gpd.publication.models import (
     ClaimIndex,
     ClaimRecord,
     ClaimType,

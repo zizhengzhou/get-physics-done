@@ -12,8 +12,8 @@ from pydantic import ValidationError as PydanticValidationError
 
 from gpd.core.constants import PUBLICATION_MANUSCRIPT_DIR_NAME, ProjectLayout
 from gpd.core.utils import normalize_ascii_slug
-from gpd.mcp.paper.artifact_manifest import validate_artifact_manifest_freshness
-from gpd.mcp.paper.models import ArtifactManifest, PaperConfig, PublicationPathSemantics, derive_output_filename
+from gpd.publication.artifact_manifest import validate_artifact_manifest_freshness
+from gpd.publication.models import ArtifactManifest, PaperConfig, PublicationPathSemantics, derive_output_filename
 
 __all__ = [
     "PublicationBootstrapResolution",

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from gpd.mcp.paper.models import PaperConfig, Section
-from gpd.mcp.paper.template_registry import render_paper
+from gpd.publication.models import PaperConfig, Section
+from gpd.publication.template_registry import render_paper
 from gpd.utils.latex import clean_latex_fences
 
 
@@ -139,8 +139,8 @@ class TestRenderPaperEscapesUserFields:
     """Integration tests: special chars in user fields are escaped in rendered output."""
 
     def test_tilde_in_abstract_escaped(self) -> None:
-        from gpd.mcp.paper.models import PaperConfig, Section
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.models import PaperConfig, Section
+        from gpd.publication.template_registry import render_paper
 
         rendered = render_paper(
             PaperConfig(
@@ -156,8 +156,8 @@ class TestRenderPaperEscapesUserFields:
         assert r"\textasciitilde{}" in rendered
 
     def test_percent_in_title_escaped(self) -> None:
-        from gpd.mcp.paper.models import PaperConfig, Section
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.models import PaperConfig, Section
+        from gpd.publication.template_registry import render_paper
 
         rendered = render_paper(
             PaperConfig(
@@ -171,8 +171,8 @@ class TestRenderPaperEscapesUserFields:
         assert r"\%" in rendered
 
     def test_ampersand_in_affiliation_escaped(self) -> None:
-        from gpd.mcp.paper.models import Author, PaperConfig, Section
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.models import Author, PaperConfig, Section
+        from gpd.publication.template_registry import render_paper
 
         rendered = render_paper(
             PaperConfig(
@@ -187,8 +187,8 @@ class TestRenderPaperEscapesUserFields:
 
     def test_section_content_tilde_NOT_escaped(self) -> None:
         """Agent-generated LaTeX in section.content must preserve ~ for Fig.~\\ref."""
-        from gpd.mcp.paper.models import PaperConfig, Section
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.models import PaperConfig, Section
+        from gpd.publication.template_registry import render_paper
 
         rendered = render_paper(
             PaperConfig(

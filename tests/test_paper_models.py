@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from gpd.mcp.paper.models import (
+from gpd.publication.models import (
     REQUIRED_GPD_ACKNOWLEDGMENT,
     ArtifactManifest,
     Author,
@@ -396,7 +396,7 @@ class TestModels:
 
 class TestJournalMap:
     def test_get_journal_spec_all_six(self):
-        from gpd.mcp.paper.journal_map import get_journal_spec
+        from gpd.publication.journal_map import get_journal_spec
 
         for key in ["prl", "apj", "mnras", "nature", "jhep", "jfm"]:
             spec = get_journal_spec(key)
@@ -406,18 +406,18 @@ class TestJournalMap:
             assert f"{spec.bib_style}.bst" in spec.required_tex_files
 
     def test_get_journal_spec_unknown_raises(self):
-        from gpd.mcp.paper.journal_map import get_journal_spec
+        from gpd.publication.journal_map import get_journal_spec
 
         with pytest.raises(ValueError, match="Unknown journal"):
             get_journal_spec("nonexistent")
 
     def test_domain_journal_map_coverage(self):
-        from gpd.mcp.paper.journal_map import DOMAIN_JOURNAL_MAP
+        from gpd.publication.journal_map import DOMAIN_JOURNAL_MAP
 
         assert len(DOMAIN_JOURNAL_MAP) >= 15
 
     def test_astrophysics_maps_to_apj(self):
-        from gpd.mcp.paper.journal_map import get_journal_for_domain
+        from gpd.publication.journal_map import get_journal_for_domain
 
         assert get_journal_for_domain("astrophysics") == "apj"
         assert get_journal_for_domain("cosmology") == "apj"
@@ -426,12 +426,12 @@ class TestJournalMap:
         assert get_journal_for_domain("particle_physics") == "prl"
 
     def test_default_is_prl(self):
-        from gpd.mcp.paper.journal_map import get_journal_for_domain
+        from gpd.publication.journal_map import get_journal_for_domain
 
         assert get_journal_for_domain("unknown_domain_xyz") == "prl"
 
     def test_list_journals(self):
-        from gpd.mcp.paper.journal_map import list_journals
+        from gpd.publication.journal_map import list_journals
 
         journals = list_journals()
         assert len(journals) == 6
@@ -443,14 +443,14 @@ class TestJournalMap:
 
 class TestTemplates:
     def test_load_all_templates(self):
-        from gpd.mcp.paper.template_registry import load_template
+        from gpd.publication.template_registry import load_template
 
         for j in ["prl", "apj", "mnras", "nature", "jhep", "jfm"]:
             t = load_template(j)
             assert t is not None
 
     def test_render_prl_paper(self):
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.template_registry import render_paper
 
         config = PaperConfig(
             title="Test Paper",
@@ -472,7 +472,7 @@ class TestTemplates:
         assert "Generated with Get Physics Done" in tex
 
     def test_render_apj_paper(self):
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.template_registry import render_paper
 
         config = PaperConfig(
             title="Stellar Paper",
@@ -485,7 +485,7 @@ class TestTemplates:
         assert "aastex631" in tex
 
     def test_render_keeps_full_document_when_section_content_is_fenced(self):
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.template_registry import render_paper
 
         config = PaperConfig(
             title="Fenced Content",
@@ -499,7 +499,7 @@ class TestTemplates:
         assert "E = mc^2" in tex
 
     def test_render_jhep_paper(self):
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.template_registry import render_paper
 
         config = PaperConfig(
             title="Loop Corrections",
@@ -517,7 +517,7 @@ class TestTemplates:
         assert r"\bibliographystyle{JHEP}" in tex
 
     def test_render_nature_affiliation_does_not_concatenate_small_with_text(self):
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.template_registry import render_paper
 
         config = PaperConfig(
             title="Nature Paper",
@@ -531,7 +531,7 @@ class TestTemplates:
         assert r"\smallInstitute" not in tex
 
     def test_render_with_figures(self):
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.template_registry import render_paper
 
         config = PaperConfig(
             title="Fig Paper",
@@ -547,7 +547,7 @@ class TestTemplates:
         assert "fig:fig:velocity" not in tex
 
     def test_render_with_appendix(self):
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.template_registry import render_paper
 
         config = PaperConfig(
             title="App Paper",
@@ -561,7 +561,7 @@ class TestTemplates:
         assert "Details" in tex
 
     def test_render_appends_required_acknowledgment_once(self):
-        from gpd.mcp.paper.template_registry import render_paper
+        from gpd.publication.template_registry import render_paper
 
         config = PaperConfig(
             title="Custom Acknowledgments",
@@ -593,7 +593,7 @@ class TestTemplates:
         assert config.acknowledgments == wrapped.strip()
 
     def test_unknown_template_raises(self):
-        from gpd.mcp.paper.template_registry import load_template
+        from gpd.publication.template_registry import load_template
 
         with pytest.raises(FileNotFoundError):
             load_template("nonexistent")

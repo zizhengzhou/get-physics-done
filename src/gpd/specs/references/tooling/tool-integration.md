@@ -60,11 +60,11 @@ Mathematica excels at:
 - Computations involving special functions, hypergeometric identities, or combinatorics
 - Visualization of complex mathematical objects
 
-Use a local Mathematica install when you need notebooks, local kernels, or `wolframscript` on the machine itself. Use the shared optional Wolfram integration when you want the runtime-agnostic remote MCP path managed through GPD config.
+Use a local Mathematica install when you need notebooks, local kernels, or `wolframscript` on the machine itself. GPD preflight checks the local executable and does not register a remote bridge.
 
-### Shared optional Wolfram integration
+### Local Wolfram capability
 
-The shared integration is config-only. Enable it with `gpd integrations enable wolfram` and inspect it with `gpd integrations status wolfram`. This does not install Mathematica, does not prove local `wolframscript` availability, and does not replace `gpd validate plan-preflight <PLAN.md>` for plan readiness.
+GPD uses the local `wolframscript` executable when a plan declares `tool: wolfram`. Check it with `wolframscript -version`; this does not install Mathematica and does not replace `gpd validate plan-preflight <PLAN.md>` for plan readiness.
 
 When a PLAN depends on this capability, declare it as `tool: wolfram` in `tool_requirements` so `gpd validate plan-preflight` can check availability before execution. Keep fallback paths explicit when SymPy or another standard tool can cover the same scientific goal.
 

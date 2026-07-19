@@ -5,15 +5,12 @@ Handles:
 - Frontmatter conversion: allowed-tools -> tools map, strip name field
 - Tool name mapping (follows OpenCode conventions as Copilot CLI tool
   surface is not yet fully documented)
-- copilot.json configuration (MCP server definitions)
 - Agent file conversion with translated frontmatter
 - Full install/uninstall support with file manifest
 
 Assumptions:
 - GitHub Copilot CLI uses a .copilot config directory
-- Configuration is stored in copilot.json (JSON format)
 - Command files use flat naming like OpenCode (command/gpd-help.md)
-- MCP server definitions follow the common {command, args, env} shape
 """
 
 from __future__ import annotations
@@ -22,7 +19,6 @@ import json
 import logging
 import re
 import shutil
-from collections.abc import Mapping
 from pathlib import Path
 
 from gpd.adapters.base import RuntimeAdapter
@@ -38,14 +34,13 @@ from gpd.adapters.flat_command_surface import (
 )
 from gpd.adapters.install_utils import (
     CACHE_DIR_NAME,
+    LEGACY_GPD_MCP_SERVER_KEYS,
     MANIFEST_NAME,
     PATCHES_DIR_NAME,
     UPDATE_CACHE_FILENAME,
     compile_markdown_for_runtime,
-    build_runtime_managed_mcp_servers,
     compute_path_prefix,
     convert_tool_references_in_body,
-    hook_python_interpreter,
     install_gpd_content,
     managed_hook_paths,
     prune_empty_ancestors,
@@ -61,7 +56,6 @@ from gpd.adapters.install_utils import (
 from gpd.adapters.runtime_catalog import get_manifest_metadata_list_policy_key, get_runtime_descriptor
 from gpd.adapters.tool_names import build_runtime_alias_map, reference_translation_map, translate_for_runtime
 from gpd.command_labels import rewrite_runtime_command_surfaces_to_public, validated_public_command_prefix
-from gpd.mcp import managed_integrations as _managed_integrations
 
 logger = logging.getLogger(__name__)
 
@@ -118,26 +112,10 @@ def _copilot_flat_command_policy() -> FlatCommandSurfacePolicy:
 def convert_tool_name(tool_name: str) -> str:
     """Convert a canonical GPD tool name or runtime alias to Copilot CLI format.
 
-    Copilot CLI keeps MCP tools as-is, so this never returns ``None``.
+    Unknown runtime tool labels are preserved, so this never returns ``None``.
     """
     mapped = translate_for_runtime(tool_name, _TOOL_NAME_MAP)
     return mapped if mapped is not None else tool_name
-
-
-def _project_managed_mcp_servers(
-    env: Mapping[str, str] | None = None,
-    *,
-    cwd: Path | None = None,
-) -> dict[str, dict[str, object]]:
-    """Project shared optional integrations into Copilot CLI's neutral MCP shape."""
-    return _managed_integrations.projected_managed_optional_mcp_servers(env, cwd=cwd)
-
-
-def _managed_mcp_server_keys() -> frozenset[str]:
-    """Return GPD-managed Copilot CLI MCP server keys, including optional integrations."""
-    from gpd.mcp.builtin_servers import GPD_MCP_SERVER_KEYS
-
-    return frozenset(set(GPD_MCP_SERVER_KEYS) | set(_managed_integrations.managed_optional_mcp_server_keys()))
 
 
 # ---------------------------------------------------------------------------
@@ -366,89 +344,11 @@ def _read_copilot_config(config_dir: Path) -> tuple[dict[str, object] | None, st
         return None, "malformed"
     if not isinstance(parsed, dict):
         return None, "malformed"
-    if not _copilot_mcp_shape_is_valid(parsed.get("mcp")):
-        return None, "malformed"
     return parsed, None
 
 
-def _copilot_mcp_shape_is_valid(mcp_value: object) -> bool:
-    if mcp_value is None:
-        return True
-    if not isinstance(mcp_value, dict):
-        return False
-    return all(isinstance(entry, dict) for entry in mcp_value.values())
-
-
-def configure_copilot_mcp(config_dir: Path) -> bool:
-    """Configure Copilot CLI MCP servers for GPD.
-
-    Writes MCP server definitions into copilot.json.
-    Returns True if config was modified.
-    """
-    config, config_parse_error = _read_copilot_config(config_dir)
-    if config_parse_error is not None:
-        raise RuntimeError("Copilot CLI copilot.json is malformed; refusing to overwrite it during install.")
-    config = config or {}
-
-    mcp_servers = build_runtime_managed_mcp_servers(
-        cwd=config_dir.parent,
-        python_path=hook_python_interpreter(),
-    )
-    if not mcp_servers:
-        return False
-
-    existing_mcp = config.get("mcp")
-    if not isinstance(existing_mcp, dict):
-        existing_mcp = {}
-
-    modified = False
-    for key, server_def in mcp_servers.items():
-        if existing_mcp.get(key) != server_def:
-            existing_mcp[key] = server_def
-            modified = True
-
-    if modified:
-        config["mcp"] = existing_mcp
-        _write_copilot_config(config_dir, config)
-
-    return modified
-
-
-def _write_mcp_servers_copilot(
-    config_dir: Path,
-    mcp_servers: dict[str, dict[str, object]],
-) -> int:
-    """Write MCP server definitions into copilot.json.
-
-    Returns the number of servers written.
-    """
-    config, config_parse_error = _read_copilot_config(config_dir)
-    if config_parse_error is not None:
-        raise RuntimeError("Copilot CLI copilot.json is malformed; refusing to overwrite it during install.")
-    config = config or {}
-
-    existing_mcp = config.get("mcp")
-    if not isinstance(existing_mcp, dict):
-        existing_mcp = {}
-
-    managed_keys = _managed_mcp_server_keys()
-    # Remove previously managed keys that are no longer in the new set.
-    for key in list(existing_mcp):
-        if key in managed_keys and key not in mcp_servers:
-            del existing_mcp[key]
-
-    count = 0
-    for key, server_def in mcp_servers.items():
-        existing_mcp[key] = server_def
-        count += 1
-
-    config["mcp"] = existing_mcp
-    _write_copilot_config(config_dir, config)
-    return count
-
-
 def _cleanup_copilot_config(config_dir: Path) -> list[str]:
-    """Remove GPD-managed entries from copilot.json.
+    """Remove entries written by legacy GPD MCP projections.
 
     Returns a list of descriptions of removed entries.
     """
@@ -457,17 +357,15 @@ def _cleanup_copilot_config(config_dir: Path) -> list[str]:
         return []
 
     removed: list[str] = []
-    managed_keys = _managed_mcp_server_keys()
-
     mcp = config.get("mcp")
     if isinstance(mcp, dict):
         mcp_removed = 0
         for key in list(mcp):
-            if key in managed_keys:
+            if key in LEGACY_GPD_MCP_SERVER_KEYS:
                 del mcp[key]
                 mcp_removed += 1
         if mcp_removed:
-            removed.append(f"{mcp_removed} MCP servers from copilot.json")
+            removed.append(f"{mcp_removed} legacy GPD MCP servers from copilot.json")
 
     if removed:
         if not config.get("mcp"):
@@ -561,7 +459,13 @@ def uninstall_copilot_cli(
     Removes GPD-specific files/directories, preserves user content.
     Returns a dict with counts of removed items.
     """
-    counts: dict[str, int] = {"commands": 0, "agents": 0, "hooks": 0, "dirs": 0, "mcp_servers": 0}
+    counts: dict[str, int] = {
+        "commands": 0,
+        "agents": 0,
+        "hooks": 0,
+        "dirs": 0,
+        "legacy_mcp_servers": 0,
+    }
     managed_hooks = managed_hook_paths(target_dir)
     tracked_command_files = _load_manifest_copilot_command_files(target_dir)
 
@@ -614,10 +518,10 @@ def uninstall_copilot_cli(
         if cache_path.is_file():
             cache_path.unlink()
 
-    # 5. Remove GPD-managed MCP servers from copilot.json
+    # 5. Remove configuration left by older GPD MCP projections.
     removed_config = _cleanup_copilot_config(config_dir)
     if removed_config:
-        counts["mcp_servers"] += len(removed_config)
+        counts["legacy_mcp_servers"] += len(removed_config)
 
     # Prune empty directories
     for path in (
@@ -687,7 +591,7 @@ class CopilotCliAdapter(RuntimeAdapter):
 
     def runtime_install_required_relpaths(self) -> tuple[str, ...]:
         """Return Copilot CLI-owned files required for a complete install."""
-        return ("copilot.json",)
+        return ()
 
     def missing_install_artifacts(self, target_dir: Path) -> tuple[str, ...]:
         """Return missing Copilot CLI install artifacts, including the command surface."""
@@ -773,35 +677,20 @@ class CopilotCliAdapter(RuntimeAdapter):
         self._hooks_count = 0
 
     def _configure_runtime(self, target_dir: Path, is_global: bool) -> dict[str, object]:
-        _, config_parse_error = _read_copilot_config(target_dir)
-        if config_parse_error is not None:
-            raise RuntimeError("Copilot CLI copilot.json is malformed; refusing to overwrite it during install.")
-
-        # Built-in MCP is opt-in through the explicit legacy-mcp profile.
-        project_cwd = None if is_global or getattr(self, "_install_explicit_target", False) else target_dir.parent
-        mcp_servers = build_runtime_managed_mcp_servers(
-            cwd=project_cwd,
-            python_path=hook_python_interpreter(),
-        )
-        mcp_count = 0
-        if mcp_servers:
-            mcp_count = _write_mcp_servers_copilot(target_dir, mcp_servers)
-        elif not (target_dir / "copilot.json").exists():
-            _write_copilot_config(target_dir, {})
+        del is_global
+        legacy_mcp_removed = _cleanup_copilot_config(target_dir)
 
         return {
             "target": str(target_dir),
             "hooks": getattr(self, "_hooks_count", 0),
             "gpd_files": getattr(self, "_gpd_files_count", 0),
-            "mcpServers": mcp_count,
+            "legacyMcpConfigRemoved": bool(legacy_mcp_removed),
         }
 
     def runtime_permissions_status(self, target_dir: Path, *, autonomy: str) -> dict[str, object]:
         """Report Copilot CLI permission status.
 
-        Copilot CLI does not have a documented approval/permission control,
-        but the adapter exposes copilot.json as its config-file surface so
-        that MCP server management works through the standard config path.
+        Copilot CLI does not have a documented approval/permission control.
         """
         config_path = target_dir / "copilot.json"
         desired_mode = "yolo" if autonomy == "yolo" else "default"
@@ -813,7 +702,7 @@ class CopilotCliAdapter(RuntimeAdapter):
             "requires_relaunch": False,
             "managed_by_gpd": False,
             "settings_path": str(config_path),
-            "message": f"{self.display_name} does not expose a runtime-managed permission surface; MCP servers are configured in copilot.json.",
+            "message": f"{self.display_name} does not expose a runtime-managed permission surface.",
         }
 
     def sync_runtime_permissions(self, target_dir: Path, *, autonomy: str) -> dict[str, object]:
@@ -858,8 +747,8 @@ class CopilotCliAdapter(RuntimeAdapter):
                 removed.append(f"{result['agents']} GPD agents")
             if result["hooks"]:
                 removed.append(f"{result['hooks']} GPD hooks")
-            if result["mcp_servers"]:
-                removed.append("copilot.json MCP servers")
+            if result["legacy_mcp_servers"]:
+                removed.append("copilot.json legacy GPD MCP servers")
 
             span.set_attribute("gpd.removed_count", len(removed))
             logger.info("Uninstalled GPD from %s: removed %d items", self.runtime_name, len(removed))
@@ -871,7 +760,6 @@ __all__ = [
     "CopilotCliAdapter",
     "convert_tool_name",
     "convert_to_copilot_frontmatter",
-    "configure_copilot_mcp",
     "copy_flattened_commands",
     "copy_agents_as_agent_files",
     "write_manifest",

@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 import pytest
 
-from gpd.mcp.paper.compiler import CompilationResult
-from gpd.mcp.paper.models import Author, PaperConfig, Section, derive_output_filename
+from gpd.publication.compiler import CompilationResult
+from gpd.publication.models import Author, PaperConfig, Section, derive_output_filename
 
 
 def _minimal_config(**overrides) -> PaperConfig:
@@ -111,7 +111,7 @@ class TestDeriveOutputFilename:
 
 
 def _journal_spec():
-    from gpd.mcp.paper.models import JournalSpec
+    from gpd.publication.models import JournalSpec
 
     return JournalSpec(
         key="prl",
@@ -131,13 +131,13 @@ class TestBuildPaperNaming:
     def test_build_paper_uses_derived_filename_for_tex(self, tmp_path: Path) -> None:
         config = _minimal_config(title="My Great Paper")
         with (
-            patch("gpd.mcp.paper.compiler.render_paper", return_value="\\documentclass{article}"),
-            patch("gpd.mcp.paper.compiler.get_journal_spec", return_value=_journal_spec()),
-            patch("gpd.mcp.paper.compiler.check_journal_dependencies", return_value=(False, ["missing"])),
-            patch("gpd.mcp.paper.compiler.build_artifact_manifest", return_value=None),
-            patch("gpd.mcp.paper.compiler.write_artifact_manifest"),
+            patch("gpd.publication.compiler.render_paper", return_value="\\documentclass{article}"),
+            patch("gpd.publication.compiler.get_journal_spec", return_value=_journal_spec()),
+            patch("gpd.publication.compiler.check_journal_dependencies", return_value=(False, ["missing"])),
+            patch("gpd.publication.compiler.build_artifact_manifest", return_value=None),
+            patch("gpd.publication.compiler.write_artifact_manifest"),
         ):
-            from gpd.mcp.paper.compiler import build_paper
+            from gpd.publication.compiler import build_paper
 
             asyncio.run(build_paper(config, tmp_path))
         assert (tmp_path / "my_great_paper.tex").exists()
@@ -146,13 +146,13 @@ class TestBuildPaperNaming:
     def test_build_paper_uses_explicit_output_filename(self, tmp_path: Path) -> None:
         config = _minimal_config(title="Ignored Title", output_filename="custom-output")
         with (
-            patch("gpd.mcp.paper.compiler.render_paper", return_value="\\documentclass{article}"),
-            patch("gpd.mcp.paper.compiler.get_journal_spec", return_value=_journal_spec()),
-            patch("gpd.mcp.paper.compiler.check_journal_dependencies", return_value=(False, ["missing"])),
-            patch("gpd.mcp.paper.compiler.build_artifact_manifest", return_value=None),
-            patch("gpd.mcp.paper.compiler.write_artifact_manifest"),
+            patch("gpd.publication.compiler.render_paper", return_value="\\documentclass{article}"),
+            patch("gpd.publication.compiler.get_journal_spec", return_value=_journal_spec()),
+            patch("gpd.publication.compiler.check_journal_dependencies", return_value=(False, ["missing"])),
+            patch("gpd.publication.compiler.build_artifact_manifest", return_value=None),
+            patch("gpd.publication.compiler.write_artifact_manifest"),
         ):
-            from gpd.mcp.paper.compiler import build_paper
+            from gpd.publication.compiler import build_paper
 
             asyncio.run(build_paper(config, tmp_path))
         assert (tmp_path / "custom-output.tex").exists()
@@ -161,13 +161,13 @@ class TestBuildPaperNaming:
     def test_build_paper_empty_title_uses_topic_neutral_default(self, tmp_path: Path) -> None:
         config = _minimal_constructed_config(title="")
         with (
-            patch("gpd.mcp.paper.compiler.render_paper", return_value="\\documentclass{article}"),
-            patch("gpd.mcp.paper.compiler.get_journal_spec", return_value=_journal_spec()),
-            patch("gpd.mcp.paper.compiler.check_journal_dependencies", return_value=(False, ["missing"])),
-            patch("gpd.mcp.paper.compiler.build_artifact_manifest", return_value=None),
-            patch("gpd.mcp.paper.compiler.write_artifact_manifest"),
+            patch("gpd.publication.compiler.render_paper", return_value="\\documentclass{article}"),
+            patch("gpd.publication.compiler.get_journal_spec", return_value=_journal_spec()),
+            patch("gpd.publication.compiler.check_journal_dependencies", return_value=(False, ["missing"])),
+            patch("gpd.publication.compiler.build_artifact_manifest", return_value=None),
+            patch("gpd.publication.compiler.write_artifact_manifest"),
         ):
-            from gpd.mcp.paper.compiler import build_paper
+            from gpd.publication.compiler import build_paper
 
             asyncio.run(build_paper(config, tmp_path))
         assert (tmp_path / "paper_draft.tex").exists()
@@ -182,14 +182,14 @@ class TestBuildPaperNaming:
             return CompilationResult(success=True, pdf_path=custom_pdf)
 
         with (
-            patch("gpd.mcp.paper.compiler.render_paper", return_value="\\documentclass{article}"),
-            patch("gpd.mcp.paper.compiler.get_journal_spec", return_value=_journal_spec()),
-            patch("gpd.mcp.paper.compiler.check_journal_dependencies", return_value=(True, [])),
-            patch("gpd.mcp.paper.compiler.build_artifact_manifest", return_value=None),
-            patch("gpd.mcp.paper.compiler.write_artifact_manifest"),
-            patch("gpd.mcp.paper.compiler.compile_paper", side_effect=mock_compile),
+            patch("gpd.publication.compiler.render_paper", return_value="\\documentclass{article}"),
+            patch("gpd.publication.compiler.get_journal_spec", return_value=_journal_spec()),
+            patch("gpd.publication.compiler.check_journal_dependencies", return_value=(True, [])),
+            patch("gpd.publication.compiler.build_artifact_manifest", return_value=None),
+            patch("gpd.publication.compiler.write_artifact_manifest"),
+            patch("gpd.publication.compiler.compile_paper", side_effect=mock_compile),
         ):
-            from gpd.mcp.paper.compiler import build_paper
+            from gpd.publication.compiler import build_paper
 
             output = asyncio.run(build_paper(config, tmp_path))
 

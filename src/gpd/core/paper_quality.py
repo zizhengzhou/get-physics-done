@@ -7,7 +7,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from gpd.mcp.paper.models import SUPPORTED_PAPER_JOURNALS
+from gpd.publication.models import SUPPORTED_PAPER_JOURNALS
 
 __all__ = [
     "Severity",

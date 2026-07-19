@@ -443,7 +443,7 @@ def test_preset_and_local_bridge_phrases_remain_command_oriented() -> None:
         "gpd observe execution",
         "gpd cost",
         "gpd presets list",
-        "gpd integrations status wolfram",
+        "wolframscript -version",
     ):
         _assert_machine_surface(bridge_inventory, f"local CLI bridge inventory {token}", token)
 

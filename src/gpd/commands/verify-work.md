@@ -45,26 +45,14 @@ help:
   root_detail_order: 120
 ---
 
-<objective>
-Run user-confirmed checks for an executed phase and write one authoritative
-VERIFICATION.md. Do not auto-plan, auto-repair, auto-execute, or auto-close.
-
-Output: `GPD/phases/XX-name/XX-VERIFICATION.md`. This workflow is only valid once the phase has reached the `phase_executed` state.
-</objective>
+<objective>After `phase_executed`, run confirmed checks and write one canonical
+VERIFICATION.md; do not auto-plan, repair, execute, or close.</objective>
 
 <execution_context>
 @{GPD_INSTALL_DIR}/workflows/verify-work/session-router.md
 </execution_context>
 
-<context>
-Phase: $ARGUMENTS (optional)
-- If provided: Verify specific phase (e.g., "4")
-- If not provided: Check for active sessions or prompt for phase
+<context>Phase: $ARGUMENTS (optional; otherwise ask for an executed phase).</context>
 
-</context>
-
-<process>
-Follow the included authority. Inventory risk, ask a lettered multi-select,
-confirm the exact set, and only then run the selected checks. MCP is not a
-required path.
-  </process>
+<process>Follow the included authority: ask a lettered multi-select, confirm it,
+then run the selected local checks.</process>

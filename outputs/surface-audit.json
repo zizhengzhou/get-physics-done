@@ -1,0 +1,2635 @@
+{
+  "schema_version": 1,
+  "evidence_policy": {
+    "direct": "explicit skill reference in user/assistant session turns",
+    "artifact_proxy": "workflow-shaped durable artifact; not proof of invocation",
+    "static_reference": "canonical source reference; never usage evidence"
+  },
+  "source_root": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd",
+  "project_roots": [
+    "C:\\Users\\42955\\OneDrive\\璁烘枃\\plan\\boostrap-curvature-spacetime\\GPD",
+    "C:\\Users\\42955\\OneDrive\\璁烘枃\\plan\\gravity-tree-amp-sewing\\GPD",
+    "C:\\Users\\42955\\OneDrive\\璁烘枃\\plan\\neutrino-magic\\GPD",
+    "C:\\Users\\42955\\OneDrive\\璁烘枃\\overleaf\\AxionCMBParameterResonance\\GPD",
+    "C:\\Users\\42955\\OneDrive\\璁烘枃\\overleaf\\DM-detection-NR\\GPD",
+    "C:\\Users\\42955\\OneDrive\\璁烘枃\\overleaf\\fermion production\\GPD",
+    "C:\\Users\\42955\\OneDrive\\璁烘枃\\overleaf\\Squezzing graviton detection\\GPD"
+  ],
+  "session_roots": [
+    "C:\\Users\\42955\\.codex",
+    "C:\\Users\\42955\\.claude"
+  ],
+  "session_files_scanned": 1138,
+  "disposition_policy": {
+    "CLI": "deterministic state/config/query/export operation",
+    "REDIRECT": "thin conversational router to a workflow or CLI",
+    "REVIEW": "research-lifecycle or publication behavior requiring user approval",
+    "KEEP": "no planned rewrite until usage or compatibility evidence requires review"
+  },
+  "surfaces": {
+    "gpd-add-phase": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 16,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\add-phase.md",
+        "canonical": {
+          "lines": 40,
+          "chars": 1152
+        },
+        "expanded": {
+          "lines": 175,
+          "chars": 4497
+        },
+        "installed_projection": {
+          "lines": 199,
+          "chars": 7591
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-add-todo": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 26,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\add-todo.md",
+        "canonical": {
+          "lines": 42,
+          "chars": 1416
+        },
+        "expanded": {
+          "lines": 232,
+          "chars": 7129
+        },
+        "installed_projection": {
+          "lines": 39,
+          "chars": 2612
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-arxiv-submission": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 15,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\arxiv-submission.md",
+        "canonical": {
+          "lines": 134,
+          "chars": 4993
+        },
+        "expanded": {
+          "lines": 277,
+          "chars": 11854
+        },
+        "installed_projection": {
+          "lines": 201,
+          "chars": 10588
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-audit-milestone": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 12,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\audit-milestone.md",
+        "canonical": {
+          "lines": 89,
+          "chars": 5019
+        },
+        "expanded": {
+          "lines": 523,
+          "chars": 20518
+        },
+        "installed_projection": {
+          "lines": 130,
+          "chars": 8420
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-autonomous": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 13,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\autonomous.md",
+        "canonical": {
+          "lines": 38,
+          "chars": 963
+        },
+        "expanded": {
+          "lines": 82,
+          "chars": 2283
+        },
+        "installed_projection": {
+          "lines": 99,
+          "chars": 5266
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-branch-hypothesis": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 167,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\branch-hypothesis.md",
+        "canonical": {
+          "lines": 50,
+          "chars": 1656
+        },
+        "expanded": {
+          "lines": 388,
+          "chars": 11272
+        },
+        "installed_projection": {
+          "lines": 419,
+          "chars": 14783
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-check-todos": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 13,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 2
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\check-todos.md",
+        "canonical": {
+          "lines": 37,
+          "chars": 1135
+        },
+        "expanded": {
+          "lines": 246,
+          "chars": 6922
+        },
+        "installed_projection": {
+          "lines": 39,
+          "chars": 2574
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-compact-state": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 11,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\compact-state.md",
+        "canonical": {
+          "lines": 50,
+          "chars": 1586
+        },
+        "expanded": {
+          "lines": 267,
+          "chars": 8538
+        },
+        "installed_projection": {
+          "lines": 40,
+          "chars": 2597
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-compare-branches": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 7,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\compare-branches.md",
+        "canonical": {
+          "lines": 37,
+          "chars": 1167
+        },
+        "expanded": {
+          "lines": 400,
+          "chars": 12656
+        },
+        "installed_projection": {
+          "lines": 426,
+          "chars": 15493
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-compare-experiment": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 7,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\compare-experiment.md",
+        "canonical": {
+          "lines": 96,
+          "chars": 3967
+        },
+        "expanded": {
+          "lines": 500,
+          "chars": 21594
+        },
+        "installed_projection": {
+          "lines": 133,
+          "chars": 7669
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-compare-results": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 8,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\compare-results.md",
+        "canonical": {
+          "lines": 74,
+          "chars": 2857
+        },
+        "expanded": {
+          "lines": 180,
+          "chars": 7761
+        },
+        "installed_projection": {
+          "lines": 200,
+          "chars": 10333
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-complete-milestone": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 163,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\complete-milestone.md",
+        "canonical": {
+          "lines": 62,
+          "chars": 1579
+        },
+        "expanded": {
+          "lines": 348,
+          "chars": 10580
+        },
+        "installed_projection": {
+          "lines": 96,
+          "chars": 4957
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-debug": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 114,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 4
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\debug.md",
+        "canonical": {
+          "lines": 52,
+          "chars": 2015
+        },
+        "expanded": {
+          "lines": 367,
+          "chars": 17187
+        },
+        "installed_projection": {
+          "lines": 88,
+          "chars": 5324
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-decisions": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 10,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\decisions.md",
+        "canonical": {
+          "lines": 32,
+          "chars": 737
+        },
+        "expanded": {
+          "lines": 176,
+          "chars": 4436
+        },
+        "installed_projection": {
+          "lines": 44,
+          "chars": 2647
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-derive-equation": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 88,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\derive-equation.md",
+        "canonical": {
+          "lines": 80,
+          "chars": 3130
+        },
+        "expanded": {
+          "lines": 422,
+          "chars": 18517
+        },
+        "installed_projection": {
+          "lines": 109,
+          "chars": 6240
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-digest-knowledge": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 26,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\digest-knowledge.md",
+        "canonical": {
+          "lines": 105,
+          "chars": 4633
+        },
+        "expanded": {
+          "lines": 335,
+          "chars": 13954
+        },
+        "installed_projection": {
+          "lines": 342,
+          "chars": 15771
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-dimensional-analysis": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 8,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\dimensional-analysis.md",
+        "canonical": {
+          "lines": 98,
+          "chars": 3805
+        },
+        "expanded": {
+          "lines": 416,
+          "chars": 16581
+        },
+        "installed_projection": {
+          "lines": 125,
+          "chars": 6891
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-discover": {
+      "kind": "skill",
+      "disposition": "REDIRECT",
+      "usage": {
+        "direct": 20,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\discover.md",
+        "canonical": {
+          "lines": 126,
+          "chars": 5177
+        },
+        "expanded": {
+          "lines": 486,
+          "chars": 19471
+        },
+        "installed_projection": {
+          "lines": 152,
+          "chars": 8085
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-discuss-phase": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 627,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\discuss-phase.md",
+        "canonical": {
+          "lines": 38,
+          "chars": 1125
+        },
+        "expanded": {
+          "lines": 133,
+          "chars": 4812
+        },
+        "installed_projection": {
+          "lines": 75,
+          "chars": 4472
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-error-patterns": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 7,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\error-patterns.md",
+        "canonical": {
+          "lines": 120,
+          "chars": 2836
+        },
+        "expanded": {
+          "lines": 267,
+          "chars": 6792
+        },
+        "installed_projection": {
+          "lines": 39,
+          "chars": 2599
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-error-propagation": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 8,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\error-propagation.md",
+        "canonical": {
+          "lines": 51,
+          "chars": 1568
+        },
+        "expanded": {
+          "lines": 442,
+          "chars": 18774
+        },
+        "installed_projection": {
+          "lines": 88,
+          "chars": 4884
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-execute-phase": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 2397,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\execute-phase.md",
+        "canonical": {
+          "lines": 39,
+          "chars": 1041
+        },
+        "expanded": {
+          "lines": 123,
+          "chars": 4599
+        },
+        "installed_projection": {
+          "lines": 99,
+          "chars": 5314
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-explain": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 36,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 2
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\explain.md",
+        "canonical": {
+          "lines": 88,
+          "chars": 2627
+        },
+        "expanded": {
+          "lines": 311,
+          "chars": 12486
+        },
+        "installed_projection": {
+          "lines": 119,
+          "chars": 5916
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-export": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 8,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\export.md",
+        "canonical": {
+          "lines": 65,
+          "chars": 2338
+        },
+        "expanded": {
+          "lines": 473,
+          "chars": 14540
+        },
+        "installed_projection": {
+          "lines": 40,
+          "chars": 2606
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-export-logs": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 9,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\export-logs.md",
+        "canonical": {
+          "lines": 84,
+          "chars": 3622
+        },
+        "expanded": {
+          "lines": 258,
+          "chars": 9836
+        },
+        "installed_projection": {
+          "lines": 39,
+          "chars": 2633
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-graph": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 7,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\graph.md",
+        "canonical": {
+          "lines": 83,
+          "chars": 2660
+        },
+        "expanded": {
+          "lines": 345,
+          "chars": 10787
+        },
+        "installed_projection": {
+          "lines": 39,
+          "chars": 2571
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-health": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 36,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\health.md",
+        "canonical": {
+          "lines": 108,
+          "chars": 3265
+        },
+        "expanded": {
+          "lines": 108,
+          "chars": 3265
+        },
+        "installed_projection": {
+          "lines": 40,
+          "chars": 2551
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-help": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 65,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 34
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\help.md",
+        "canonical": {
+          "lines": 118,
+          "chars": 5858
+        },
+        "expanded": {
+          "lines": 118,
+          "chars": 5858
+        },
+        "installed_projection": {
+          "lines": 34,
+          "chars": 2481
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-insert-phase": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 13,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\insert-phase.md",
+        "canonical": {
+          "lines": 48,
+          "chars": 1719
+        },
+        "expanded": {
+          "lines": 203,
+          "chars": 6090
+        },
+        "installed_projection": {
+          "lines": 227,
+          "chars": 9144
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-limiting-cases": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 8,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\limiting-cases.md",
+        "canonical": {
+          "lines": 85,
+          "chars": 2562
+        },
+        "expanded": {
+          "lines": 327,
+          "chars": 11880
+        },
+        "installed_projection": {
+          "lines": 112,
+          "chars": 5653
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-list-phase-assumptions": {
+      "kind": "skill",
+      "disposition": "REDIRECT",
+      "usage": {
+        "direct": 21,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\list-phase-assumptions.md",
+        "canonical": {
+          "lines": 115,
+          "chars": 4358
+        },
+        "expanded": {
+          "lines": 398,
+          "chars": 14258
+        },
+        "installed_projection": {
+          "lines": 148,
+          "chars": 7716
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-literature-review": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 28,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\literature-review.md",
+        "canonical": {
+          "lines": 71,
+          "chars": 2843
+        },
+        "expanded": {
+          "lines": 178,
+          "chars": 7470
+        },
+        "installed_projection": {
+          "lines": 126,
+          "chars": 7355
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-map-research": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 41,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\map-research.md",
+        "canonical": {
+          "lines": 41,
+          "chars": 1745
+        },
+        "expanded": {
+          "lines": 203,
+          "chars": 7532
+        },
+        "installed_projection": {
+          "lines": 101,
+          "chars": 6415
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-merge-phases": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 6,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\merge-phases.md",
+        "canonical": {
+          "lines": 40,
+          "chars": 1059
+        },
+        "expanded": {
+          "lines": 392,
+          "chars": 12312
+        },
+        "installed_projection": {
+          "lines": 419,
+          "chars": 17356
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-new-milestone": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 11,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\new-milestone.md",
+        "canonical": {
+          "lines": 72,
+          "chars": 2615
+        },
+        "expanded": {
+          "lines": 151,
+          "chars": 5482
+        },
+        "installed_projection": {
+          "lines": 126,
+          "chars": 6838
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-new-project": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 163,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\new-project.md",
+        "canonical": {
+          "lines": 114,
+          "chars": 5622
+        },
+        "expanded": {
+          "lines": 208,
+          "chars": 9357
+        },
+        "installed_projection": {
+          "lines": 154,
+          "chars": 9116
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-numerical-convergence": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 16,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\numerical-convergence.md",
+        "canonical": {
+          "lines": 92,
+          "chars": 3329
+        },
+        "expanded": {
+          "lines": 312,
+          "chars": 12094
+        },
+        "installed_projection": {
+          "lines": 121,
+          "chars": 6429
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-parameter-sweep": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 9,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\parameter-sweep.md",
+        "canonical": {
+          "lines": 85,
+          "chars": 2333
+        },
+        "expanded": {
+          "lines": 371,
+          "chars": 14666
+        },
+        "installed_projection": {
+          "lines": 117,
+          "chars": 5495
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-pause-work": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 7,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\pause-work.md",
+        "canonical": {
+          "lines": 29,
+          "chars": 703
+        },
+        "expanded": {
+          "lines": 308,
+          "chars": 13406
+        },
+        "installed_projection": {
+          "lines": 332,
+          "chars": 16745
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-peer-review": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 35,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\peer-review.md",
+        "canonical": {
+          "lines": 200,
+          "chars": 10563
+        },
+        "expanded": {
+          "lines": 321,
+          "chars": 16056
+        },
+        "installed_projection": {
+          "lines": 271,
+          "chars": 15989
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-plan-milestone-gaps": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 6,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\plan-milestone-gaps.md",
+        "canonical": {
+          "lines": 68,
+          "chars": 3658
+        },
+        "expanded": {
+          "lines": 362,
+          "chars": 11565
+        },
+        "installed_projection": {
+          "lines": 393,
+          "chars": 14756
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-plan-phase": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 1228,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\plan-phase.md",
+        "canonical": {
+          "lines": 39,
+          "chars": 1379
+        },
+        "expanded": {
+          "lines": 136,
+          "chars": 5043
+        },
+        "installed_projection": {
+          "lines": 99,
+          "chars": 5479
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-progress": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 39,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 2
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\progress.md",
+        "canonical": {
+          "lines": 44,
+          "chars": 1371
+        },
+        "expanded": {
+          "lines": 385,
+          "chars": 15688
+        },
+        "installed_projection": {
+          "lines": 76,
+          "chars": 4447
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-quick": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 63,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\quick.md",
+        "canonical": {
+          "lines": 34,
+          "chars": 783
+        },
+        "expanded": {
+          "lines": 115,
+          "chars": 3483
+        },
+        "installed_projection": {
+          "lines": 92,
+          "chars": 5093
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-reapply-patches": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 27,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\reapply-patches.md",
+        "canonical": {
+          "lines": 38,
+          "chars": 922
+        },
+        "expanded": {
+          "lines": 156,
+          "chars": 4676
+        },
+        "installed_projection": {
+          "lines": 42,
+          "chars": 2651
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-record-backtrack": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 8,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\record-backtrack.md",
+        "canonical": {
+          "lines": 41,
+          "chars": 1276
+        },
+        "expanded": {
+          "lines": 253,
+          "chars": 10554
+        },
+        "installed_projection": {
+          "lines": 40,
+          "chars": 2676
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-record-insight": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 8,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\record-insight.md",
+        "canonical": {
+          "lines": 40,
+          "chars": 1031
+        },
+        "expanded": {
+          "lines": 166,
+          "chars": 5019
+        },
+        "installed_projection": {
+          "lines": 39,
+          "chars": 2638
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-regression-check": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 7,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\regression-check.md",
+        "canonical": {
+          "lines": 58,
+          "chars": 2308
+        },
+        "expanded": {
+          "lines": 185,
+          "chars": 6842
+        },
+        "installed_projection": {
+          "lines": 210,
+          "chars": 9501
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-remove-phase": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 8,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\remove-phase.md",
+        "canonical": {
+          "lines": 48,
+          "chars": 1597
+        },
+        "expanded": {
+          "lines": 236,
+          "chars": 6196
+        },
+        "installed_projection": {
+          "lines": 261,
+          "chars": 9411
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-research-phase": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 9,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\research-phase.md",
+        "canonical": {
+          "lines": 47,
+          "chars": 1533
+        },
+        "expanded": {
+          "lines": 221,
+          "chars": 7563
+        },
+        "installed_projection": {
+          "lines": 105,
+          "chars": 6335
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-respond-to-referees": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 15,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\respond-to-referees.md",
+        "canonical": {
+          "lines": 115,
+          "chars": 5433
+        },
+        "expanded": {
+          "lines": 310,
+          "chars": 14269
+        },
+        "installed_projection": {
+          "lines": 179,
+          "chars": 10946
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-resume-work": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 957,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\resume-work.md",
+        "canonical": {
+          "lines": 34,
+          "chars": 1182
+        },
+        "expanded": {
+          "lines": 123,
+          "chars": 6961
+        },
+        "installed_projection": {
+          "lines": 88,
+          "chars": 5032
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-review-knowledge": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 15,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 2
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\review-knowledge.md",
+        "canonical": {
+          "lines": 118,
+          "chars": 5135
+        },
+        "expanded": {
+          "lines": 345,
+          "chars": 13549
+        },
+        "installed_projection": {
+          "lines": 150,
+          "chars": 9351
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-revise-phase": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 17,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\revise-phase.md",
+        "canonical": {
+          "lines": 52,
+          "chars": 1902
+        },
+        "expanded": {
+          "lines": 480,
+          "chars": 14663
+        },
+        "installed_projection": {
+          "lines": 507,
+          "chars": 18107
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-route": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 10,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\route.md",
+        "canonical": {
+          "lines": 59,
+          "chars": 2533
+        },
+        "expanded": {
+          "lines": 193,
+          "chars": 7694
+        },
+        "installed_projection": {
+          "lines": 214,
+          "chars": 10261
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-sensitivity-analysis": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 9,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\sensitivity-analysis.md",
+        "canonical": {
+          "lines": 93,
+          "chars": 3419
+        },
+        "expanded": {
+          "lines": 329,
+          "chars": 12636
+        },
+        "installed_projection": {
+          "lines": 121,
+          "chars": 6399
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-set-profile": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 8,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\set-profile.md",
+        "canonical": {
+          "lines": 38,
+          "chars": 2365
+        },
+        "expanded": {
+          "lines": 176,
+          "chars": 9613
+        },
+        "installed_projection": {
+          "lines": 38,
+          "chars": 2602
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-set-tier-models": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 12,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\set-tier-models.md",
+        "canonical": {
+          "lines": 49,
+          "chars": 1686
+        },
+        "expanded": {
+          "lines": 220,
+          "chars": 8606
+        },
+        "installed_projection": {
+          "lines": 39,
+          "chars": 2660
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-settings": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 42,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\settings.md",
+        "canonical": {
+          "lines": 40,
+          "chars": 1807
+        },
+        "expanded": {
+          "lines": 382,
+          "chars": 19896
+        },
+        "installed_projection": {
+          "lines": 39,
+          "chars": 2708
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-show-phase": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 12,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\show-phase.md",
+        "canonical": {
+          "lines": 98,
+          "chars": 2867
+        },
+        "expanded": {
+          "lines": 351,
+          "chars": 9655
+        },
+        "installed_projection": {
+          "lines": 44,
+          "chars": 2655
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-slides": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 10,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\slides.md",
+        "canonical": {
+          "lines": 87,
+          "chars": 2985
+        },
+        "expanded": {
+          "lines": 256,
+          "chars": 12015
+        },
+        "installed_projection": {
+          "lines": 284,
+          "chars": 14506
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-start": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 23,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\start.md",
+        "canonical": {
+          "lines": 44,
+          "chars": 2759
+        },
+        "expanded": {
+          "lines": 299,
+          "chars": 20127
+        },
+        "installed_projection": {
+          "lines": 89,
+          "chars": 6746
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-suggest-next": {
+      "kind": "skill",
+      "disposition": "REDIRECT",
+      "usage": {
+        "direct": 1491,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\suggest-next.md",
+        "canonical": {
+          "lines": 101,
+          "chars": 3421
+        },
+        "expanded": {
+          "lines": 101,
+          "chars": 3421
+        },
+        "installed_projection": {
+          "lines": 126,
+          "chars": 6123
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-sync-state": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 148,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\sync-state.md",
+        "canonical": {
+          "lines": 45,
+          "chars": 1281
+        },
+        "expanded": {
+          "lines": 115,
+          "chars": 3913
+        },
+        "installed_projection": {
+          "lines": 40,
+          "chars": 2599
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-tangent": {
+      "kind": "skill",
+      "disposition": "REDIRECT",
+      "usage": {
+        "direct": 162,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\tangent.md",
+        "canonical": {
+          "lines": 60,
+          "chars": 2018
+        },
+        "expanded": {
+          "lines": 216,
+          "chars": 8437
+        },
+        "installed_projection": {
+          "lines": 241,
+          "chars": 11323
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-tour": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 17,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\tour.md",
+        "canonical": {
+          "lines": 46,
+          "chars": 1719
+        },
+        "expanded": {
+          "lines": 233,
+          "chars": 10263
+        },
+        "installed_projection": {
+          "lines": 36,
+          "chars": 2549
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-undo": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 10,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\undo.md",
+        "canonical": {
+          "lines": 50,
+          "chars": 1899
+        },
+        "expanded": {
+          "lines": 353,
+          "chars": 11588
+        },
+        "installed_projection": {
+          "lines": 39,
+          "chars": 2549
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-update": {
+      "kind": "skill",
+      "disposition": "CLI",
+      "usage": {
+        "direct": 28,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 1
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\update.md",
+        "canonical": {
+          "lines": 30,
+          "chars": 706
+        },
+        "expanded": {
+          "lines": 278,
+          "chars": 7970
+        },
+        "installed_projection": {
+          "lines": 37,
+          "chars": 2544
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-validate-conventions": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 557,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\validate-conventions.md",
+        "canonical": {
+          "lines": 42,
+          "chars": 1344
+        },
+        "expanded": {
+          "lines": 276,
+          "chars": 10762
+        },
+        "installed_projection": {
+          "lines": 301,
+          "chars": 14540
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-verify-work": {
+      "kind": "skill",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 482,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\verify-work.md",
+        "canonical": {
+          "lines": 58,
+          "chars": 1578
+        },
+        "expanded": {
+          "lines": 154,
+          "chars": 5564
+        },
+        "installed_projection": {
+          "lines": 125,
+          "chars": 7422
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-write-paper": {
+      "kind": "skill",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 34,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 0
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\commands\\write-paper.md",
+        "canonical": {
+          "lines": 158,
+          "chars": 6196
+        },
+        "expanded": {
+          "lines": 346,
+          "chars": 15680
+        },
+        "installed_projection": {
+          "lines": 220,
+          "chars": 11691
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-bibliographer": {
+      "kind": "agent",
+      "disposition": "REVIEW",
+      "usage": {
+        "direct": 98,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 23
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-bibliographer.md",
+        "canonical": {
+          "lines": 136,
+          "chars": 5800
+        },
+        "expanded": {
+          "lines": 136,
+          "chars": 5800
+        },
+        "installed_projection": {
+          "lines": 167,
+          "chars": 7595
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-check-proof": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 983,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 52
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-check-proof.md",
+        "canonical": {
+          "lines": 81,
+          "chars": 6231
+        },
+        "expanded": {
+          "lines": 81,
+          "chars": 6231
+        },
+        "installed_projection": {
+          "lines": 109,
+          "chars": 7982
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-consistency-checker": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 279,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 27
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-consistency-checker.md",
+        "canonical": {
+          "lines": 69,
+          "chars": 4112
+        },
+        "expanded": {
+          "lines": 69,
+          "chars": 4112
+        },
+        "installed_projection": {
+          "lines": 97,
+          "chars": 5821
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-debugger": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 260,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 31
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-debugger.md",
+        "canonical": {
+          "lines": 245,
+          "chars": 9482
+        },
+        "expanded": {
+          "lines": 245,
+          "chars": 9482
+        },
+        "installed_projection": {
+          "lines": 277,
+          "chars": 11221
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-executor": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 537,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 60
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-executor.md",
+        "canonical": {
+          "lines": 300,
+          "chars": 14195
+        },
+        "expanded": {
+          "lines": 300,
+          "chars": 14195
+        },
+        "installed_projection": {
+          "lines": 354,
+          "chars": 17456
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-experiment-designer": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 141,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 10
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-experiment-designer.md",
+        "canonical": {
+          "lines": 360,
+          "chars": 21300
+        },
+        "expanded": {
+          "lines": 360,
+          "chars": 21300
+        },
+        "installed_projection": {
+          "lines": 414,
+          "chars": 24454
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-literature-reviewer": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 31,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 13
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-literature-reviewer.md",
+        "canonical": {
+          "lines": 395,
+          "chars": 14820
+        },
+        "expanded": {
+          "lines": 395,
+          "chars": 14820
+        },
+        "installed_projection": {
+          "lines": 425,
+          "chars": 16573
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-notation-coordinator": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 202,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 29
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-notation-coordinator.md",
+        "canonical": {
+          "lines": 301,
+          "chars": 20023
+        },
+        "expanded": {
+          "lines": 301,
+          "chars": 20023
+        },
+        "installed_projection": {
+          "lines": 355,
+          "chars": 23097
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-paper-writer": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 40,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 45
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-paper-writer.md",
+        "canonical": {
+          "lines": 416,
+          "chars": 26872
+        },
+        "expanded": {
+          "lines": 416,
+          "chars": 26872
+        },
+        "installed_projection": {
+          "lines": 471,
+          "chars": 30085
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-phase-researcher": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 52,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 36
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-phase-researcher.md",
+        "canonical": {
+          "lines": 370,
+          "chars": 15315
+        },
+        "expanded": {
+          "lines": 370,
+          "chars": 15315
+        },
+        "installed_projection": {
+          "lines": 400,
+          "chars": 17088
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-plan-checker": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 91,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 23
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-plan-checker.md",
+        "canonical": {
+          "lines": 351,
+          "chars": 19874
+        },
+        "expanded": {
+          "lines": 351,
+          "chars": 19874
+        },
+        "installed_projection": {
+          "lines": 404,
+          "chars": 23037
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-planner": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 171,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 59
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-planner.md",
+        "canonical": {
+          "lines": 453,
+          "chars": 27016
+        },
+        "expanded": {
+          "lines": 453,
+          "chars": 27016
+        },
+        "installed_projection": {
+          "lines": 507,
+          "chars": 30356
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-project-researcher": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 54,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 31
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-project-researcher.md",
+        "canonical": {
+          "lines": 274,
+          "chars": 12605
+        },
+        "expanded": {
+          "lines": 274,
+          "chars": 12605
+        },
+        "installed_projection": {
+          "lines": 328,
+          "chars": 15692
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-referee": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 80,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 21
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-referee.md",
+        "canonical": {
+          "lines": 395,
+          "chars": 29785
+        },
+        "expanded": {
+          "lines": 395,
+          "chars": 29785
+        },
+        "installed_projection": {
+          "lines": 444,
+          "chars": 32639
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-research-mapper": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 48,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 26
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-research-mapper.md",
+        "canonical": {
+          "lines": 356,
+          "chars": 18853
+        },
+        "expanded": {
+          "lines": 356,
+          "chars": 18853
+        },
+        "installed_projection": {
+          "lines": 410,
+          "chars": 21993
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-review-literature": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 30,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 10
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-review-literature.md",
+        "canonical": {
+          "lines": 53,
+          "chars": 2591
+        },
+        "expanded": {
+          "lines": 53,
+          "chars": 2591
+        },
+        "installed_projection": {
+          "lines": 83,
+          "chars": 4346
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-review-math": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 37,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 10
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-review-math.md",
+        "canonical": {
+          "lines": 54,
+          "chars": 3343
+        },
+        "expanded": {
+          "lines": 54,
+          "chars": 3343
+        },
+        "installed_projection": {
+          "lines": 82,
+          "chars": 5073
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-review-physics": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 57,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 10
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-review-physics.md",
+        "canonical": {
+          "lines": 54,
+          "chars": 2840
+        },
+        "expanded": {
+          "lines": 54,
+          "chars": 2840
+        },
+        "installed_projection": {
+          "lines": 82,
+          "chars": 4570
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-review-reader": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 36,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 11
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-review-reader.md",
+        "canonical": {
+          "lines": 52,
+          "chars": 3166
+        },
+        "expanded": {
+          "lines": 52,
+          "chars": 3166
+        },
+        "installed_projection": {
+          "lines": 80,
+          "chars": 4889
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-review-significance": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 32,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 11
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-review-significance.md",
+        "canonical": {
+          "lines": 54,
+          "chars": 2790
+        },
+        "expanded": {
+          "lines": 54,
+          "chars": 2790
+        },
+        "installed_projection": {
+          "lines": 84,
+          "chars": 4545
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-roadmapper": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 51,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 27
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-roadmapper.md",
+        "canonical": {
+          "lines": 415,
+          "chars": 22021
+        },
+        "expanded": {
+          "lines": 415,
+          "chars": 22021
+        },
+        "installed_projection": {
+          "lines": 467,
+          "chars": 25063
+        },
+        "projection_error": null
+      }
+    },
+    "gpd-verifier": {
+      "kind": "agent",
+      "disposition": "KEEP",
+      "usage": {
+        "direct": 567,
+        "direct_session_projects": [],
+        "artifact_proxy": 0,
+        "artifact_proxy_projects": [],
+        "artifact_proxy_files": [],
+        "static_reference": 47
+      },
+      "sizes": {
+        "path": "C:\\Users\\42955\\Documents\\GPD\\src\\gpd\\agents\\gpd-verifier.md",
+        "canonical": {
+          "lines": 363,
+          "chars": 25076
+        },
+        "expanded": {
+          "lines": 363,
+          "chars": 25076
+        },
+        "installed_projection": {
+          "lines": 412,
+          "chars": 27757
+        },
+        "projection_error": null
+      }
+    }
+  }
+}

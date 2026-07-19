@@ -3709,7 +3709,6 @@ def init_new_project(cwd: Path, stage: str | None = None) -> dict:
             {
                 # Models
                 "researcher_model": _resolve_model(project_cwd, "gpd-project-researcher", config),
-                "synthesizer_model": _resolve_model(project_cwd, "gpd-research-synthesizer", config),
                 "roadmapper_model": _resolve_model(project_cwd, "gpd-roadmapper", config),
             }
         )
@@ -3729,10 +3728,6 @@ def init_new_project(cwd: Path, stage: str | None = None) -> dict:
             _staged_scalar_field_provider(
                 "researcher_model",
                 lambda: _resolve_model(project_cwd, "gpd-project-researcher", config),
-            ),
-            _staged_scalar_field_provider(
-                "synthesizer_model",
-                lambda: _resolve_model(project_cwd, "gpd-research-synthesizer", config),
             ),
             _staged_scalar_field_provider(
                 "roadmapper_model",
@@ -3799,7 +3794,6 @@ def init_new_milestone(cwd: Path, stage: str | None = None) -> dict:
             {
                 # Models
                 "researcher_model": _resolve_model(effective_cwd, "gpd-project-researcher", config),
-                "synthesizer_model": _resolve_model(effective_cwd, "gpd-research-synthesizer", config),
                 "roadmapper_model": _resolve_model(effective_cwd, "gpd-roadmapper", config),
             }
         )
@@ -3821,10 +3815,6 @@ def init_new_milestone(cwd: Path, stage: str | None = None) -> dict:
             _staged_scalar_field_provider(
                 "researcher_model",
                 lambda: _resolve_model(effective_cwd, "gpd-project-researcher", config),
-            ),
-            _staged_scalar_field_provider(
-                "synthesizer_model",
-                lambda: _resolve_model(effective_cwd, "gpd-research-synthesizer", config),
             ),
             _staged_scalar_field_provider(
                 "roadmapper_model",

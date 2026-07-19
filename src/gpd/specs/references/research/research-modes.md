@@ -115,14 +115,11 @@ Explore and adaptive modes widen comparison and tangent surfacing, but they do *
 | **exploit** | Precision design. Tight parameter ranges around known interesting regions. Maximum convergence depth (5+ values per parameter). Highest statistical standards. Every simulation point serves the final result. |
 | **adaptive** | Start exploratory while key regimes or observables are still uncertain, then tighten to exploit-style precision after the decisive regime is identified. |
 
-### gpd-research-synthesizer
+### Literature synthesis (root)
 
-| Mode | Behavior |
-|---|---|
-| **explore** | Multi-approach synthesis. Present all viable methods with tradeoffs without picking a winner. Cross-validation matrix includes ALL pairwise comparisons. Flag complementary approaches as tangent candidates for optional parallel investigation rather than assuming new branches. |
-| **balanced** | Standard synthesis. Recommend a single approach based on evidence weight. Present alternatives briefly. Standard cross-validation matrix. |
-| **exploit** | Focused synthesis. Distill the single recommended approach with maximum implementation detail. Skip alternative comparison — extract every actionable detail for the executor. |
-| **adaptive** | Stay multi-approach until decisive evidence or an explicit approach lock exists, then focus synthesis on the locked method. |
+The root synthesizes scout artifacts in the current context. Preserve the
+active research mode when weighing breadth versus focus, but do not dispatch a
+separate synthesis role or add a model-selection field for it.
 
 ### gpd-roadmapper
 

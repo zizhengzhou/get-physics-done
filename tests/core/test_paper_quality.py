@@ -532,7 +532,7 @@ def test_score_paper_quality_applies_journal_adjustments():
 
 def test_builder_journals_have_scorer_rules_or_explicit_fallbacks() -> None:
     from gpd.core.paper_quality import BUILDER_SCORER_FALLBACKS, JOURNAL_RULES, SCORING_ONLY_JOURNALS
-    from gpd.mcp.paper.models import SUPPORTED_PAPER_JOURNALS
+    from gpd.publication.models import SUPPORTED_PAPER_JOURNALS
 
     supported_scorer_or_fallback = set(JOURNAL_RULES) | set(BUILDER_SCORER_FALLBACKS)
     assert set(SUPPORTED_PAPER_JOURNALS) <= supported_scorer_or_fallback

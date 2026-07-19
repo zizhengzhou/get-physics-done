@@ -19,12 +19,8 @@ help:
 ---
 
 
-<objective>
-Execute one small research task after a brief discussion and user-approved
-in-chat mini-plan. The current thread normally performs the work directly,
-writes one SUMMARY, and asks whether to run an independent check. Do not invoke
-a planner or create PLAN.md by default.
-</objective>
+<objective>Run one bounded task from an approved in-chat mini-plan to one
+SUMMARY, with no planner or default PLAN.md.</objective>
 
 <execution_context>
 @{GPD_INSTALL_DIR}/workflows/quick/task-bootstrap.md
@@ -34,6 +30,5 @@ a planner or create PLAN.md by default.
 @GPD/STATE.md
 </context>
 
-<process>Follow the included authority. Root owns execution, optional bounded
-child use, SUMMARY validation, shared-state application, Git, and promotion to
-a normal phase when quick scope is exceeded.</process>
+<process>Follow the authority; root owns artifacts, shared state, Git, and
+scope promotion.</process>

@@ -595,7 +595,7 @@ def test_manuscript_theorem_language_scan_returns_false_for_binary_pdf_without_t
     (tmp_path / "GPD" / "review").mkdir(parents=True, exist_ok=True)
     manuscript_path = _write_binary_pdf(tmp_path / "paper" / f"{CANONICAL_MANUSCRIPT_STEM}.pdf")
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_latex_compiler", lambda compiler: None)
+    monkeypatch.setattr("gpd.publication.compiler.find_latex_compiler", lambda compiler: None)
 
     assert manuscript_has_theorem_bearing_language(tmp_path, manuscript_path) is False
 

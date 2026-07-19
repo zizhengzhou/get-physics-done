@@ -88,6 +88,7 @@ def target_dir_matches_global(
     *,
     cwd: Path,
     action: str,
+    home: Path | None = None,
     adapter_lookup: Callable[[str], object] | None = None,
 ) -> bool:
     """Return whether an explicit target-dir names the runtime's global config dir."""
@@ -103,7 +104,7 @@ def target_dir_matches_global(
         try:
             return any(
                 resolved_target == candidate.expanduser().resolve(strict=False)
-                for candidate in resolve_global_config_dir_candidates(descriptor)
+                for candidate in resolve_global_config_dir_candidates(descriptor, home=home)
             )
         except (AttributeError, TypeError, ValueError):
             return False

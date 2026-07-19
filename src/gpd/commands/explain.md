@@ -28,7 +28,6 @@ allowed-tools:
   - shell
   - search_files
   - find_files
-  - task
   - web_search
   - web_fetch
   - ask_user
@@ -46,9 +45,7 @@ help:
 <objective>
 Route a request for a rigorous explanation into the workflow-owned implementation.
 
-This wrapper owns command-context validation and the public output-root boundary only. The same-named workflow owns scope clarification, context gathering, explainer delegation, citation audit, result lookup, and reporting.
-
-**Why subagent:** Fresh context lets `gpd-explainer` handle the explanation and `gpd-bibliographer` audit citations without bloating the orchestrator.
+This wrapper owns command-context validation and the public output-root boundary only. The same-named workflow owns scope clarification, context gathering, result lookup, explanation, and reporting in the current thread.
 </objective>
 
 <execution_context>
@@ -78,7 +75,7 @@ fi
 
 ## 1. Parse Request
 
-Let the included workflow handle target clarification, project/standalone mode, result-registry lookup, explainer delegation, citation auditing, and final reporting.
+Let the included workflow handle target clarification, project/standalone mode, result-registry lookup, citation boundaries, and final reporting.
 
 Follow the included explain workflow end-to-end.
 </process>

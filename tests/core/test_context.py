@@ -915,9 +915,7 @@ class TestInitExecutePhase:
             extension["bundle_id"] == "numerical-relativity" for extension in ctx["protocol_bundle_verifier_extensions"]
         )
 
-    def test_protocol_bundle_verifier_extensions_match_mcp_bundle_checklist(self, tmp_path: Path) -> None:
-        from gpd.mcp.servers.verification_server import get_bundle_checklist
-
+    def test_protocol_bundle_verifier_extensions_are_self_contained(self, tmp_path: Path) -> None:
         _setup_project(tmp_path)
         phase_dir = _create_phase_dir(tmp_path, "01-setup")
         (phase_dir / "a-PLAN.md").write_text("plan", encoding="utf-8")
@@ -925,10 +923,11 @@ class TestInitExecutePhase:
         _write_bundle_ready_contract_state(tmp_path)
 
         ctx = init_execute_phase(tmp_path, "1")
-        checklist = get_bundle_checklist(ctx["selected_protocol_bundle_ids"])
+        extensions = ctx["protocol_bundle_verifier_extensions"]
 
-        assert checklist["found"] is True
-        assert checklist["bundle_checks"] == ctx["protocol_bundle_verifier_extensions"]
+        assert extensions
+        assert {extension["bundle_id"] for extension in extensions} == set(ctx["selected_protocol_bundle_ids"])
+        assert all(extension.get("verification_domains") for extension in extensions)
 
 
 class TestInitExecutePhaseStagedWiring:
@@ -1722,7 +1721,6 @@ class TestInitNewProject:
         stage_ctx.assert_context_stage(ctx, manifest, "new-project", "scope_intake")
         assert ctx["research_file_samples"] == []
         assert "researcher_model" not in ctx
-        assert "synthesizer_model" not in ctx
         assert "roadmapper_model" not in ctx
         assert "references/research/questioning.md" in ctx["staged_loading"]["must_not_eager_load"]
         assert "templates/project-contract-schema.md" in ctx["staged_loading"]["must_not_eager_load"]
@@ -1831,7 +1829,6 @@ class TestInitNewProject:
         stage_ctx.assert_context_stage(ctx, manifest, "new-project", "scope_intake")
         assert ctx["research_file_samples"] == ["calc.py"]
         assert "researcher_model" not in ctx
-        assert "synthesizer_model" not in ctx
         assert "roadmapper_model" not in ctx
         assert "references/research/questioning.md" in ctx["staged_loading"]["must_not_eager_load"]
         assert ctx["staged_loading"]["checkpoints"] == [

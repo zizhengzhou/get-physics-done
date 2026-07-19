@@ -14,11 +14,6 @@ from pydantic import ValidationError as PydanticValidationError
 
 from gpd.core.root_resolution import resolve_project_root
 from gpd.core.utils import normalize_ascii_slug
-from gpd.mcp.managed_integrations import (
-    WOLFRAM_MANAGED_INTEGRATION,
-    WOLFRAM_MANAGED_SERVER_KEY,
-    get_managed_integration,
-)
 
 _TOOL_ALIASES = {
     "mathematica": "wolfram",
@@ -169,7 +164,7 @@ class _KnowledgeDependencyEvaluation:
         return bool(self.warnings or self.blocking_conditions)
 
 
-_WOLFRAM_CAVEAT = "Availability is config-level only; live execution and license state are not proven."
+_WOLFRAM_CAVEAT = "Executable discovery does not prove live execution or license readiness."
 _ENV_ASSIGNMENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=.*$")
 _PYTHON_LAUNCHER_RE = re.compile(r"^(?:python(?:\d+(?:\.\d+)*)?|pythonw(?:\d+(?:\.\d+)*)?|pypy(?:\d+(?:\.\d+)*)?|py)(?:\.exe)?$")
 _COMMAND_RUNNER_POLICIES: dict[str, _CommandRunnerPolicy] = {
@@ -649,24 +644,7 @@ def _probe_tool(requirement: PlanToolRequirement, *, cwd: Path | None = None) ->
                 warnings,
             )
 
-        integration = get_managed_integration("wolfram")
-        if integration is not None and integration.is_configured(cwd=cwd):
-            endpoint = integration.resolved_endpoint(cwd=cwd)
-            return (
-                True,
-                (
-                    "shared Wolfram integration configured via "
-                    f"{integration.api_key_env_var} for {endpoint}"
-                ),
-                WOLFRAM_MANAGED_SERVER_KEY,
-                warnings,
-            )
-
-        detail = (
-            "wolframscript not found on PATH and shared Wolfram integration is not configured "
-            f"(missing {WOLFRAM_MANAGED_INTEGRATION.api_key_env_var})"
-        )
-        return False, detail, WOLFRAM_MANAGED_SERVER_KEY, warnings
+        return False, "wolframscript not found on PATH", "wolframscript", warnings
 
     return False, f"no probe implemented for tool {requirement.tool}", "unknown", []
 
@@ -940,7 +918,7 @@ def build_plan_tool_preflight(
         except RuntimeError as exc:
             available = False
             detail = str(exc)
-            provider = WOLFRAM_MANAGED_SERVER_KEY if requirement.tool == "wolfram" else requirement.tool
+            provider = "wolframscript" if requirement.tool == "wolfram" else requirement.tool
             probe_warnings = []
         status = "available" if available else "missing"
         check = PlanToolCheck(

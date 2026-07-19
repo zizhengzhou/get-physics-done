@@ -44,7 +44,7 @@ from gpd.core.contract_validation import (
 )
 from gpd.core.kernel import _content_address
 from gpd.core.referee_policy import RefereeDecisionInput
-from gpd.mcp.paper.models import ReviewFinding, ReviewIssue, ReviewIssueSeverity, ReviewRecommendation, ReviewStageKind
+from gpd.publication.models import ReviewFinding, ReviewIssue, ReviewIssueSeverity, ReviewRecommendation, ReviewStageKind
 from tests.markdown_test_support import (
     assert_contract_finding,
     assert_contract_relation_finding,

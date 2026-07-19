@@ -79,21 +79,3 @@ def test_new_project_scout_returns_route_on_typed_status_and_files_written() -> 
     assert "references/orchestration/continuation-boundary.md" in workflow
     assert "Do not proceed with a partial literature survey" in workflow
     assert "synthesize from incomplete scout output" in workflow
-
-
-def test_new_project_synthesizer_return_stays_typed_and_file_backed() -> None:
-    workflow = _read_workflow("new-project")
-    gate = _child_gate(workflow, "literature_synthesizer")
-
-    assert gate.role == "gpd-research-synthesizer"
-    assert gate.return_profile == "synthesizer"
-    assert gate.required_status == "completed"
-    assert _artifact_paths(gate) == ("GPD/literature/SUMMARY.md",)
-    assert gate.allowed_roots == ("GPD/literature",)
-    assert gate.freshness is not None
-    assert gate.freshness.marker == "$SYNTHESIZER_HANDOFF_STARTED_AT"
-    assert any("GPD/literature/SUMMARY.md" in validator for validator in gate.validators)
-    assert any("--require-status completed --require-files-written" in validator for validator in gate.validators)
-    assert any("stop synth path" in route for route in gate.failure_route.values())
-    assert "creating a fallback" in workflow
-    assert "summary in the main context" in workflow

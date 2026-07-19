@@ -208,45 +208,35 @@ class TestInstall:
         assert settings_path.read_text(encoding="utf-8") == before
         _assert_no_manifestless_gpd_artifacts(target)
 
-    def test_install_fails_closed_for_malformed_managed_mcp_config(
+    def test_install_preserves_malformed_unmanaged_mcp_config(
         self,
         adapter: ClaudeCodeAdapter,
         gpd_root: Path,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         target = tmp_path / "target" / ".claude"
         target.mkdir(parents=True)
         mcp_config_path = target.parent / ".mcp.json"
         mcp_config_path.write_text('{"mcpServers": [\n', encoding="utf-8")
         before = mcp_config_path.read_text(encoding="utf-8")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-
-        with pytest.raises(RuntimeError, match="malformed"):
-            adapter.install(gpd_root, target)
+        adapter.install(gpd_root, target)
 
         assert mcp_config_path.read_text(encoding="utf-8") == before
-        _assert_no_manifestless_gpd_artifacts(target)
 
-    def test_install_fails_closed_for_structurally_invalid_managed_mcp_config(
+    def test_install_preserves_structurally_unmanaged_mcp_config(
         self,
         adapter: ClaudeCodeAdapter,
         gpd_root: Path,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         target = tmp_path / "target" / ".claude"
         target.mkdir(parents=True)
         mcp_config_path = target.parent / ".mcp.json"
         mcp_config_path.write_text(json.dumps({"mcpServers": []}), encoding="utf-8")
         before = mcp_config_path.read_text(encoding="utf-8")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-
-        with pytest.raises(RuntimeError, match="malformed"):
-            adapter.install(gpd_root, target)
+        adapter.install(gpd_root, target)
 
         assert mcp_config_path.read_text(encoding="utf-8") == before
-        _assert_no_manifestless_gpd_artifacts(target)
 
     def test_install_rolls_back_mcp_config_when_manifest_write_fails(
         self,
@@ -290,7 +280,12 @@ class TestInstall:
             encoding="utf-8",
         )
         mcp_config_path = target.parent / ".mcp.json"
-        mcp_config_path.symlink_to(real_mcp_config)
+        try:
+            mcp_config_path.symlink_to(real_mcp_config)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 1314:
+                pytest.skip("symbolic-link creation requires SeCreateSymbolicLinkPrivilege")
+            raise
         before_mcp = real_mcp_config.read_text(encoding="utf-8")
 
         def fail_manifest(*args, **kwargs):
@@ -401,11 +396,19 @@ class TestInstall:
         assert expected_bridge + ' config set model_profile "$PROFILE"' in workflow
         assert expected_bridge + " --raw init progress --include state,config" not in workflow
         assert 'echo "ERROR: gpd initialization failed: $INIT"' not in workflow
-        assert f'if ! {expected_bridge} verify plan "$plan"; then' in execute_phase
+        assert (
+            expected_bridge
+            + " --raw apply-return-updates RETURN_1.md RETURN_2.md"
+            in execute_phase
+        )
+        assert "Never invoke `gpd-planner`." in execute_phase
+        assert "Question 1" in execute_phase
+        assert "Independent post-execution check" in execute_phase
+        assert "do not invoke `/gpd:verify-work`" in execute_phase
         assert f'INIT=$({expected_bridge} --raw init plan-phase "${{PHASE}}")' in planner_procedure
         assert f"`{expected_bridge} convention set" not in command
         assert "gpd --raw init progress --include state,config" not in workflow
-        assert 'if ! gpd verify plan "$plan"; then' not in execute_phase
+        assert 'verify plan "$plan"' not in execute_phase
         assert 'INIT=$(gpd --raw init plan-phase "${PHASE}")' not in planner_procedure
         assert 'INIT=$(gpd --raw init plan-phase "${PHASE}")' not in agent
 
@@ -579,18 +582,14 @@ class TestInstall:
         expected_check_update_cmd = f"{shlex.quote(hook_python)} {expected_check_update_path}"
         assert expected_check_update_cmd in cmds
 
-    def test_install_preserves_existing_mcp_overrides(
+    def test_install_removes_legacy_mcp_and_preserves_custom_servers(
         self,
         adapter: ClaudeCodeAdapter,
         gpd_root: Path,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
         target = tmp_path / "workspace" / ".claude"
         target.mkdir(parents=True)
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         mcp_config = target.parent / ".mcp.json"
         mcp_config.write_text(
             json.dumps(
@@ -612,106 +611,13 @@ class TestInstall:
             encoding="utf-8",
         )
 
-        adapter.install(gpd_root, target)
-
-        parsed = json.loads(mcp_config.read_text(encoding="utf-8"))
-        hook_python = hook_python_interpreter()
-        expected = build_mcp_servers_dict(python_path=hook_python)["gpd-state"]
-        server = parsed["mcpServers"]["gpd-state"]
-        assert server["command"] == expected["command"]
-        assert server["args"] == expected["args"]
-        assert server["env"]["LOG_LEVEL"] == "INFO"
-        assert server["env"]["EXTRA_FLAG"] == "1"
-        assert server["cwd"] == "/tmp/custom-gpd"
-        assert server["type"] == "stdio"
-        assert parsed["mcpServers"]["custom-server"] == {"command": "node", "args": ["custom.js"]}
-
-    def test_install_projects_wolfram_mcp_server_and_preserves_overrides(
-        self,
-        adapter: ClaudeCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
-        target = tmp_path / "workspace" / ".claude"
-        target.mkdir(parents=True)
-        mcp_config = target.parent / ".mcp.json"
-        mcp_config.write_text(
-            json.dumps(
-                {
-                    "mcpServers": {
-                        WOLFRAM_MANAGED_SERVER_KEY: {
-                            "command": "python3",
-                            "args": ["-m", "legacy.wolfram"],
-                            "cwd": "/tmp/custom-wolfram",
-                            "type": "stdio",
-                            "env": {"EXTRA_FLAG": "1"},
-                        },
-                        "custom-server": {"command": "node", "args": ["custom.js"]},
-                    }
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-        monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "claude-test-key")
-        monkeypatch.setenv(WOLFRAM_MCP_ENDPOINT_ENV_VAR, "https://example.invalid/api/mcp")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-
         result = adapter.install(gpd_root, target)
 
         parsed = json.loads(mcp_config.read_text(encoding="utf-8"))
-        server = parsed["mcpServers"][WOLFRAM_MANAGED_SERVER_KEY]
-        assert server["command"] == hook_python_interpreter()
-        assert server["args"] == ["-m", "gpd.mcp.integrations.wolfram_bridge"]
-        assert server["cwd"] == "/tmp/custom-wolfram"
-        assert server["type"] == "stdio"
-        assert server["env"] == {
-            "EXTRA_FLAG": "1",
-            WOLFRAM_MCP_ENDPOINT_ENV_VAR: "https://example.invalid/api/mcp",
+        assert parsed["mcpServers"] == {
+            "custom-server": {"command": "node", "args": ["custom.js"]}
         }
-        assert parsed["mcpServers"]["custom-server"] == {"command": "node", "args": ["custom.js"]}
-        assert "claude-test-key" not in mcp_config.read_text(encoding="utf-8")
-        assert result["mcpServers"] == len(build_mcp_servers_dict(python_path=hook_python_interpreter())) + 1
-
-    def test_install_omits_managed_wolfram_when_project_override_disables_it(
-        self,
-        adapter: ClaudeCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".claude"
-        target.mkdir()
-        (tmp_path / "GPD").mkdir()
-        (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":{"enabled":false}}', encoding="utf-8")
-        monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "claude-test-key")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-
-        adapter.install(gpd_root, target)
-
-        parsed = json.loads((tmp_path / ".mcp.json").read_text(encoding="utf-8"))
-        assert WOLFRAM_MANAGED_SERVER_KEY not in parsed.get("mcpServers", {})
-
-    def test_install_fails_closed_for_malformed_project_integrations_before_copying_artifacts(
-        self,
-        adapter: ClaudeCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".claude"
-        target.mkdir()
-        (tmp_path / "GPD").mkdir()
-        (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":', encoding="utf-8")
-
-        with pytest.raises(RuntimeError, match="Malformed integrations config"):
-            adapter.install(gpd_root, target)
-
-        assert not (tmp_path / ".mcp.json").exists()
-        _assert_no_manifestless_gpd_artifacts(target)
+        assert result["legacyMcpServersRemoved"] == 1
 
     def test_install_translates_tool_references_in_agent_body(
         self,
@@ -764,7 +670,9 @@ class TestInstall:
         adapter.install(gpd_root, target, is_global=True)
 
         scoped_claude_json = target.parent / ".claude.json"
-        assert scoped_claude_json.exists()
+        # The lean default projection has no MCP state to persist. A legacy
+        # profile may create this file, but a normal install must not.
+        assert not scoped_claude_json.exists()
         assert not (fake_home / ".claude.json").exists()
 
     def test_install_raises_on_missing_dirs(self, adapter: ClaudeCodeAdapter, tmp_path: Path) -> None:
@@ -1063,113 +971,7 @@ class TestUninstall:
         assert not (target / "gpd-file-manifest.json").exists()
         assert "removed" in result
 
-    def test_global_uninstall_removes_mcp_servers_from_claude_json(
-        self,
-        adapter: ClaudeCodeAdapter,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".claude"
-        target.mkdir(parents=True)
-        monkeypatch.setenv("HOME", str(tmp_path))
-        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(target))
-
-        from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
-        claude_json = tmp_path / ".claude.json"
-        claude_json.write_text(
-            json.dumps(
-                {
-                    "mcpServers": {
-                        **build_mcp_servers_dict(python_path=hook_python_interpreter()),
-                        "custom-server": {"command": "node", "args": ["custom.js"]},
-                    }
-                }
-            ),
-            encoding="utf-8",
-        )
-
-        result = adapter.uninstall(target)
-
-        cleaned = json.loads(claude_json.read_text(encoding="utf-8"))
-        assert "custom-server" in cleaned["mcpServers"]
-        assert len(cleaned["mcpServers"]) == 1
-        assert "MCP servers from .claude.json" in result["removed"]
-
-    def test_global_uninstall_does_not_touch_workspace_mcp_config(
-        self,
-        adapter: ClaudeCodeAdapter,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".claude"
-        target.mkdir(parents=True)
-        monkeypatch.setenv("HOME", str(tmp_path))
-        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(target))
-
-        workspace_mcp = tmp_path / ".mcp.json"
-        workspace_mcp.write_text(
-            json.dumps(
-                {
-                    "mcpServers": {
-                        "gpd-state": {"command": "python", "args": ["-m", "gpd.mcp.servers.state_server"]},
-                        "custom-server": {"command": "node", "args": ["custom.js"]},
-                    }
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-        claude_json = tmp_path / ".claude.json"
-        claude_json.write_text(
-            json.dumps(
-                {
-                    "mcpServers": {
-                        "gpd-state": {"command": "python", "args": ["-m", "gpd.mcp.servers.state_server"]},
-                    }
-                }
-            ),
-            encoding="utf-8",
-        )
-
-        result = adapter.uninstall(target)
-
-        workspace_cleaned = json.loads(workspace_mcp.read_text(encoding="utf-8"))
-        assert "gpd-state" in workspace_cleaned["mcpServers"]
-        assert "custom-server" in workspace_cleaned["mcpServers"]
-        assert "MCP servers from .mcp.json" not in result["removed"]
-
-    def test_local_uninstall_cleans_jsonc_workspace_mcp_config(
-        self, adapter: ClaudeCodeAdapter, tmp_path: Path
-    ) -> None:
-        target = tmp_path / "workspace" / ".claude"
-        target.mkdir(parents=True)
-
-        from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
-        mcp_config = target.parent / ".mcp.json"
-        mcp_config.write_text(
-            (
-                "{\n"
-                "  // local workspace servers\n"
-                '  "mcpServers": {\n'
-                f'    "gpd-state": {json.dumps(build_mcp_servers_dict(python_path=hook_python_interpreter())["gpd-state"])},\n'
-                '    "custom-server": {"command": "node", "args": ["custom.js"]},\n'
-                "  },\n"
-                "}\n"
-            ),
-            encoding="utf-8",
-        )
-
-        result = adapter.uninstall(target)
-
-        cleaned = json.loads(mcp_config.read_text(encoding="utf-8"))
-        assert "gpd-state" not in cleaned["mcpServers"]
-        assert cleaned["mcpServers"] == {"custom-server": {"command": "node", "args": ["custom.js"]}}
-        assert "MCP servers from .mcp.json" in result["removed"]
-
-    def test_local_uninstall_removes_wolfram_mcp_server_from_workspace_mcp_config(
+    def test_install_removes_legacy_wolfram_before_uninstall(
         self,
         adapter: ClaudeCodeAdapter,
         gpd_root: Path,
@@ -1198,13 +1000,14 @@ class TestUninstall:
         )
         monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "claude-test-key")
 
-        adapter.install(gpd_root, target)
+        install_result = adapter.install(gpd_root, target)
         result = adapter.uninstall(target)
 
         cleaned = json.loads(mcp_config.read_text(encoding="utf-8"))
         assert WOLFRAM_MANAGED_SERVER_KEY not in cleaned["mcpServers"]
         assert cleaned["mcpServers"] == {"custom-server": {"command": "node", "args": ["custom.js"]}}
-        assert "MCP servers from .mcp.json" in result["removed"]
+        assert install_result["legacyMcpServersRemoved"] == 1
+        assert "MCP servers from .mcp.json" not in result["removed"]
 
     def test_uninstall_removes_gpd_agents_only(
         self, adapter: ClaudeCodeAdapter, gpd_root: Path, tmp_path: Path

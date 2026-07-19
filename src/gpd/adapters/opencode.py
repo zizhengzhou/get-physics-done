@@ -37,10 +37,10 @@ from gpd.adapters.frontmatter_projection import (
 )
 from gpd.adapters.install_utils import (
     CACHE_DIR_NAME,
+    LEGACY_GPD_MCP_SERVER_KEYS,
     MANIFEST_NAME,
     PATCHES_DIR_NAME,
     UPDATE_CACHE_FILENAME,
-    build_runtime_managed_mcp_servers,
     compile_markdown_for_runtime,
     compute_path_prefix,
     convert_tool_references_in_body,
@@ -51,7 +51,6 @@ from gpd.adapters.install_utils import (
     remove_empty_json_object_file,
     remove_stale_agents,
     render_markdown_frontmatter,
-    runtime_managed_mcp_server_keys,
     split_markdown_frontmatter,
 )
 from gpd.adapters.install_utils import (
@@ -375,8 +374,6 @@ def _read_opencode_config_state(config_dir: Path) -> tuple[dict[str, object] | N
         return None, "malformed"
     if not _opencode_permission_shape_is_valid(parsed.get("permission")):
         return None, "malformed"
-    if not _opencode_mcp_shape_is_valid(parsed.get("mcp")):
-        return None, "malformed"
     return parsed, None
 
 
@@ -437,14 +434,6 @@ def _opencode_permission_shape_is_valid(permission_value: object) -> bool:
     if isinstance(permission_value, dict):
         return True
     return isinstance(permission_value, str) and permission_value in _OPENCODE_PERMISSION_DECISIONS
-
-
-def _opencode_mcp_shape_is_valid(mcp_value: object) -> bool:
-    if mcp_value is None:
-        return True
-    if not isinstance(mcp_value, dict):
-        return False
-    return all(isinstance(entry, dict) for entry in mcp_value.values())
 
 
 def _normalize_opencode_permission_value(permission_value: object) -> tuple[dict[str, object], bool]:
@@ -634,7 +623,7 @@ def uninstall_opencode(
         "hooks": 0,
         "dirs": 0,
         "permissions": 0,
-        "mcpServers": 0,
+        "legacyMcpServers": 0,
     }
     runtime_permission_state: dict[str, object] | None = None
     permission_restore_state: dict[str, object] | None = None
@@ -704,11 +693,11 @@ def uninstall_opencode(
         if oc_config_parse_error is not None:
             oc_mcp = None
         if isinstance(oc_mcp, dict) and isinstance(oc_mcp.get("mcp"), dict):
-            gpd_keys = [k for k in oc_mcp["mcp"] if k in runtime_managed_mcp_server_keys()]
+            gpd_keys = [k for k in oc_mcp["mcp"] if k in LEGACY_GPD_MCP_SERVER_KEYS]
             for k in gpd_keys:
                 del oc_mcp["mcp"][k]
             if gpd_keys:
-                counts["mcpServers"] += len(gpd_keys)
+                counts["legacyMcpServers"] += len(gpd_keys)
                 if not oc_mcp["mcp"]:
                     del oc_mcp["mcp"]
                 oc_config_path_mcp.write_text(json.dumps(oc_mcp, indent=2) + "\n", encoding="utf-8")
@@ -772,57 +761,6 @@ def uninstall_opencode(
 # ---------------------------------------------------------------------------
 # Adapter class
 # ---------------------------------------------------------------------------
-
-
-def _write_mcp_servers_opencode(config_dir: Path, servers: dict[str, dict[str, object]]) -> int:
-    """Write MCP server entries into opencode.json.
-
-    OpenCode uses a different format from Claude Code / Gemini:
-    - Key is ``mcp`` (not ``mcpServers``)
-    - Each server has ``type: "local"``, ``command`` as an array, ``environment`` (not ``env``)
-    """
-    config_path = config_dir / "opencode.json"
-    config_dir.mkdir(parents=True, exist_ok=True)
-
-    config_state, config_parse_error = _read_opencode_config_state(config_dir)
-    if config_parse_error is not None:
-        raise RuntimeError("OpenCode opencode.json is malformed; refusing to overwrite it during install.")
-    config = config_state or {}
-
-    existing_mcp = config.get("mcp", {})
-    if not isinstance(existing_mcp, dict):
-        existing_mcp = {}
-
-    from gpd.mcp.builtin_servers import merge_managed_mcp_entry
-
-    for name, entry in servers.items():
-        cmd = str(entry.get("command", ""))
-        raw_args = entry.get("args", [])
-        args_list = list(raw_args) if isinstance(raw_args, list) else []
-        # OpenCode wants command as a single array: ["executable", "arg1", "arg2"]
-        command_array = [cmd] + [str(a) for a in args_list]
-
-        managed_entry: dict[str, object] = {
-            "type": "local",
-            "command": command_array,
-        }
-        raw_env = entry.get("env", {})
-        if isinstance(raw_env, dict) and raw_env:
-            managed_entry["environment"] = dict(raw_env)
-
-        oc_entry = merge_managed_mcp_entry(
-            existing_mcp.get(name),
-            managed_entry,
-            merge_mapping_keys=frozenset({"environment"}),
-        )
-        if not isinstance(oc_entry.get("enabled"), bool):
-            oc_entry["enabled"] = True
-
-        existing_mcp[name] = oc_entry
-
-    config["mcp"] = existing_mcp
-    config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
-    return len(servers)
 
 
 class OpenCodeAdapter(RuntimeAdapter):
@@ -889,7 +827,6 @@ class OpenCodeAdapter(RuntimeAdapter):
 
     def _preflight_runtime_config(self, target_dir: Path, is_global: bool) -> None:
         """Fail before copying files when OpenCode-owned config is malformed."""
-        self._preflight_project_integrations_config(target_dir, is_global)
         _, config_parse_error = _read_opencode_config_state(target_dir)
         if config_parse_error is not None:
             raise RuntimeError("OpenCode opencode.json is malformed; refusing to overwrite it during install.")
@@ -978,24 +915,32 @@ class OpenCodeAdapter(RuntimeAdapter):
         self._hooks_count = 0
 
     def _configure_runtime(self, target_dir: Path, is_global: bool) -> dict[str, object]:
+        del is_global
         self._opencode_permission_restore_state = None
         _, config_parse_error = _read_opencode_config_state(target_dir)
         if config_parse_error is not None:
             raise RuntimeError("OpenCode opencode.json is malformed; refusing to overwrite it during install.")
         _, self._opencode_permission_restore_state = _configure_opencode_permissions_with_restore(target_dir)
 
-        # Wire MCP servers into opencode.json.
-        project_cwd = self._project_cwd_for_runtime_config(target_dir, is_global)
-        mcp_servers = build_runtime_managed_mcp_servers(cwd=project_cwd)
-        mcp_count = 0
-        if mcp_servers:
-            mcp_count = _write_mcp_servers_opencode(target_dir, mcp_servers)
+        legacy_mcp_removed = 0
+        config, _ = _read_opencode_config_state(target_dir)
+        config_path = target_dir / "opencode.json"
+        mcp_entries = config.get("mcp") if isinstance(config, dict) else None
+        if isinstance(config, dict) and isinstance(mcp_entries, dict):
+            for key in list(mcp_entries):
+                if key in LEGACY_GPD_MCP_SERVER_KEYS:
+                    del mcp_entries[key]
+                    legacy_mcp_removed += 1
+            if legacy_mcp_removed:
+                if not mcp_entries:
+                    config.pop("mcp", None)
+                config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
 
         return {
             "target": str(target_dir),
             "hooks": getattr(self, "_hooks_count", 0),
             "gpd_files": getattr(self, "_gpd_files_count", 0),
-            "mcpServers": mcp_count,
+            "legacyMcpServersRemoved": legacy_mcp_removed,
         }
 
     def runtime_permissions_status(self, target_dir: Path, *, autonomy: str) -> dict[str, object]:
@@ -1173,8 +1118,8 @@ class OpenCodeAdapter(RuntimeAdapter):
                 removed.append(f"{result['agents']} GPD agents")
             if result["hooks"]:
                 removed.append(f"{result['hooks']} GPD hooks")
-            if result["mcpServers"]:
-                removed.append(f"{result['mcpServers']} GPD MCP servers")
+            if result["legacyMcpServers"]:
+                removed.append(f"{result['legacyMcpServers']} legacy GPD MCP servers")
             if result["permissions"]:
                 removed.append("opencode.json permissions")
 

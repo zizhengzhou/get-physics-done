@@ -168,13 +168,10 @@ def test_new_project_prompt_surfaces_the_canonical_contract_schema_for_project_c
         == ()
     )
     assert "researcher_model" not in scope_intake.required_init_fields
-    assert "synthesizer_model" not in scope_intake.required_init_fields
     assert "researcher_model" in literature_survey.required_init_fields
-    assert "synthesizer_model" in literature_survey.required_init_fields
     assert "roadmapper_model" in roadmap_authoring.required_init_fields
     for field in (
         "{researcher_model}",
-        "{synthesizer_model}",
         "{roadmapper_model}",
     ):
         assert field in new_project_text

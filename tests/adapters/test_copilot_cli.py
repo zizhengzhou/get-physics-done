@@ -262,42 +262,44 @@ class TestInstall:
         assert agents_dir.is_dir()
         assert len(list(agents_dir.glob("gpd-*.md"))) >= 2
 
-    def test_install_creates_copilot_json(self, adapter: CopilotCliAdapter, gpd_root: Path, tmp_path: Path) -> None:
+    def test_install_does_not_create_unused_copilot_json(
+        self, adapter: CopilotCliAdapter, gpd_root: Path, tmp_path: Path
+    ) -> None:
         target = tmp_path / ".copilot"
         target.mkdir()
         adapter.install(gpd_root, target)
 
-        config_path = target / "copilot.json"
-        assert config_path.exists()
-        config = json.loads(config_path.read_text(encoding="utf-8"))
-        assert isinstance(config, dict)
+        assert not (target / "copilot.json").exists()
 
-    def test_install_defaults_to_zero_mcp_and_legacy_profile_is_explicit(
+    def test_install_removes_legacy_mcp_and_preserves_custom_servers(
         self,
         adapter: CopilotCliAdapter,
         gpd_root: Path,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         target = tmp_path / ".copilot"
         target.mkdir()
-        monkeypatch.delenv("GPD_MCP_PROFILE", raising=False)
+        (target / "copilot.json").write_text(
+            json.dumps(
+                {
+                    "mcp": {
+                        "gpd-state": {"command": "python", "args": ["-m", "legacy.state"]},
+                        "custom-server": {"command": "node", "args": ["custom.js"]},
+                    }
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
 
-        default_result = adapter.install(gpd_root, target)
-        default_config = json.loads((target / "copilot.json").read_text(encoding="utf-8"))
+        result = adapter.install(gpd_root, target)
+        config = json.loads((target / "copilot.json").read_text(encoding="utf-8"))
 
-        assert default_result["mcpServers"] == 0
-        assert "gpd-state" not in default_config.get("mcp", {})
-
-        legacy_target = tmp_path / "legacy-copilot"
-        legacy_target.mkdir()
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-
-        legacy_result = adapter.install(gpd_root, legacy_target)
-        legacy_config = json.loads((legacy_target / "copilot.json").read_text(encoding="utf-8"))
-
-        assert legacy_result["mcpServers"] > 0
-        assert "gpd-state" in legacy_config["mcp"]
+        assert config["mcp"] == {
+            "custom-server": {"command": "node", "args": ["custom.js"]}
+        }
+        assert result["legacyMcpConfigRemoved"] is True
 
     def test_install_manifest_uses_catalog_generated_command_key(
         self,
@@ -320,7 +322,7 @@ class TestInstall:
 
         assert manifest[metadata_key] == command_names
 
-    def test_install_completeness_requires_copilot_json(
+    def test_install_completeness_does_not_require_copilot_json(
         self,
         adapter: CopilotCliAdapter,
         gpd_root: Path,
@@ -332,9 +334,8 @@ class TestInstall:
 
         assert adapter.missing_install_artifacts(target) == ()
 
-        (target / "copilot.json").unlink()
-
-        assert adapter.missing_install_artifacts(target) == ("copilot.json",)
+        assert not (target / "copilot.json").exists()
+        assert adapter.missing_install_artifacts(target) == ()
 
     def test_install_completeness_requires_manifest_backed_command_surface(
         self,
@@ -382,7 +383,7 @@ class TestInstall:
         assert "command/gpd-help.md" in missing
         assert "command/gpd-*.md" in missing
 
-    def test_install_fails_closed_for_malformed_copilot_json(
+    def test_install_preserves_malformed_unmanaged_copilot_json(
         self,
         adapter: CopilotCliAdapter,
         gpd_root: Path,
@@ -394,25 +395,7 @@ class TestInstall:
         config_path.write_text('{"mcp": [\n', encoding="utf-8")
         before = config_path.read_text(encoding="utf-8")
 
-        with pytest.raises(RuntimeError, match="malformed"):
-            adapter.install(gpd_root, target)
-
-        assert config_path.read_text(encoding="utf-8") == before
-
-    def test_install_fails_closed_for_structurally_invalid_copilot_mcp_config(
-        self,
-        adapter: CopilotCliAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".copilot"
-        target.mkdir()
-        config_path = target / "copilot.json"
-        config_path.write_text(json.dumps({"mcp": []}), encoding="utf-8")
-        before = config_path.read_text(encoding="utf-8")
-
-        with pytest.raises(RuntimeError, match="malformed"):
-            adapter.install(gpd_root, target)
+        adapter.install(gpd_root, target)
 
         assert config_path.read_text(encoding="utf-8") == before
 

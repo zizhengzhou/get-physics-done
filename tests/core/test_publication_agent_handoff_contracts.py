@@ -2,8 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from gpd import registry
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 AGENTS_DIR = REPO_ROOT / "src" / "gpd" / "agents"
+WORKFLOWS_DIR = REPO_ROOT / "src" / "gpd" / "specs" / "workflows"
 
 
 def _read_agent(name: str) -> str:
@@ -63,19 +66,15 @@ def test_publication_child_agents_keep_return_only_shared_state_boundary() -> No
 
 
 def test_peer_review_and_referee_skill_surfaces_keep_lifecycle_cleanup_boundary() -> None:
-    from gpd.mcp.servers.skills_server import get_skill
+    peer_review = registry.get_command("gpd:peer-review")
+    referee_content = registry.get_skill("gpd-referee").content
+    stage_manifest = (WORKFLOWS_DIR / "peer-review-stage-manifest.json").read_text(encoding="utf-8")
 
-    peer_review = get_skill("gpd-peer-review")
-    referee = get_skill("gpd-referee")
-    peer_review_references = {Path(entry["path"]).name for entry in peer_review["referenced_files"]}
-    referee_content = referee["content"]
-
-    assert "error" not in peer_review
-    assert "error" not in referee
-    assert "stage-recovery-gate.md" in peer_review_references
-    assert "panel-stages.md" in peer_review_references
-    assert "final-adjudication.md" in peer_review_references
-    assert peer_review["staged_loading"]["workflow_id"] == "peer-review"
+    assert "stage-recovery-gate.md" in stage_manifest
+    assert "panel-stages.md" in stage_manifest
+    assert "final-adjudication.md" in stage_manifest
+    assert peer_review.staged_loading is not None
+    assert peer_review.staged_loading.workflow_id == "peer-review"
     assert "fresh-continuation" in referee_content
     assert "files-written-freshness" in referee_content
     assert "gpd return skeleton --role referee --status <status>" in referee_content

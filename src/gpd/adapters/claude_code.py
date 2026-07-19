@@ -10,9 +10,9 @@ from gpd.adapters.base import RuntimeAdapter
 from gpd.adapters.command_projection import rewrite_projection_shell_bridge
 from gpd.adapters.install_utils import (
     HOOK_SCRIPTS,
+    LEGACY_GPD_MCP_SERVER_KEYS,
     MANIFEST_NAME,
     build_hook_command,
-    build_runtime_managed_mcp_servers,
     cleanup_settings_json_managed_entries,
     compile_markdown_for_runtime,
     convert_tool_references_in_body,
@@ -24,7 +24,6 @@ from gpd.adapters.install_utils import (
     remove_empty_json_object_file,
     remove_managed_mcp_server_keys,
     remove_stale_agents,
-    runtime_managed_mcp_server_keys,
     translate_frontmatter_tool_names,
     verify_installed,
     write_settings,
@@ -50,15 +49,6 @@ def _claude_settings_shape_is_valid(settings: dict[str, object]) -> bool:
     if permissions is not None and not isinstance(permissions, dict):
         return False
     return True
-
-
-def _claude_mcp_config_shape_is_valid(config: dict[str, object]) -> bool:
-    mcp_servers = config.get("mcpServers")
-    if mcp_servers is None:
-        return True
-    if not isinstance(mcp_servers, dict):
-        return False
-    return all(isinstance(entry, dict) for entry in mcp_servers.values())
 
 
 def _read_claude_settings_state(settings_path: Path) -> tuple[dict[str, object] | None, str | None]:
@@ -252,31 +242,11 @@ class ClaudeCodeAdapter(RuntimeAdapter):
 
     def _preflight_runtime_config(self, target_dir: Path, is_global: bool) -> None:
         """Fail before copying files when Claude-owned config is malformed."""
+        del is_global
         settings_path = target_dir / "settings.json"
         _, settings_parse_error = _read_claude_settings_state(settings_path)
         if settings_parse_error is not None:
             raise RuntimeError("Claude Code settings.json is malformed; refusing to overwrite it during install.")
-        self._preflight_project_integrations_config(target_dir, is_global)
-
-        project_cwd = self._project_cwd_for_runtime_config(target_dir, is_global)
-        mcp_servers = build_runtime_managed_mcp_servers(cwd=project_cwd)
-        if not mcp_servers:
-            return
-
-        mcp_config_path = _mcp_config_path(target_dir, is_global=is_global)
-        if not mcp_config_path.exists():
-            return
-
-        try:
-            mcp_config = parse_jsonc(mcp_config_path.read_text(encoding="utf-8"))
-        except (ValueError, OSError) as exc:
-            raise RuntimeError(
-                f"{mcp_config_path.name} is malformed; refusing to overwrite Claude MCP config during install."
-            ) from exc
-        if not isinstance(mcp_config, dict) or not _claude_mcp_config_shape_is_valid(mcp_config):
-            raise RuntimeError(
-                f"{mcp_config_path.name} is malformed; refusing to overwrite Claude MCP config during install."
-            )
 
     def _install_rollback_paths(self, gpd_root: Path, target_dir: Path, is_global: bool) -> tuple[Path, ...]:
         return (
@@ -316,49 +286,31 @@ class ClaudeCodeAdapter(RuntimeAdapter):
         else:
             logger.warning("Skipping update check hook because hooks/check_update.py is not GPD-managed")
 
-        # Wire MCP servers into the correct config file.
-        # Claude Code reads mcpServers from:
-        #   Global: ~/.claude.json
-        #   Project: .mcp.json (in project root, parent of .claude/)
-        import json as _json
-
-        from gpd.mcp.builtin_servers import merge_managed_mcp_servers
-
-        project_cwd = self._project_cwd_for_runtime_config(target_dir, is_global)
-        mcp_servers = build_runtime_managed_mcp_servers(cwd=project_cwd)
-        mcp_count = 0
-        if mcp_servers:
-            mcp_config_path = _mcp_config_path(target_dir, is_global=is_global)
-
-            mcp_config: dict = {}
-            if mcp_config_path.exists():
-                try:
-                    mcp_config = parse_jsonc(mcp_config_path.read_text(encoding="utf-8"))
-                except (ValueError, OSError) as exc:
-                    raise RuntimeError(
-                        f"{mcp_config_path.name} is malformed; refusing to overwrite Claude MCP config during install."
-                    ) from exc
-            if not isinstance(mcp_config, dict):
-                raise RuntimeError(
-                    f"{mcp_config_path.name} is malformed; refusing to overwrite Claude MCP config during install."
+        # Remove entries written by pre-CLI-first GPD releases. New installs
+        # do not project MCP configuration.
+        legacy_mcp_removed = 0
+        mcp_config_path = _mcp_config_path(target_dir, is_global=is_global)
+        if mcp_config_path.exists():
+            try:
+                mcp_config = parse_jsonc(mcp_config_path.read_text(encoding="utf-8"))
+            except (ValueError, OSError):
+                mcp_config = None
+            if isinstance(mcp_config, dict):
+                removed_keys = remove_managed_mcp_server_keys(
+                    mcp_config,
+                    managed_keys=LEGACY_GPD_MCP_SERVER_KEYS,
                 )
-            if not _claude_mcp_config_shape_is_valid(mcp_config):
-                raise RuntimeError(
-                    f"{mcp_config_path.name} is malformed; refusing to overwrite Claude MCP config during install."
-                )
-
-            existing_mcp = mcp_config.get("mcpServers", {})
-            mcp_config["mcpServers"] = merge_managed_mcp_servers(existing_mcp, mcp_servers)
-
-            mcp_config_path.write_text(_json.dumps(mcp_config, indent=2) + "\n", encoding="utf-8")
-            mcp_count = len(mcp_servers)
+                if removed_keys:
+                    write_settings(mcp_config_path, mcp_config)
+                    remove_empty_json_object_file(mcp_config_path)
+                    legacy_mcp_removed = len(removed_keys)
 
         return {
             "settingsPath": str(settings_path),
             "settings": settings,
             "statuslineCommand": statusline_command,
             "shouldInstallStatusline": should_install_statusline,
-            "mcpServers": mcp_count,
+            "legacyMcpServersRemoved": legacy_mcp_removed,
         }
 
     def runtime_permissions_status(self, target_dir: Path, *, autonomy: str) -> dict[str, object]:
@@ -607,7 +559,7 @@ class ClaudeCodeAdapter(RuntimeAdapter):
                 target_dir=target_dir,
                 config_dir_name=self.config_dir_name,
                 session_start_hook_filenames=(HOOK_SCRIPTS["check_update"], HOOK_SCRIPTS["statusline"]),
-                mcp_server_keys=runtime_managed_mcp_server_keys(),
+                mcp_server_keys=LEGACY_GPD_MCP_SERVER_KEYS,
             )
             modified = modified or cleanup.modified
 
@@ -629,7 +581,7 @@ class ClaudeCodeAdapter(RuntimeAdapter):
                 if isinstance(mcp_config, dict):
                     removed_keys = remove_managed_mcp_server_keys(
                         mcp_config,
-                        managed_keys=runtime_managed_mcp_server_keys(),
+                        managed_keys=LEGACY_GPD_MCP_SERVER_KEYS,
                     )
                     if removed_keys:
                         write_settings(mcp_config_path, mcp_config)
@@ -665,7 +617,7 @@ class ClaudeCodeAdapter(RuntimeAdapter):
 
         removed_keys = remove_managed_mcp_server_keys(
             mcp_config,
-            managed_keys=runtime_managed_mcp_server_keys(),
+            managed_keys=LEGACY_GPD_MCP_SERVER_KEYS,
         )
         if not removed_keys:
             for path in (

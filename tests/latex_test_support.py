@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from gpd.mcp.paper.models import PaperToolchainCapability
+from gpd.publication.models import PaperToolchainCapability
 
 PAPER_TOOLCHAIN_CAPABILITY_KEYS = frozenset(PaperToolchainCapability.model_fields)
 

@@ -749,24 +749,6 @@ class TestInstall:
         assert config_path.read_text(encoding="utf-8") == before
         _assert_no_manifestless_gpd_artifacts(target)
 
-    def test_install_fails_closed_for_structurally_invalid_opencode_mcp_config(
-        self,
-        adapter: OpenCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".opencode"
-        target.mkdir()
-        config_path = target / "opencode.json"
-        config_path.write_text(json.dumps({"mcp": []}), encoding="utf-8")
-        before = config_path.read_text(encoding="utf-8")
-
-        with pytest.raises(RuntimeError, match="malformed"):
-            adapter.install(gpd_root, target)
-
-        assert config_path.read_text(encoding="utf-8") == before
-        _assert_no_manifestless_gpd_artifacts(target)
-
     def test_install_fails_when_no_command_files_are_generated(
         self,
         adapter: OpenCodeAdapter,
@@ -983,26 +965,30 @@ class TestInstall:
         assert expected_bridge + " config ensure-section" in workflow
         assert f"INIT=$({expected_bridge} --raw init progress --include state,config --no-project-reentry)" in workflow
         assert 'echo "ERROR: gpd initialization failed: $INIT"' in workflow
-        assert f'if ! {expected_bridge} verify plan "$plan"; then' in execute_phase
+        assert (
+            expected_bridge
+            + " --raw apply-return-updates RETURN_1.md RETURN_2.md"
+            in execute_phase
+        )
+        assert "Never invoke `gpd-planner`." in execute_phase
+        assert "Question 1" in execute_phase
+        assert "Independent post-execution check" in execute_phase
+        assert "do not invoke `/gpd-verify-work`" in execute_phase
         assert f'INIT=$({expected_bridge} --raw init plan-phase "${{PHASE}}")' in planner_procedure
         assert "```bash\ngpd config ensure-section\n" not in workflow
         assert "INIT=$(gpd --raw init progress --include state,config --no-project-reentry)" not in workflow
-        assert 'if ! gpd verify plan "$plan"; then' not in execute_phase
+        assert 'verify plan "$plan"' not in execute_phase
         assert 'INIT=$(gpd --raw init plan-phase "${PHASE}")' not in planner_procedure
         assert 'INIT=$(gpd --raw init plan-phase "<PHASE>")' not in agent
 
-    def test_install_preserves_existing_mcp_overrides(
+    def test_install_removes_legacy_mcp_and_preserves_custom_servers(
         self,
         adapter: OpenCodeAdapter,
         gpd_root: Path,
         tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        from gpd.mcp.builtin_servers import build_mcp_servers_dict
-
         target = tmp_path / ".opencode"
         target.mkdir()
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
         (target / "opencode.json").write_text(
             json.dumps(
                 {
@@ -1026,128 +1012,13 @@ class TestInstall:
             encoding="utf-8",
         )
 
-        adapter.install(gpd_root, target)
+        result = adapter.install(gpd_root, target)
 
         config = json.loads((target / "opencode.json").read_text(encoding="utf-8"))
-        expected = build_mcp_servers_dict(python_path=hook_python_interpreter())["gpd-state"]
-        server = config["mcp"]["gpd-state"]
-        assert server["type"] == "local"
-        assert server["command"] == [expected["command"], *expected["args"]]
-        assert server["enabled"] is False
-        assert server["timeout"] == 12000
-        assert server["environment"]["LOG_LEVEL"] == "INFO"
-        assert server["environment"]["EXTRA_FLAG"] == "1"
-        assert config["mcp"]["custom-server"] == {"type": "local", "command": ["node", "custom.js"]}
-
-    def test_install_projects_managed_wolfram_mcp_without_secrets(
-        self,
-        adapter: OpenCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".opencode"
-        target.mkdir()
-        monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
-        monkeypatch.setenv("GPD_WOLFRAM_MCP_ENDPOINT", "https://example.invalid/api/mcp")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-
-        adapter.install(gpd_root, target)
-
-        config = json.loads((target / "opencode.json").read_text(encoding="utf-8"))
-        wolfram = config["mcp"]["gpd-wolfram"]
-        assert wolfram["type"] == "local"
-        assert wolfram["command"] == [hook_python_interpreter(), "-m", "gpd.mcp.integrations.wolfram_bridge"]
-        assert wolfram["enabled"] is True
-        assert wolfram["environment"] == {"GPD_WOLFRAM_MCP_ENDPOINT": "https://example.invalid/api/mcp"}
-        assert "super-secret-token" not in json.dumps(wolfram)
-        assert "GPD_WOLFRAM_MCP_API_KEY" not in json.dumps(wolfram)
-
-    def test_install_preserves_existing_managed_wolfram_overrides(
-        self,
-        adapter: OpenCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".opencode"
-        target.mkdir()
-        monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
-        monkeypatch.setenv("GPD_WOLFRAM_MCP_ENDPOINT", "https://example.invalid/api/mcp")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-        (target / "opencode.json").write_text(
-            json.dumps(
-                {
-                    "mcp": {
-                        "gpd-wolfram": {
-                            "type": "local",
-                            "command": ["legacy-wolfram-bridge", "--legacy"],
-                            "enabled": False,
-                            "timeout": 12000,
-                            "environment": {
-                                "GPD_WOLFRAM_MCP_ENDPOINT": "https://custom.invalid/api/mcp",
-                                "EXTRA_FLAG": "1",
-                            },
-                        },
-                        "custom-server": {
-                            "type": "local",
-                            "command": ["node", "custom.js"],
-                        },
-                    }
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-
-        adapter.install(gpd_root, target)
-
-        config = json.loads((target / "opencode.json").read_text(encoding="utf-8"))
-        wolfram = config["mcp"]["gpd-wolfram"]
-        assert wolfram["type"] == "local"
-        assert wolfram["command"] == [hook_python_interpreter(), "-m", "gpd.mcp.integrations.wolfram_bridge"]
-        assert wolfram["enabled"] is False
-        assert wolfram["timeout"] == 12000
-        assert wolfram["environment"]["GPD_WOLFRAM_MCP_ENDPOINT"] == "https://custom.invalid/api/mcp"
-        assert wolfram["environment"]["EXTRA_FLAG"] == "1"
-
-    def test_install_omits_managed_wolfram_when_project_override_disables_it(
-        self,
-        adapter: OpenCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / ".opencode"
-        target.mkdir()
-        (tmp_path / "GPD").mkdir()
-        (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":{"enabled":false}}', encoding="utf-8")
-        monkeypatch.setenv("GPD_WOLFRAM_MCP_API_KEY", "super-secret-token")
-        monkeypatch.setenv("GPD_MCP_PROFILE", "legacy-mcp")
-
-        adapter.install(gpd_root, target)
-
-        config = json.loads((target / "opencode.json").read_text(encoding="utf-8"))
-        assert "gpd-wolfram" not in config.get("mcp", {})
-        assert "super-secret-token" not in json.dumps(config)
-
-    def test_install_fails_closed_for_malformed_project_integrations_before_copying_artifacts(
-        self,
-        adapter: OpenCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".opencode"
-        target.mkdir()
-        (tmp_path / "GPD").mkdir()
-        (tmp_path / "GPD" / "integrations.json").write_text('{"wolfram":', encoding="utf-8")
-
-        with pytest.raises(RuntimeError, match="Malformed integrations config"):
-            adapter.install(gpd_root, target)
-
-        _assert_no_manifestless_gpd_artifacts(target)
-
+        assert config["mcp"] == {
+            "custom-server": {"type": "local", "command": ["node", "custom.js"]}
+        }
+        assert result["legacyMcpServersRemoved"] == 1
 
 class TestRuntimePermissions:
     def test_runtime_permissions_status_marks_yolo_as_relaunch_required(
@@ -1334,12 +1205,15 @@ class TestUninstall:
         config_path = target / "opencode.json"
         config = json.loads(config_path.read_text(encoding="utf-8"))
         config["permission"]["read"]["/tmp/custom/*"] = "allow"
-        config["mcp"]["gpd-wolfram"] = {
+        # Simulate a pre-lean install so uninstall compatibility is tested
+        # without requiring a new default install to project MCP entries.
+        legacy_mcp = config.setdefault("mcp", {})
+        legacy_mcp["gpd-wolfram"] = {
             "type": "local",
             "command": ["gpd-mcp-wolfram"],
             "environment": {"GPD_WOLFRAM_MCP_ENDPOINT": "https://example.invalid/api/mcp"},
         }
-        config["mcp"]["custom-server"] = {"type": "local", "command": ["node", "custom.js"]}
+        legacy_mcp["custom-server"] = {"type": "local", "command": ["node", "custom.js"]}
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
 
         result = adapter.uninstall(target)

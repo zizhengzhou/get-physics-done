@@ -898,23 +898,6 @@ class RuntimeAdapter(abc.ABC):
         """Validate runtime-owned config before install mutates GPD files."""
         del target_dir, is_global
 
-    def _project_cwd_for_runtime_config(self, target_dir: Path, is_global: bool) -> Path | None:
-        """Return the project cwd whose runtime-adjacent config may be read."""
-        if is_global or getattr(self, "_install_explicit_target", False):
-            return None
-        return target_dir.parent
-
-    def _preflight_project_integrations_config(self, target_dir: Path, is_global: bool) -> None:
-        """Validate project-owned optional integration config before copying files."""
-        project_cwd = self._project_cwd_for_runtime_config(target_dir, is_global)
-        if project_cwd is None:
-            return
-
-        from gpd.mcp import managed_integrations as _managed_integrations
-
-        for integration in _managed_integrations.list_managed_integrations().values():
-            integration.project_record(project_cwd)
-
     def _install_rollback_paths(self, gpd_root: Path, target_dir: Path, is_global: bool) -> tuple[Path, ...]:
         """Return paths that must be restored if install fails after mutation starts."""
         del is_global

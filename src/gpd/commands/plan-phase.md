@@ -24,33 +24,16 @@ help:
   root_detail_order: 100
 ---
 
-<objective>
-Create an executable, user-approved PLAN.md in the current thread. Do not
-invoke a planner. Keep fixed research requirements distinct from suggested
-methods that execution may adapt.
-</objective>
+<objective>Create PLAN.md in the current thread; separate fixed requirements
+from adaptable suggestions and do not invoke a planner.</objective>
 
 <execution_context>
 @{GPD_INSTALL_DIR}/workflows/plan-phase/phase-bootstrap.md
 </execution_context>
 
-<context>
-Phase number: $ARGUMENTS (optional; auto-detects the next unplanned phase if omitted)
-Every proof-bearing plan must state the theorem/claim, parameters, hypotheses,
-domains/quantifiers, conclusion, and independent audit obligation.
+<context>Phase: $ARGUMENTS (optional). Flags select research intake, documented
+gaps, optional plan-check decline, or light form; none waives proof audit.
+Proof plans state claim, hypotheses/domain, conclusion, and audit duty.</context>
 
-**Flags:**
-
-- `--research` -- Re-research even if `RESEARCH.md` exists
-- `--skip-research` -- Skip research and plan directly
-- `--gaps` -- Gap-closure mode (`VERIFICATION.md`, no research)
-- `--skip-verify` -- Compatibility alias for declining an optional plan check; it never waives later proof audit
-- `--light` -- Produce contract-plus-constraints plans only
-
-Normalize the phase input before any directory lookups.
-</context>
-
-<process>
-Follow the included authority. The current thread owns drafting, optional
-one-pass checking, final user approval, validation, and commit.
-</process>
+<process>Follow the authority through drafting, optional one-pass check, user
+approval, validation, and commit.</process>

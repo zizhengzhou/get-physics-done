@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from gpd.core.referee_policy import RefereeDecisionInput, ReviewAdequacy, evaluate_referee_decision
-from gpd.mcp.paper.models import (
+from gpd.publication.models import (
     ReviewIssue,
     ReviewIssueSeverity,
     ReviewIssueStatus,

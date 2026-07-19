@@ -399,7 +399,7 @@ def materialize_artifact_text_surface(source_path: Path, output_path: Path) -> A
 
     surface = load_artifact_text_surface(source_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(surface.text, encoding="utf-8")
+    output_path.write_text(surface.text, encoding="utf-8", newline="")
     return ArtifactTextMaterialization(
         source_path=source_path,
         output_path=output_path,

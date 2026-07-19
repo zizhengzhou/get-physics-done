@@ -11,9 +11,9 @@ from pybtex.database import BibliographyData, Entry
 from pydantic import ValidationError as PydanticValidationError
 
 from gpd.core.manuscript_artifacts import locate_publication_artifact
-from gpd.mcp.paper.artifact_manifest import validate_artifact_manifest_integrity
-from gpd.mcp.paper.bibliography import BibliographyAudit, CitationAuditRecord
-from gpd.mcp.paper.compiler import (
+from gpd.publication.artifact_manifest import validate_artifact_manifest_integrity
+from gpd.publication.bibliography import BibliographyAudit, CitationAuditRecord
+from gpd.publication.compiler import (
     CompilationResult,
     _compile_manual_multipass,
     _compile_with_latexmk,
@@ -22,7 +22,7 @@ from gpd.mcp.paper.compiler import (
     build_paper,
     compile_paper,
 )
-from gpd.mcp.paper.models import (
+from gpd.publication.models import (
     ArtifactManifest,
     ArtifactRecord,
     derive_output_filename,
@@ -80,12 +80,12 @@ async def test_compile_paper_resolves_relative_tex_and_output_paths_once(
         return CompilationResult(success=False, error="stopped before subprocess")
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_tectonic", lambda: None)
+    monkeypatch.setattr("gpd.publication.compiler.find_tectonic", lambda: None)
     monkeypatch.setattr(
-        "gpd.mcp.paper.compiler.find_latex_compiler",
+        "gpd.publication.compiler.find_latex_compiler",
         lambda name: "/usr/bin/pdflatex" if name == "pdflatex" else None,
     )
-    monkeypatch.setattr("gpd.mcp.paper.compiler._compile_manual_multipass", fake_manual_multipass)
+    monkeypatch.setattr("gpd.publication.compiler._compile_manual_multipass", fake_manual_multipass)
 
     result = await compile_paper(Path("paper/main.tex"), Path("build"))
 
@@ -142,7 +142,7 @@ async def test_latexmk_rejects_pdf_when_exit_code_is_nonzero(tmp_path, monkeypat
     async def fake_create_subprocess_exec(*args, **kwargs):
         return _FakeProcess(returncode=2, stdout=b"latexmk stdout", stderr=b"latexmk stderr")
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
 
     result = await _compile_with_latexmk(tex_path, tmp_path, "pdflatex", latexmk_path="/usr/bin/latexmk")
 
@@ -164,7 +164,7 @@ async def test_tectonic_rejects_pdf_when_exit_code_is_nonzero(tmp_path, monkeypa
             returncode=2, pdf_path=pdf_path, stdout=b"tectonic stdout", stderr=b"tectonic stderr"
         )
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
 
     result = await _compile_with_tectonic(tex_path, tmp_path, tectonic_path="/usr/bin/tectonic")
 
@@ -200,8 +200,8 @@ async def test_manual_multipass_succeeds_when_early_pass_fails_but_last_pass_ok(
             return "/usr/bin/pdflatex"
         return None
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
-    monkeypatch.setattr("gpd.mcp.paper.compiler._which", fake_which)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler._which", fake_which)
 
     result = await _compile_manual_multipass(tex_path, tmp_path, "pdflatex")
 
@@ -235,8 +235,8 @@ async def test_manual_multipass_rejects_bibtex_failure_even_when_final_pass_succ
             return "/usr/bin/bibtex"
         return None
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
-    monkeypatch.setattr("gpd.mcp.paper.compiler._which", fake_which)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler._which", fake_which)
     monkeypatch.setattr("gpd.utils.latex.try_autofix", lambda tex, log: AutoFixResult())
 
     result = await _compile_manual_multipass(tex_path, tmp_path, "pdflatex")
@@ -272,8 +272,8 @@ async def test_manual_multipass_rejects_missing_bibtex_when_citations_require_it
             return "/usr/bin/pdflatex"
         return None
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_latex_compiler", fake_find_compiler)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler.find_latex_compiler", fake_find_compiler)
     monkeypatch.setattr("gpd.utils.latex.try_autofix", lambda tex, log: AutoFixResult())
 
     result = await _compile_manual_multipass(tex_path, tmp_path, "pdflatex")
@@ -307,8 +307,8 @@ async def test_manual_multipass_rejects_missing_bibtex_even_after_autofix(
             return "/usr/bin/pdflatex"
         return None
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_latex_compiler", fake_find_compiler)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler.find_latex_compiler", fake_find_compiler)
     monkeypatch.setattr(
         "gpd.utils.latex.try_autofix",
         lambda tex, log: AutoFixResult(
@@ -343,8 +343,8 @@ async def test_manual_multipass_rejects_stale_preexisting_pdf(tmp_path, monkeypa
             return "/usr/bin/pdflatex"
         return None
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
-    monkeypatch.setattr("gpd.mcp.paper.compiler._which", fake_which)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler._which", fake_which)
     monkeypatch.setattr("gpd.utils.latex.try_autofix", lambda tex, log: AutoFixResult())
 
     result = await _compile_manual_multipass(tex_path, tmp_path, "pdflatex")
@@ -372,8 +372,8 @@ async def test_manual_multipass_fails_when_last_pass_nonzero_and_no_pdf(
             return "/usr/bin/pdflatex"
         return None
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
-    monkeypatch.setattr("gpd.mcp.paper.compiler._which", fake_which)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler._which", fake_which)
 
     result = await _compile_manual_multipass(tex_path, tmp_path, "pdflatex")
 
@@ -406,8 +406,8 @@ async def test_manual_multipass_does_not_apply_autofix_by_default(
             return "/usr/bin/pdflatex"
         return None
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_latex_compiler", fake_which)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler.find_latex_compiler", fake_which)
     monkeypatch.setattr(
         "gpd.utils.latex.try_autofix",
         lambda tex, log: AutoFixResult(
@@ -451,8 +451,8 @@ async def test_manual_multipass_applies_autofix_when_explicitly_enabled(
             return "/usr/bin/pdflatex"
         return None
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_latex_compiler", fake_which)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler.find_latex_compiler", fake_which)
     monkeypatch.setattr(
         "gpd.utils.latex.try_autofix",
         lambda tex, log: AutoFixResult(
@@ -494,8 +494,8 @@ async def test_manual_multipass_autofix_requires_fresh_pdf_after_fix(
             return "/usr/bin/pdflatex"
         return None
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_latex_compiler", fake_which)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler.find_latex_compiler", fake_which)
     monkeypatch.setattr(
         "gpd.utils.latex.try_autofix",
         lambda tex, log: AutoFixResult(
@@ -534,8 +534,8 @@ async def test_manual_multipass_cleans_autofix_scratch_after_timeout(
             return "/usr/bin/pdflatex"
         return None
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_latex_compiler", fake_which)
+    monkeypatch.setattr("gpd.publication.compiler.asyncio.create_subprocess_exec", fake_create_subprocess_exec)
+    monkeypatch.setattr("gpd.publication.compiler.find_latex_compiler", fake_which)
     monkeypatch.setattr(
         "gpd.utils.latex.try_autofix",
         lambda tex, log: AutoFixResult(
@@ -574,8 +574,8 @@ async def test_build_paper_routes_sidecars_to_independent_output_paths(
         pdf_path.write_bytes(b"%PDF-fake")
         return CompilationResult(success=True, pdf_path=pdf_path)
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.check_journal_dependencies", lambda spec: (True, []))
-    monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", fake_compile)
+    monkeypatch.setattr("gpd.publication.compiler.check_journal_dependencies", lambda spec: (True, []))
+    monkeypatch.setattr("gpd.publication.compiler.compile_paper", fake_compile)
 
     result = await build_paper(
         config,
@@ -615,9 +615,9 @@ async def test_build_paper_writes_discoverable_manifest_in_nested_sidecar_root(
         pdf_path.write_bytes(b"%PDF-fake")
         return CompilationResult(success=True, pdf_path=pdf_path)
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_tectonic", lambda: None)
-    monkeypatch.setattr("gpd.mcp.paper.compiler.check_journal_dependencies", lambda spec: (True, []))
-    monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", fake_compile)
+    monkeypatch.setattr("gpd.publication.compiler.find_tectonic", lambda: None)
+    monkeypatch.setattr("gpd.publication.compiler.check_journal_dependencies", lambda spec: (True, []))
+    monkeypatch.setattr("gpd.publication.compiler.compile_paper", fake_compile)
 
     result = await build_paper(config, output_dir, sidecar_root=hidden_sidecar_dir)
 
@@ -641,7 +641,7 @@ def test_artifact_manifest_integrity_accepts_hidden_sidecar_for_nested_entrypoin
     manuscript.parent.mkdir(parents=True)
     manuscript_text = "\\documentclass{article}\\begin{document}Nested\\end{document}\n"
     manuscript.write_text(manuscript_text, encoding="utf-8")
-    digest = hashlib.sha256(manuscript_text.encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(manuscript.read_bytes()).hexdigest()
     manifest = ArtifactManifest.model_validate(
         {
             "version": 1,
@@ -664,6 +664,42 @@ def test_artifact_manifest_integrity_accepts_hidden_sidecar_for_nested_entrypoin
     integrity = validate_artifact_manifest_integrity(
         manifest,
         output_dir / ".paper-meta" / "build",
+        selected_manuscript_path=manuscript,
+    )
+
+    assert integrity.passed is True
+
+
+def test_artifact_manifest_integrity_ignores_hidden_project_ancestor(tmp_path) -> None:
+    hidden_project_root = tmp_path / ".workspace" / "project"
+    output_dir = hidden_project_root / "paper"
+    manuscript = output_dir / "main.tex"
+    manuscript.parent.mkdir(parents=True)
+    manuscript_text = "\\documentclass{article}\\begin{document}Main\\end{document}\n"
+    manuscript.write_text(manuscript_text, encoding="utf-8")
+    digest = hashlib.sha256(manuscript.read_bytes()).hexdigest()
+    manifest = ArtifactManifest.model_validate(
+        {
+            "version": 1,
+            "paper_title": "Hidden Ancestor",
+            "journal": "jhep",
+            "created_at": "2026-07-19T00:00:00+00:00",
+            "manuscript_sha256": digest,
+            "artifacts": [
+                {
+                    "artifact_id": "tex-paper",
+                    "category": "tex",
+                    "path": "main.tex",
+                    "sha256": digest,
+                    "produced_by": "test",
+                }
+            ],
+        }
+    )
+
+    integrity = validate_artifact_manifest_integrity(
+        manifest,
+        output_dir,
         selected_manuscript_path=manuscript,
     )
 
@@ -767,10 +803,10 @@ async def test_build_paper_marks_manifest_after_dependency_failure(
         raise AssertionError("compile_paper should not run when dependencies are missing")
 
     monkeypatch.setattr(
-        "gpd.mcp.paper.compiler.check_journal_dependencies",
+        "gpd.publication.compiler.check_journal_dependencies",
         lambda spec: (False, ["missing revtex4-2.cls"]),
     )
-    monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", fake_compile)
+    monkeypatch.setattr("gpd.publication.compiler.compile_paper", fake_compile)
 
     result = await build_paper(config, output_dir)
 
@@ -805,9 +841,9 @@ async def test_build_paper_lets_tectonic_handle_missing_local_journal_dependenci
         pdf_path.write_bytes(b"%PDF-fake")
         return CompilationResult(success=True, pdf_path=pdf_path)
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_tectonic", lambda: "/usr/bin/tectonic")
-    monkeypatch.setattr("gpd.mcp.paper.compiler.check_journal_dependencies", fail_if_checked)
-    monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", fake_compile)
+    monkeypatch.setattr("gpd.publication.compiler.find_tectonic", lambda: "/usr/bin/tectonic")
+    monkeypatch.setattr("gpd.publication.compiler.check_journal_dependencies", fail_if_checked)
+    monkeypatch.setattr("gpd.publication.compiler.compile_paper", fake_compile)
 
     result = await build_paper(config, output_dir)
 
@@ -826,12 +862,12 @@ async def test_build_paper_still_blocks_on_local_dependencies_when_tectonic_not_
     async def fake_compile(*_args, **_kwargs):
         raise AssertionError("compile_paper should not run after dependency preflight failure")
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.find_tectonic", lambda: "/usr/bin/tectonic")
+    monkeypatch.setattr("gpd.publication.compiler.find_tectonic", lambda: "/usr/bin/tectonic")
     monkeypatch.setattr(
-        "gpd.mcp.paper.compiler.check_journal_dependencies",
+        "gpd.publication.compiler.check_journal_dependencies",
         lambda _spec: (False, ["missing jheppub.sty"]),
     )
-    monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", fake_compile)
+    monkeypatch.setattr("gpd.publication.compiler.compile_paper", fake_compile)
 
     result = await build_paper(config, output_dir, prefer_tectonic=False)
 
@@ -850,8 +886,8 @@ async def test_build_paper_marks_manifest_after_compile_failure(
     async def fake_compile(tex_path, output_dir, compiler="pdflatex"):
         return CompilationResult(success=False, error="pdflatex exited with code 1")
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.check_journal_dependencies", lambda spec: (True, []))
-    monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", fake_compile)
+    monkeypatch.setattr("gpd.publication.compiler.check_journal_dependencies", lambda spec: (True, []))
+    monkeypatch.setattr("gpd.publication.compiler.compile_paper", fake_compile)
 
     result = await build_paper(config, output_dir)
 
@@ -901,8 +937,8 @@ async def test_build_paper_does_not_refresh_manifest_for_preserved_stale_tex(
         pdf_path.write_bytes(b"%PDF-fake")
         return CompilationResult(success=True, pdf_path=pdf_path)
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.check_journal_dependencies", lambda spec: (True, []))
-    monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", fake_compile)
+    monkeypatch.setattr("gpd.publication.compiler.check_journal_dependencies", lambda spec: (True, []))
+    monkeypatch.setattr("gpd.publication.compiler.compile_paper", fake_compile)
 
     result = await build_paper(config, output_dir)
 
@@ -933,8 +969,8 @@ async def test_build_paper_does_not_return_in_memory_manifest_for_preserved_stal
         pdf_path.write_bytes(b"%PDF-fake")
         return CompilationResult(success=True, pdf_path=pdf_path)
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.check_journal_dependencies", lambda spec: (True, []))
-    monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", fake_compile)
+    monkeypatch.setattr("gpd.publication.compiler.check_journal_dependencies", lambda spec: (True, []))
+    monkeypatch.setattr("gpd.publication.compiler.compile_paper", fake_compile)
 
     result = await build_paper(config, output_dir, emit_artifact_manifest=False)
 
@@ -958,8 +994,8 @@ async def test_build_paper_does_not_return_in_memory_manifest_when_sidecars_disa
         pdf_path.write_bytes(b"%PDF-fake")
         return CompilationResult(success=True, pdf_path=pdf_path)
 
-    monkeypatch.setattr("gpd.mcp.paper.compiler.check_journal_dependencies", lambda spec: (True, []))
-    monkeypatch.setattr("gpd.mcp.paper.compiler.compile_paper", fake_compile)
+    monkeypatch.setattr("gpd.publication.compiler.check_journal_dependencies", lambda spec: (True, []))
+    monkeypatch.setattr("gpd.publication.compiler.compile_paper", fake_compile)
 
     result = await build_paper(config, output_dir, emit_artifact_manifest=False)
 
@@ -999,6 +1035,6 @@ async def test_build_paper_rejects_external_manifest_referenced_audit_path(tmp_p
 def test_figureref_is_importable_from_compiler_module() -> None:
     """FigureRef must be imported in compiler.py so the type annotation
     ``list[tuple[FigureRef, FigureRef]]`` resolves at runtime (Issue 1)."""
-    import gpd.mcp.paper.compiler as compiler_mod
+    import gpd.publication.compiler as compiler_mod
 
     assert hasattr(compiler_mod, "FigureRef"), "FigureRef should be importable from compiler module"

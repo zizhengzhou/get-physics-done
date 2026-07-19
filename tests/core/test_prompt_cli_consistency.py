@@ -726,8 +726,7 @@ def test_prompt_docs_keep_wolfram_as_shared_capability_not_runtime_config_surfac
     assert "@{GPD_INSTALL_DIR}/workflows/help.md" in help_command
     assert_unattended_readiness_contract(help_workflow)
     assert_wolfram_plan_boundary_contract(help_workflow)
-    assert "gpd integrations enable wolfram" in help_workflow
-    assert "gpd integrations disable wolfram" in help_workflow
+    assert "wolframscript -version" in help_workflow
     assert_workflow_preset_surface_contract(help_workflow)
 
     assert "Mathematica / Wolfram Language" in tooling_ref
@@ -903,7 +902,7 @@ def test_plan_phase_prompt_is_a_thin_dispatch_shell() -> None:
     _assert_semantic_fragments(
         command,
         "plan-phase wrapper delegates to current-thread authority",
-        ("current thread owns drafting", "final user approval"),
+        ("current thread", "adaptable suggestions", "user approval"),
     )
     assert "agent: gpd-planner" not in command
     _assert_semantic_absent(
@@ -1342,9 +1341,9 @@ def test_execute_phase_closeout_always_surfaces_concrete_next_commands() -> None
     workflow = workflow_authority_text(WORKFLOWS_DIR, "execute-phase")
     compact = " ".join(workflow.split())
 
-    assert "End with the explicit next choices" in compact
+    assert "End with the choices" in compact
     assert "run `gpd:verify-work ${PHASE}`" in compact
-    assert "do more phase work, or stop" in compact
+    assert "continue, or stop" in compact
 
 
 def test_execute_phase_does_not_run_closeout_or_state_transition() -> None:

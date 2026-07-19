@@ -1,14 +1,14 @@
 # Tests
 
-This directory contains GPD's automated tests: core CLI and state regressions, runtime adapter coverage, hooks and MCP checks, release contracts, and fixture-based parity tests.
+This directory contains GPD's automated tests: core CLI and state regressions, runtime adapter coverage, hooks, release contracts, and fixture-based parity tests.
 
 The repository graph below is checked in because graph guardrail tests read it directly.
 
 Default `uv run pytest` runs the full checked-in suite, and `uv run pytest -q` does the same with quieter output. Both inherit `-n auto --dist=worksteal` from `pyproject.toml`. For local full-suite runs, `tests/conftest.py` raises xdist auto-worker selection toward the current CI shard fanout without changing collection. For serial debugging, override that default explicitly with `uv run pytest -n 0`.
 
-The 180 second full-suite shard budget is enforced per CI pytest shard; the 10 minute job timeout remains the outer failure boundary. Shard target resolution has its own 3 minute timeout and logs elapsed seconds before pytest starts, git inventory calls have a 30 second timeout, and each collect-only subprocess has a 150 second timeout. Shard target resolution collects only the requested category. In-process repeated resolutions reuse the same immutable collection result, while CI matrix jobs stay isolated and do not share collection state across jobs. For a focused smoke pass, run `uv run pytest -n 0 tests/test_runtime_abstraction_boundaries.py tests/core/test_contract_schema_prompt_parity.py tests/core/test_review_contract_prompt_visibility.py tests/mcp/test_tool_contract_visibility.py tests/core/test_verifier_prompt_contract_visibility.py tests/core/test_verification_surface_alignment_regressions.py -q`.
+The 180 second full-suite shard budget is enforced per CI pytest shard; the 10 minute job timeout remains the outer failure boundary. Shard target resolution has its own 3 minute timeout and logs elapsed seconds before pytest starts, git inventory calls have a 30 second timeout, and each collect-only subprocess has a 150 second timeout. Shard target resolution collects only the requested category. In-process repeated resolutions reuse the same immutable collection result, while CI matrix jobs stay isolated and do not share collection state across jobs. For a focused smoke pass, run `uv run pytest -n 0 tests/core/test_contract_schema_prompt_parity.py tests/core/test_review_contract_prompt_visibility.py tests/core/test_verifier_prompt_contract_visibility.py tests/core/test_verification_surface_alignment_regressions.py -q`.
 
-The GitHub Actions workflow runs that same full suite as category-named runtime-informed shards: `root 1/9` through `root 9/9`, `adapters 1/2` through `adapters 2/2`, `hooks 1/2` through `hooks 2/2`, `mcp 1/2` through `mcp 2/2`, and `core 1/5` through `core 5/5`. `tests/ci_sharding.py` weights files by collected test counts, boosts root modules that have been slow on GitHub Actions, splits known hotspot modules such as `tests/test_runtime_cli.py`, `tests/test_registry.py`, `tests/test_update_workflow.py`, `tests/hooks/test_runtime_detect.py`, and `tests/mcp/test_verification_contract_server_regressions.py`, and greedily rebalances those work units inside each category while pytest keeps the default work-stealing parallelism policy.
+The GitHub Actions workflow runs that same full suite as category-named runtime-informed shards: `root 1/9` through `root 9/9`, `adapters 1/2` through `adapters 2/2`, `hooks 1/2` through `hooks 2/2`, and `core 1/5` through `core 5/5`. `tests/ci_sharding.py` weights files by collected test counts, boosts root modules that have been slow on GitHub Actions, splits known hotspot modules such as `tests/test_runtime_cli.py`, `tests/test_registry.py`, `tests/test_update_workflow.py`, and `tests/hooks/test_runtime_detect.py`, and greedily rebalances those work units inside each category while pytest keeps the default work-stealing parallelism policy.
 
 ## Repository Interdependency Graph
 
@@ -33,16 +33,12 @@ It covers:
 <!-- repo-graph-scope:start -->
 
 - `src/gpd/commands/*.md`: `71`
-- `src/gpd/agents/*.md`: `24`
+- `src/gpd/agents/*.md`: `22`
 - `src/gpd/specs/workflows/*.md`: `72`
 - `src/gpd/specs/templates/**/*.md`: `81`
-- `src/gpd/specs/references/**/*.md`: `241`
+- `src/gpd/specs/references/**/*.md`: `242`
 - `src/gpd/adapters/*.py`: `15`
 - `src/gpd/hooks/*.py`: `11`
-- `src/gpd/mcp/*.py`: `5`
-- `src/gpd/mcp/integrations/*.py`: `2`
-- `src/gpd/mcp/servers/*.py`: `15`
-- `infra/gpd-*.json`: `8`
 
 Excluded as noise from node counting, but still modeled where contractually relevant:
 
@@ -121,12 +117,11 @@ Generated-output families are modeled when code or tests depend on them:
 flowchart TD
     package_json[package.json] --> install_js[bin/install.js]
     pyproject[pyproject.toml] --> cli[src/gpd/cli.py]
-    pyproject --> mcp_scripts[src/gpd/mcp/servers/*.py]
     install_js --> cli
     cli --> core[src/gpd/core/*.py]
     cli --> adapters[src/gpd/adapters/*.py]
     cli --> hooks[src/gpd/hooks/*.py]
-    cli --> paper[src/gpd/mcp/paper/*.py]
+    cli --> paper[src/gpd/publication/*.py]
     cli --> checkpoints[src/gpd/core/checkpoints.py]
     registry[src/gpd/registry.py] --> commands[src/gpd/commands/*.md]
     registry --> agents[src/gpd/agents/*.md]
@@ -138,7 +133,6 @@ flowchart TD
     adapters --> runtime_cfg[external runtime configs]
     hooks --> runtime_cfg
     hooks --> workspace_state[external GPD/**]
-    builtin[src/gpd/mcp/builtin_servers.py] --> infra[infra/gpd-*.json]
     paper --> paper_outputs[generated paper/build outputs]
     checkpoints --> checkpoint_outputs[generated checkpoint outputs]
     tests[tests/**] --> cli
@@ -159,14 +153,6 @@ flowchart TD
   `external-service`
 - `.github/workflows/test.yml -> actions/setup-node@v6`
   `external-service`
-- `src/gpd/mcp/builtin_servers.py -> src/gpd/mcp/descriptor_text.py`
-  `hard-import`
-- `src/gpd/mcp/servers/skills_server.py -> src/gpd/mcp/descriptor_text.py`
-  `hard-import`
-- `pyproject.toml -> src/gpd/mcp/servers/{arxiv_bridge,conventions_server,verification_server,protocols_server,errors_mcp,patterns_server,state_server,skills_server}.py`
-  `authority`
-- `pyproject.toml -> src/gpd/mcp/integrations/wolfram_bridge.py`
-  `authority`
 - `src/gpd/hooks/statusline.py -> src/gpd/hooks/runtime_detect.py`
   `hard-import`
 - `src/gpd/hooks/statusline.py -> src/gpd/adapters/__init__.py`
@@ -259,24 +245,12 @@ flowchart TD
   `authority`
   Python console-script authority for `gpd`.
 
-- `pyproject.toml -> src/gpd/mcp/servers/{arxiv_bridge,conventions_server,verification_server,protocols_server,errors_mcp,patterns_server,state_server,skills_server}.py`
-  `authority`
-  Console-script authority for shipped `gpd-mcp-*` server entrypoints.
-
-- `pyproject.toml -> src/gpd/mcp/integrations/wolfram_bridge.py`
-  `authority`
-  Console-script authority for the shipped `gpd-mcp-wolfram` integration entrypoint.
-
 - `src/gpd/version.py -> pyproject.toml`
   `authority`
   Fallback version source when installed metadata is unavailable.
 
-- `pyproject.toml -> external Python packages {typer, rich, pydantic, PyYAML, mcp, pybtex, Pillow, jinja2, pytest, pytest-asyncio, pytest-xdist, ruff, hatchling, arxiv-mcp-server, arxiv, httpx, cairosvg, pypdf}`
+- `pyproject.toml -> external Python packages {typer, rich, pydantic, PyYAML, pybtex, Pillow, jinja2, pytest, pytest-asyncio, pytest-xdist, ruff, hatchling, arxiv, cairosvg, pypdf}`
   `external-package`
-
-- `src/gpd/mcp/builtin_servers.py -> infra/gpd-*.json`
-  `authority`
-  Canonical descriptor builder for committed MCP descriptors.
 
 - `README.md -> CONTRIBUTING.md`
   `authority`
@@ -342,13 +316,6 @@ flowchart TD
 
 - `.github/ISSUE_TEMPLATE/feature_request.yml -> src/gpd/commands/**`
   `semantic`
-
-- `CONTRIBUTING.md -> src/gpd/mcp/builtin_servers.py`
-  `authority`
-  Contributor docs explicitly require keeping descriptors in sync with the canonical builder.
-
-- `CONTRIBUTING.md -> infra/gpd-*.json`
-  `authority`
 
 ## CLI, Core Runtime, Schema, and Object Layers
 
@@ -419,13 +386,13 @@ flowchart TD
 - `src/gpd/cli.py -> src/gpd/adapters/__init__.py`
   `hard-import`
 
-- `src/gpd/cli.py -> src/gpd/mcp/paper/models.py`
+- `src/gpd/cli.py -> src/gpd/publication/models.py`
   `hard-import`
 
-- `src/gpd/cli.py -> src/gpd/mcp/paper/bibliography.py`
+- `src/gpd/cli.py -> src/gpd/publication/bibliography.py`
   `hard-import`
 
-- `src/gpd/cli.py -> src/gpd/mcp/paper/compiler.py`
+- `src/gpd/cli.py -> src/gpd/publication/compiler.py`
   `hard-import`
 
 - `src/gpd/cli.py::sync_phase_checkpoints -> src/gpd/core/checkpoints.py::sync_phase_checkpoints`
@@ -486,16 +453,16 @@ flowchart TD
   `schema-contains`
   Convention list/check/diff result models are nested typed structures, not flat dicts.
 
-- `src/gpd/mcp/paper/models.py -> BibliographyAudit -> ArtifactManifest -> ArtifactRecord -> ArtifactSourceRef`
+- `src/gpd/publication/models.py -> BibliographyAudit -> ArtifactManifest -> ArtifactRecord -> ArtifactSourceRef`
   `schema-contains`
 
-- `src/gpd/mcp/paper/models.py -> src/gpd/mcp/paper/models.py::{Author, Section, FigureRef, ArtifactManifest}`
+- `src/gpd/publication/models.py -> src/gpd/publication/models.py::{Author, Section, FigureRef, ArtifactManifest}`
   `schema-contains`
 
-- `src/gpd/mcp/paper/models.py -> src/gpd/mcp/paper/bibliography.py::BibliographyAudit`
+- `src/gpd/publication/models.py -> src/gpd/publication/bibliography.py::BibliographyAudit`
   `schema-contains`
 
-- `src/gpd/mcp/paper/models.py -> PaperOutput`
+- `src/gpd/publication/models.py -> PaperOutput`
   `schema-canonicalizes`
   Paper-layer typed outputs normalize emitted manifest/audit structures.
 
@@ -529,9 +496,6 @@ flowchart TD
   `span-context`
 
 - `src/gpd/core/observability.py -> src/gpd/adapters/*.py`
-  `span-context`
-
-- `src/gpd/core/observability.py -> src/gpd/mcp/servers/*.py`
   `span-context`
 
 - `src/gpd/core/observability.py -> <cwd>/GPD/observability/{sessions/*.jsonl,sessions/*.json,current-session.json,current-execution.json}`
@@ -581,9 +545,6 @@ flowchart TD
 - `src/gpd/specs/workflows/help.md -> slash-command/local-CLI distinction and regression-check wording from src/gpd/commands/help.md`
   `parity`
   Command and workflow help surfaces should stay synchronized on invocation-surface semantics and on the actual `regression-check` behavior.
-
-- `src/gpd/commands/explain.md -> src/gpd/agents/{gpd-explainer,gpd-bibliographer}.md`
-  `spawn`
 
 - `src/gpd/specs/workflows/literature-review.md -> src/gpd/agents/gpd-literature-reviewer.md`
   `spawn`
@@ -698,19 +659,19 @@ flowchart TD
 - `src/gpd/agents/gpd-planner.md -> src/gpd/specs/templates/planner-subagent-prompt.md`
   `include`
 
-- `src/gpd/agents/{gpd-bibliographer,gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-experiment-designer,gpd-literature-reviewer,gpd-notation-coordinator,gpd-paper-writer,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-project-researcher,gpd-referee,gpd-research-synthesizer,gpd-roadmapper,gpd-research-mapper,gpd-verifier}.md -> src/gpd/specs/references/shared/shared-protocols.md`
+- `src/gpd/agents/{gpd-bibliographer,gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-experiment-designer,gpd-literature-reviewer,gpd-notation-coordinator,gpd-paper-writer,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-project-researcher,gpd-referee,gpd-roadmapper,gpd-research-mapper,gpd-verifier}.md -> src/gpd/specs/references/shared/shared-protocols.md`
   `include`
 
 - `src/gpd/agents/{gpd-review-reader,gpd-review-literature,gpd-review-math,gpd-check-proof,gpd-review-physics,gpd-review-significance}.md -> src/gpd/specs/references/shared/shared-protocols.md`
   `include`
 
-- `src/gpd/agents/{gpd-bibliographer,gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-experiment-designer,gpd-explainer,gpd-literature-reviewer,gpd-notation-coordinator,gpd-paper-writer,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-project-researcher,gpd-referee,gpd-research-synthesizer,gpd-roadmapper,gpd-research-mapper}.md -> src/gpd/specs/references/orchestration/agent-infrastructure.md`
+- `src/gpd/agents/{gpd-bibliographer,gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-experiment-designer,gpd-literature-reviewer,gpd-notation-coordinator,gpd-paper-writer,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-project-researcher,gpd-referee,gpd-roadmapper,gpd-research-mapper}.md -> src/gpd/specs/references/orchestration/agent-infrastructure.md`
   `include`
 
 - `src/gpd/agents/{gpd-review-reader,gpd-review-literature,gpd-check-proof,gpd-review-significance}.md -> src/gpd/specs/references/orchestration/agent-infrastructure.md`
   `include`
 
-- `src/gpd/agents/{gpd-bibliographer,gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-explainer,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-referee,gpd-research-mapper,gpd-verifier}.md -> src/gpd/specs/references/physics-subfields.md`
+- `src/gpd/agents/{gpd-bibliographer,gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-referee,gpd-research-mapper,gpd-verifier}.md -> src/gpd/specs/references/physics-subfields.md`
   `include`
 
 - `src/gpd/agents/{gpd-review-math,gpd-check-proof,gpd-review-physics}.md -> src/gpd/specs/references/physics-subfields.md`
@@ -740,9 +701,6 @@ flowchart TD
 - `src/gpd/agents/gpd-bibliographer.md -> src/gpd/specs/{templates/notation-glossary.md,references/publication/bibtex-standards.md}`
   `include`
 
-- `src/gpd/agents/gpd-explainer.md -> src/gpd/specs/templates/notation-glossary.md`
-  `include`
-
 - `src/gpd/agents/gpd-consistency-checker.md -> src/gpd/specs/{references/examples/contradiction-resolution-example.md,references/verification/meta/verification-hierarchy-mapping.md,templates/uncertainty-budget.md,templates/conventions.md}`
   `include`
 
@@ -762,9 +720,6 @@ flowchart TD
   `include`
 
 - `src/gpd/agents/gpd-executor.md -> src/gpd/specs/{references/tooling/tool-integration.md,references/execution/executor-index.md,references/execution/executor-subfield-guide.md,references/execution/executor-deviation-rules.md,references/execution/executor-verification-flows.md,references/execution/executor-task-checkpoints.md,references/execution/executor-completion.md,references/execution/executor-worked-example.md,references/protocols/order-of-limits.md,references/methods/approximation-selection.md,references/verification/errors/llm-physics-errors.md,references/verification/core/code-testing-physics.md,references/orchestration/checkpoints.md,templates/state-machine.md,templates/summary.md,templates/calculation-log.md}`
-  `include`
-
-- `src/gpd/agents/gpd-research-synthesizer.md -> src/gpd/specs/templates/research-project/SUMMARY.md`
   `include`
 
 - `src/gpd/agents/gpd-roadmapper.md -> src/gpd/specs/templates/{roadmap.md,state.md}`
@@ -964,7 +919,7 @@ flowchart TD
 - `src/gpd/specs/workflows/new-project.md -> src/gpd/specs/templates/research-project/SUMMARY.md`
   `include`
 
-- `src/gpd/specs/workflows/new-project.md -> src/gpd/agents/{gpd-project-researcher,gpd-research-synthesizer,gpd-roadmapper}.md`
+- `src/gpd/specs/workflows/new-project.md -> src/gpd/agents/{gpd-project-researcher,gpd-roadmapper}.md`
   `conditional-spawn`
 
 - `src/gpd/specs/workflows/new-project.md -> src/gpd/agents/gpd-notation-coordinator.md`
@@ -976,16 +931,13 @@ flowchart TD
 - `src/gpd/specs/workflows/new-milestone.md -> src/gpd/specs/templates/research-project/SUMMARY.md`
   `include`
 
-- `src/gpd/specs/workflows/new-milestone.md -> src/gpd/agents/{gpd-project-researcher,gpd-research-synthesizer,gpd-roadmapper}.md`
+- `src/gpd/specs/workflows/new-milestone.md -> src/gpd/agents/{gpd-project-researcher,gpd-roadmapper}.md`
   `conditional-spawn`
 
 - `src/gpd/specs/workflows/new-milestone.md -> selector set {major mode, approval gates, existing file checks}`
   `selector-input`
 
 - `src/gpd/specs/workflows/map-research.md -> src/gpd/agents/gpd-research-mapper.md`
-  `spawn`
-
-- `src/gpd/specs/workflows/explain.md -> src/gpd/agents/{gpd-explainer,gpd-bibliographer}.md`
   `spawn`
 
 - `src/gpd/specs/workflows/literature-review.md -> src/gpd/agents/gpd-bibliographer.md`
@@ -1304,154 +1256,117 @@ They explicitly preserve:
   `authority`
   Adapter iteration determines the runtime config directories excluded from project scans.
 
-## MCP Servers, Paper Pipeline, Package Data, and External Packages
-
-- `src/gpd/mcp/builtin_servers.py -> infra/gpd-{conventions,errors,patterns,protocols,skills,state,verification,arxiv}.json`
-  `authority`
-
-- `src/gpd/mcp/builtin_servers.py -> src/gpd/mcp/descriptor_text.py`
-  `hard-import`
-  Shared public descriptor copy keeps generated MCP descriptors and runtime skill discovery aligned.
-
-- `src/gpd/mcp/builtin_servers.py -> external binary {python}`
-  `external-binary`
-
-- `src/gpd/mcp/builtin_servers.py -> src/gpd/mcp/servers/arxiv_bridge.py`
+- `src/gpd/publication/__init__.py -> src/gpd/publication/{bibliography,compiler,journal_map,models,review_artifacts}.py`
   `hard-import`
 
-- `src/gpd/mcp/servers/skills_server.py -> src/gpd/mcp/descriptor_text.py`
-  `hard-import`
-  Shared skill-server guardrail copy keeps listed, routed, and retrieved skill payloads aligned with descriptor text.
-
-- `src/gpd/mcp/servers/arxiv_bridge.py -> external Python package {arxiv_mcp_server}`
-  `external-package`
-
-- `infra/gpd-{conventions,errors,patterns,protocols,skills,state,verification,arxiv}.json -> external binary {python}`
-  `external-binary`
-
-- `infra/gpd-arxiv.json -> src/gpd/mcp/servers/arxiv_bridge.py`
-  `hard-import`
-
-- `src/gpd/mcp/servers/state_server.py -> src/gpd/core/{config,health,state,errors}.py`
-  `hard-import`
-
-- `src/gpd/mcp/servers/state_server.py -> src/gpd/core/observability.py`
-  `hard-import`
-
-- `tests/mcp/test_servers.py -> src/gpd/mcp/servers/{conventions_server,errors_mcp,patterns_server,protocols_server,skills_server,state_server,verification_server}.py`
-  `hard-import`
-
-- `src/gpd/mcp/paper/__init__.py -> src/gpd/mcp/paper/{bibliography,compiler,journal_map,models,review_artifacts}.py`
-  `hard-import`
-
-- `src/gpd/mcp/paper/template_registry.py -> src/gpd/mcp/paper/templates/**`
+- `src/gpd/publication/template_registry.py -> src/gpd/publication/templates/**`
   `package-data-load`
 
-- `src/gpd/mcp/paper/template_registry.py -> src/gpd/mcp/paper/models.py`
+- `src/gpd/publication/template_registry.py -> src/gpd/publication/models.py`
   `hard-import`
 
-- `src/gpd/mcp/paper/template_registry.py -> src/gpd/utils/latex.py`
+- `src/gpd/publication/template_registry.py -> src/gpd/utils/latex.py`
   `hard-import`
 
-- `src/gpd/mcp/paper/template_registry.py -> external Python package {jinja2}`
+- `src/gpd/publication/template_registry.py -> external Python package {jinja2}`
   `external-package`
 
-- `src/gpd/mcp/paper/models.py -> external Python package {pydantic}`
+- `src/gpd/publication/models.py -> external Python package {pydantic}`
   `external-package`
 
-- `src/gpd/mcp/paper/journal_map.py -> src/gpd/mcp/paper/models.py::JournalSpec`
+- `src/gpd/publication/journal_map.py -> src/gpd/publication/models.py::JournalSpec`
   `hard-import`
 
-- `src/gpd/mcp/paper/bibliography.py -> external Python packages {arxiv, pybtex, pydantic}`
+- `src/gpd/publication/bibliography.py -> external Python packages {arxiv, pybtex, pydantic}`
   `external-package`
 
-- `src/gpd/mcp/paper/artifact_manifest.py -> src/gpd/mcp/paper/bibliography.py::BibliographyAudit`
+- `src/gpd/publication/artifact_manifest.py -> src/gpd/publication/bibliography.py::BibliographyAudit`
   `hard-import`
 
-- `src/gpd/mcp/paper/artifact_manifest.py -> src/gpd/mcp/paper/models.py::{ArtifactManifest, ArtifactRecord, ArtifactSourceRef, FigureRef, PaperConfig}`
+- `src/gpd/publication/artifact_manifest.py -> src/gpd/publication/models.py::{ArtifactManifest, ArtifactRecord, ArtifactSourceRef, FigureRef, PaperConfig}`
   `hard-import`
 
-- `src/gpd/mcp/paper/figures.py -> src/gpd/mcp/paper/journal_map.py`
+- `src/gpd/publication/figures.py -> src/gpd/publication/journal_map.py`
   `hard-import`
 
-- `src/gpd/mcp/paper/figures.py -> src/gpd/mcp/paper/models.py::FigureRef`
+- `src/gpd/publication/figures.py -> src/gpd/publication/models.py::FigureRef`
   `hard-import`
 
-- `src/gpd/mcp/paper/figures.py -> external Python packages {Pillow, cairosvg}`
+- `src/gpd/publication/figures.py -> external Python packages {Pillow, cairosvg}`
   `external-package`
 
-- `src/gpd/mcp/paper/figures.py -> inkscape`
+- `src/gpd/publication/figures.py -> inkscape`
   `external-binary`
 
-- `src/gpd/mcp/paper/figures.py -> generated outputs {normalized/copied figure files under output_dir}`
+- `src/gpd/publication/figures.py -> generated outputs {normalized/copied figure files under output_dir}`
   `generated-output`
 
-- `src/gpd/mcp/paper/figures.py -> cairosvg`
+- `src/gpd/publication/figures.py -> cairosvg`
   `conditional-include`
   Optional converter path; not always exercised.
 
-- `src/gpd/mcp/paper/figures.py -> epstopdf`
+- `src/gpd/publication/figures.py -> epstopdf`
   `conditional-include`
   Downstream conversion path; weaker than the hard binary/compiler edges.
 
-- `src/gpd/mcp/paper/compiler.py -> kpsewhich`
+- `src/gpd/publication/compiler.py -> kpsewhich`
   `external-binary`
 
-- `src/gpd/mcp/paper/compiler.py -> latexmk`
+- `src/gpd/publication/compiler.py -> latexmk`
   `external-binary`
 
-- `src/gpd/mcp/paper/compiler.py -> pdflatex`
+- `src/gpd/publication/compiler.py -> pdflatex`
   `external-binary`
 
-- `src/gpd/mcp/paper/compiler.py -> xelatex`
+- `src/gpd/publication/compiler.py -> xelatex`
   `external-binary`
 
-- `src/gpd/mcp/paper/compiler.py -> bibtex`
+- `src/gpd/publication/compiler.py -> bibtex`
   `external-binary`
 
-- `src/gpd/mcp/paper/compiler.py -> src/gpd/mcp/paper/{artifact_manifest,bibliography,figures,journal_map,models,template_registry}.py`
+- `src/gpd/publication/compiler.py -> src/gpd/publication/{artifact_manifest,bibliography,figures,journal_map,models,template_registry}.py`
   `hard-import`
 
-- `src/gpd/mcp/paper/compiler.py -> external Python package {pybtex}`
+- `src/gpd/publication/compiler.py -> external Python package {pybtex}`
   `external-package`
 
-- `src/gpd/mcp/paper/review_artifacts.py -> external Python package {pydantic}`
+- `src/gpd/publication/review_artifacts.py -> external Python package {pydantic}`
   `external-package`
 
-- `src/gpd/mcp/paper/review_artifacts.py -> src/gpd/mcp/paper/models.py::{ClaimIndex, StageReviewReport, ReviewLedger}`
+- `src/gpd/publication/review_artifacts.py -> src/gpd/publication/models.py::{ClaimIndex, StageReviewReport, ReviewLedger}`
   `hard-import`
 
-- `src/gpd/mcp/paper/bibliography.py -> generated outputs {*.bib, BIBLIOGRAPHY-AUDIT.json}`
+- `src/gpd/publication/bibliography.py -> generated outputs {*.bib, BIBLIOGRAPHY-AUDIT.json}`
   `generated-output`
 
-- `src/gpd/mcp/paper/artifact_manifest.py -> ARTIFACT-MANIFEST.json`
+- `src/gpd/publication/artifact_manifest.py -> ARTIFACT-MANIFEST.json`
   `generated-output`
 
-- `src/gpd/mcp/paper/review_artifacts.py -> generated outputs {CLAIMS.json, STAGE-*.json, REVIEW-LEDGER.json, REFEREE-DECISION.json}`
+- `src/gpd/publication/review_artifacts.py -> generated outputs {CLAIMS.json, STAGE-*.json, REVIEW-LEDGER.json, REFEREE-DECISION.json}`
   `generated-output`
 
-- `src/gpd/mcp/paper/compiler.py -> generated outputs {figures/**, <topic_stem>.tex, <bib>.bib, BIBLIOGRAPHY-AUDIT.json, ARTIFACT-MANIFEST.json, <topic_stem>.pdf}`
+- `src/gpd/publication/compiler.py -> generated outputs {figures/**, <topic_stem>.tex, <bib>.bib, BIBLIOGRAPHY-AUDIT.json, ARTIFACT-MANIFEST.json, <topic_stem>.pdf}`
   `generated-output`
 
-- `tests/test_paper_e2e.py -> src/gpd/mcp/paper/compiler.py`
+- `tests/test_paper_e2e.py -> src/gpd/publication/compiler.py`
   `hard-import`
 
-- `tests/test_paper_e2e.py -> src/gpd/mcp/paper/template_registry.py`
+- `tests/test_paper_e2e.py -> src/gpd/publication/template_registry.py`
   `hard-import`
 
-- `tests/test_paper_e2e.py -> src/gpd/mcp/paper/artifact_manifest.py`
+- `tests/test_paper_e2e.py -> src/gpd/publication/artifact_manifest.py`
   `hard-import`
 
-- `tests/test_paper_e2e.py -> src/gpd/mcp/paper/bibliography.py`
+- `tests/test_paper_e2e.py -> src/gpd/publication/bibliography.py`
   `hard-import`
 
 - `tests/test_paper_e2e.py -> generated outputs {<topic_stem>.tex, references.bib, ARTIFACT-MANIFEST.json, BIBLIOGRAPHY-AUDIT.json, <topic_stem>.pdf, figures/**}`
   `generated-output`
 
-- `tests/test_paper_models.py -> src/gpd/mcp/paper/{models,journal_map,template_registry}.py`
+- `tests/test_paper_models.py -> src/gpd/publication/{models,journal_map,template_registry}.py`
   `hard-import`
 
-- `tests/test_bibliography.py -> src/gpd/mcp/paper/bibliography.py`
+- `tests/test_bibliography.py -> src/gpd/publication/bibliography.py`
   `hard-import`
 
 - `tests/test_bibliography.py -> external Python packages {arxiv, pybtex}`
@@ -1460,7 +1375,7 @@ They explicitly preserve:
 - `tests/test_bibliography.py -> generated outputs {refs.bib, bibliography-audit.json}`
   `generated-output`
 
-- `tests/test_figures.py -> src/gpd/mcp/paper/figures.py`
+- `tests/test_figures.py -> src/gpd/publication/figures.py`
   `hard-import`
 
 - `tests/test_figures.py -> inkscape`
@@ -1470,7 +1385,7 @@ They explicitly preserve:
   `conditional-include`
   Much of the test surface validates fallback/error behavior rather than proving live converter availability.
 
-- `tests/core/test_review_artifacts.py -> src/gpd/mcp/paper/review_artifacts.py`
+- `tests/core/test_review_artifacts.py -> src/gpd/publication/review_artifacts.py`
   `hard-import`
 
 - `tests/core/test_review_artifacts.py -> generated outputs {CLAIMS.json, STAGE-*.json, REVIEW-LEDGER.json, REFEREE-DECISION.json}`
@@ -1555,9 +1470,6 @@ They explicitly preserve:
 - `tests/test_metadata_consistency.py -> src/gpd/agents/**`
   `count-contract`
 
-- `tests/test_metadata_consistency.py -> src/gpd/mcp/servers/**`
-  `count-contract`
-
 - `tests/test_metadata_consistency.py -> gpd.contracts.ConventionLock`
   `count-contract`
 
@@ -1596,12 +1508,6 @@ They explicitly preserve:
   The npm bootstrap surface must keep shipping and requiring the shared runtime catalog.
 
 - `tests/test_release_consistency.py -> src/gpd/specs/workflows/export.md`
-  `manifest-contract`
-
-- `tests/test_release_consistency.py -> src/gpd/mcp/builtin_servers.py::build_public_descriptors()`
-  `manifest-contract`
-
-- `tests/test_release_consistency.py -> infra/gpd-*.json`
   `manifest-contract`
 
 - `tests/test_release_consistency.py -> dist/*.whl`
@@ -1796,7 +1702,6 @@ High confidence coverage:
 
 - packaging and bootstrap authority chains such as `package.json -> bin/install.js -> src/gpd/cli.py`
 - Python packaging/version authority such as `pyproject.toml -> src/gpd/cli.py` and `src/gpd/version.py -> pyproject.toml`
-- committed MCP descriptor authority such as `src/gpd/mcp/builtin_servers.py -> infra/gpd-*.json`
 - many direct Python import relationships under `src/gpd/**`
 - broad source-to-installed-layout correspondence between `src/gpd/**` and runtime-installed artifact families such as `.claude/**`
 

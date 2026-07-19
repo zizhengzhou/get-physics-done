@@ -586,7 +586,6 @@ def test_agent_specific_return_examples_include_complete_valid_base_envelope_fie
         "gpd-phase-researcher.md",
         "gpd-plan-checker.md",
         "gpd-research-mapper.md",
-        "gpd-research-synthesizer.md",
         "gpd-roadmapper.md",
         "gpd-paper-writer.md",
         "gpd-verifier.md",
@@ -631,7 +630,6 @@ def test_bibliographer_delegates_return_boilerplate_to_agent_infrastructure() ->
 def test_research_agents_delegate_file_templates_to_canonical_templates() -> None:
     project_researcher = (AGENTS_DIR / "gpd-project-researcher.md").read_text(encoding="utf-8")
     phase_researcher = (AGENTS_DIR / "gpd-phase-researcher.md").read_text(encoding="utf-8")
-    synthesizer = (AGENTS_DIR / "gpd-research-synthesizer.md").read_text(encoding="utf-8")
     summary_template = (TEMPLATES_DIR / "research-project" / "SUMMARY.md").read_text(encoding="utf-8")
 
     for template_name in (
@@ -653,11 +651,7 @@ def test_research_agents_delegate_file_templates_to_canonical_templates() -> Non
     assert "# Phase [X]: [Name] - Research" not in phase_researcher
     assert "### Package / Framework Reuse Decision" in phase_researcher
 
-    assert "{GPD_INSTALL_DIR}/templates/research-project/SUMMARY.md" in synthesizer
     assert "# Research Summary Template" in summary_template
-    assert has_line_with_terms(synthesizer, "canonical template", "synthesizer-specific")
-    assert not has_line_with_terms(synthesizer, "Research Summary", "[Project Title]")
-    assert not has_line_with_terms(synthesizer, "Aggregated references", "research files", "organized by topic")
 
 
 def test_roadmapper_keeps_project_type_template_catalog_single_sourced() -> None:

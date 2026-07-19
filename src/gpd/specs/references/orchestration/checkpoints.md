@@ -499,7 +499,7 @@ I'll verify: API returns band structure data for target compounds
 | ---------------- | ----------------------------- | ------------------ | ------- |
 | Python script    | `python simulate.py`          | Data files, plots  | N/A     |
 | Jupyter notebook | `jupyter nbconvert --execute` | Executed notebook  | N/A     |
-| MCP server       | `uv run mcp-server`           | Simulation results | N/A     |
+| Local CLI        | `gpd` or an explicit tool     | Simulation results | N/A     |
 | Quantum ESPRESSO | `pw.x < input.in`             | SCF output         | N/A     |
 
 ## CLI Installation Handling

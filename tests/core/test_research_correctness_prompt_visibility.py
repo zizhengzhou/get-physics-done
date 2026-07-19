@@ -63,7 +63,7 @@ def test_domain_judgments_open_relevant_selected_handles_first() -> None:
     verifier = _read(AGENTS_DIR / "gpd-verifier.md")
 
     planner_physics = _between(planner, "<physics_verification>", "</physics_verification>")
-    executor_protocol = _between(executor, "<protocol_loading>", "</protocol_loading>")
+    executor_protocol = _between(executor, "<module_load_manifest>", "</module_load_manifest>")
     verifier_protocol = _between(verifier, "**Protocol bundle guidance", "**Fallback")
 
     assert_prompt_contracts(
@@ -94,20 +94,13 @@ def test_domain_judgments_open_relevant_selected_handles_first() -> None:
         *semantic_concept(
             "executor opens selected execution or verification handles before domain judgments",
             required=(
-                "protocol_bundle_load_manifest",
-                "Before",
-                "domain",
-                "method",
-                "judgment",
-                "execution_guides",
-                "verification_domains",
-                "asset paths",
-                "a handle label alone is not evidence",
+                "selected bundle execution",
+                "If no bundle is selected",
+                "generic execution flow",
+                "contract-backed anchors",
             ),
-            forbidden=("Read `<protocol_bundle_context>`",),
         ),
     )
-    assert executor_protocol.index("protocol_bundle_load_manifest") < executor_protocol.index("Before")
 
     assert_prompt_contracts(
         verifier_protocol,
@@ -121,14 +114,13 @@ def test_domain_judgments_open_relevant_selected_handles_first() -> None:
                 "physics status",
                 "verification_domains",
                 "portable_path",
-                "get_bundle_checklist",
-                "fallback/check",
+                "Bundle guidance may prioritize evidence",
+                "never replace contract IDs",
             ),
             forbidden=("prefer `protocol_bundle_verifier_extensions` and `protocol_bundle_context`",),
         ),
     )
     assert verifier_protocol.index("protocol_bundle_load_manifest") < verifier_protocol.index("Before")
-    assert verifier_protocol.index("Before") < verifier_protocol.index("get_bundle_checklist")
 
 
 def test_verify_phase_keeps_independent_confirmed_tally_out_of_machine_fields() -> None:

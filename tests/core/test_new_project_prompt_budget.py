@@ -93,7 +93,6 @@ def test_new_project_scope_intake_stage_surface_cannot_see_post_scope_machinery(
     assert stage["mode_paths"] == ["workflows/new-project/scope-intake.md"]
     assert stage["loaded_authorities"] == ["workflows/new-project/scope-intake.md"]
     assert "researcher_model" not in stage["required_init_fields"]
-    assert "synthesizer_model" not in stage["required_init_fields"]
     assert "roadmapper_model" not in stage["required_init_fields"]
     assert MINIMAL_QUESTION in stage_surface
     assert "Existing Research" in stage_surface
@@ -141,7 +140,6 @@ def test_new_project_minimal_artifacts_stage_surface_excludes_deferred_full_mach
     assert stage["mode_paths"] == ["workflows/new-project/minimal-artifacts.md"]
     assert stage["loaded_authorities"] == ["workflows/new-project/minimal-artifacts.md"]
     assert "researcher_model" not in stage["required_init_fields"]
-    assert "synthesizer_model" not in stage["required_init_fields"]
     assert "roadmapper_model" not in stage["required_init_fields"]
 
     core_outputs = {
@@ -170,7 +168,6 @@ def test_new_project_minimal_artifacts_stage_surface_excludes_deferred_full_mach
     for forbidden in (
         ">>> Spawning 4 literature scouts",
         "gpd-project-researcher",
-        "gpd-research-synthesizer",
         "gpd-roadmapper",
         "gpd-notation-coordinator",
         "literature survey",

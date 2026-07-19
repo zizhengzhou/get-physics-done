@@ -86,7 +86,7 @@ def test_key_entrypoint_modules_import_stably() -> None:
             "-c",
             (
                 "import importlib; "
-                "modules = ['gpd', 'gpd.cli', 'gpd.runtime_cli', 'gpd.mcp.servers.skills_server']; "
+                "modules = ['gpd', 'gpd.cli', 'gpd.runtime_cli']; "
                 "[importlib.import_module(name) for name in modules]; "
                 "print(len(modules))"
             ),
@@ -98,7 +98,7 @@ def test_key_entrypoint_modules_import_stably() -> None:
     )
 
     assert result.returncode == 0, result.stderr or result.stdout
-    assert result.stdout.strip() == "4"
+    assert result.stdout.strip() == "3"
 
 
 def test_all_gpd_python_modules_import_without_unexpected_optional_dependency_failures() -> None:

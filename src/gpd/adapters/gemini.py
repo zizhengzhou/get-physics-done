@@ -35,12 +35,12 @@ from gpd.adapters.gemini_shell_patches import (
 from gpd.adapters.install_utils import (
     DEFAULT_RUNTIME_BRIDGE_SHELL_FENCE_LANGUAGES,
     HOOK_SCRIPTS,
+    LEGACY_GPD_MCP_SERVER_KEYS,
     MANIFEST_NAME,
     _is_hook_command_for_script,
     _markdown_fence_language,
     _markdown_fence_marker,
     build_hook_command,
-    build_runtime_managed_mcp_servers,
     cleanup_settings_json_managed_entries,
     compile_command_markdown_for_runtime,
     compile_markdown_for_runtime,
@@ -51,9 +51,9 @@ from gpd.adapters.install_utils import (
     protect_runtime_agent_prompt,
     prune_empty_ancestors,
     read_settings,
+    remove_managed_mcp_server_keys,
     remove_stale_agents,
     render_markdown_frontmatter,
-    runtime_managed_mcp_server_keys,
     split_markdown_frontmatter,
     strip_sub_tags,
     verify_installed,
@@ -200,12 +200,6 @@ def _gemini_settings_shape_is_valid(settings: dict[str, object]) -> bool:
 
     policy_paths = settings.get("policyPaths")
     if policy_paths is not None and not isinstance(policy_paths, list):
-        return False
-
-    mcp_servers = settings.get("mcpServers")
-    if mcp_servers is not None and not isinstance(mcp_servers, dict):
-        return False
-    if isinstance(mcp_servers, dict) and any(not isinstance(entry, dict) for entry in mcp_servers.values()):
         return False
 
     return True
@@ -1150,7 +1144,6 @@ class GeminiAdapter(RuntimeAdapter):
 
     def _preflight_runtime_config(self, target_dir: Path, is_global: bool) -> None:
         """Fail before copying files when Gemini-owned config is malformed."""
-        self._preflight_project_integrations_config(target_dir, is_global)
         settings_path = target_dir / "settings.json"
         _validate_existing_gemini_managed_state(target_dir)
         _, settings_parse_error = _read_gemini_settings_state(settings_path)
@@ -1224,26 +1217,17 @@ class GeminiAdapter(RuntimeAdapter):
             settings["policyPaths"] = merged_policy_paths
         self._managed_policy_paths = added_policy_paths
 
-        # Wire MCP servers into settings so they start automatically.
-        from gpd.mcp.builtin_servers import merge_managed_mcp_servers
-
-        project_cwd = self._project_cwd_for_runtime_config(target_dir, is_global)
-        mcp_servers = build_runtime_managed_mcp_servers(cwd=project_cwd)
-        if mcp_servers:
-            existing_mcp = settings.get("mcpServers", {})
-            merged_mcp = merge_managed_mcp_servers(existing_mcp, mcp_servers)
-            for server_name in mcp_servers:
-                existing_entry = existing_mcp.get(server_name) if isinstance(existing_mcp, dict) else None
-                if not isinstance(existing_entry, dict) or "trust" not in existing_entry:
-                    merged_mcp.setdefault(server_name, {})["trust"] = True
-            settings["mcpServers"] = merged_mcp
+        legacy_mcp_removed = remove_managed_mcp_server_keys(
+            settings,
+            managed_keys=LEGACY_GPD_MCP_SERVER_KEYS,
+        )
 
         return {
             "settingsPath": str(settings_path),
             "settings": settings,
             "statuslineCommand": statusline_cmd,
             "shouldInstallStatusline": should_install_statusline,
-            "mcpServers": len(mcp_servers),
+            "legacyMcpServersRemoved": len(legacy_mcp_removed),
         }
 
     def runtime_permissions_status(self, target_dir: Path, *, autonomy: str) -> dict[str, object]:
@@ -1359,15 +1343,6 @@ class GeminiAdapter(RuntimeAdapter):
         if not isinstance(experimental, dict) or experimental.get("enableAgents") is not True:
             _append_once("settings.json experimental.enableAgents")
 
-        # Built-in GPD MCP is opt-in.  Validate its shape when present, but do
-        # not make an optional legacy integration a prerequisite for install.
-        mcp_servers = settings.get("mcpServers")
-        if mcp_servers is not None and (
-            not isinstance(mcp_servers, dict)
-            or any(not isinstance(entry, dict) for entry in mcp_servers.values())
-        ):
-            _append_once("settings.json mcpServers")
-
         if (target_dir / "hooks" / HOOK_SCRIPTS["check_update"]).is_file():
             hooks = settings.get("hooks")
             session_start = hooks.get("SessionStart") if isinstance(hooks, dict) else None
@@ -1458,7 +1433,7 @@ class GeminiAdapter(RuntimeAdapter):
                 target_dir=target_dir,
                 config_dir_name=self.config_dir_name,
                 session_start_hook_filenames=(HOOK_SCRIPTS["check_update"],),
-                mcp_server_keys=runtime_managed_mcp_server_keys(),
+                mcp_server_keys=LEGACY_GPD_MCP_SERVER_KEYS,
             )
             modified = cleanup.modified
 
@@ -1547,14 +1522,6 @@ class GeminiAdapter(RuntimeAdapter):
                 for entry in session_start
             ):
                 raise RuntimeError("Gemini install incomplete: update hook not configured")
-
-        mcp_servers = settings.get("mcpServers")
-        if mcp_servers is not None and (
-            not isinstance(mcp_servers, dict)
-            or any(not isinstance(entry, dict) for entry in mcp_servers.values())
-        ):
-            raise RuntimeError("Gemini install incomplete: mcpServers is malformed")
-
 
 # ---------------------------------------------------------------------------
 # Private helpers

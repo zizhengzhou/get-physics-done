@@ -177,7 +177,7 @@ def test_paper_build_surfaces_reference_bibtex_bridge(tmp_path: Path) -> None:
     result_payload.success = True
     result_payload.errors = []
 
-    with patch("gpd.mcp.paper.compiler.build_paper", return_value=result_payload):
+    with patch("gpd.publication.compiler.build_paper", return_value=result_payload):
         result = runner.invoke(app, ["--raw", "--cwd", str(nested_cwd), "paper-build"], catch_exceptions=False)
 
     assert result.exit_code == 0

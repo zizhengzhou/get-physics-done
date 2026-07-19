@@ -16,7 +16,7 @@ from gpd.core.publication_runtime import (
 )
 from gpd.core.referee_policy import RefereeDecisionInput
 from gpd.core.reproducibility import compute_sha256
-from gpd.mcp.paper.models import (
+from gpd.publication.models import (
     ClaimIndex,
     ClaimRecord,
     ClaimType,
@@ -29,7 +29,7 @@ from gpd.mcp.paper.models import (
     ReviewStageKind,
     StageReviewReport,
 )
-from gpd.mcp.paper.review_artifacts import (
+from gpd.publication.review_artifacts import (
     write_claim_index,
     write_referee_decision,
     write_review_ledger,

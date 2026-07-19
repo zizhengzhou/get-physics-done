@@ -8,7 +8,7 @@ import pytest
 from pybtex.database import BibliographyData, Entry, Person
 from pydantic import ValidationError
 
-from gpd.mcp.paper.bibliography import (
+from gpd.publication.bibliography import (
     BibliographyAudit,
     CitationAuditRecord,
     CitationSource,

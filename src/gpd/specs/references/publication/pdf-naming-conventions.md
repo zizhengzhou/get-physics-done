@@ -29,8 +29,8 @@ How the paper build pipeline derives filenames for emitted `.tex` and `.pdf` art
 
 ## Integration Points
 
-- `gpd.mcp.paper.models.derive_output_filename` -- Pure function implementing the rules above.
-- `gpd.mcp.paper.compiler.build_paper` -- Calls `derive_output_filename` to name the primary emitted `.tex` file; the compiler then produces a `.pdf` with a matching stem.
+- `gpd.publication.models.derive_output_filename` -- Pure function implementing the rules above.
+- `gpd.publication.compiler.build_paper` -- Calls `derive_output_filename` to name the primary emitted `.tex` file; the compiler then produces a `.pdf` with a matching stem.
 - `ARTIFACT-MANIFEST.json` records the canonical emitted manuscript path so downstream manuscript discovery and review flows resolve the actual topic-specific stem instead of assuming `main.tex`.
 
 ## Constraints

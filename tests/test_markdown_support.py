@@ -1,4 +1,4 @@
-"""Tests for gpd.mcp.paper.markdown_support + content_format routing.
+"""Tests for gpd.publication.markdown_support + content_format routing.
 
 Covers the heuristic that decides whether a section is markdown or LaTeX,
 the graceful/loud error contract of ``maybe_convert_to_latex``, and the
@@ -12,10 +12,10 @@ import shutil
 
 import pytest
 
-from gpd.mcp.paper import markdown_support, template_registry
-from gpd.mcp.paper.markdown_support import looks_like_latex, maybe_convert_to_latex
-from gpd.mcp.paper.models import Author, PaperConfig, Section
-from gpd.mcp.paper.template_registry import _clean_section, render_paper
+from gpd.publication import markdown_support, template_registry
+from gpd.publication.markdown_support import looks_like_latex, maybe_convert_to_latex
+from gpd.publication.models import Author, PaperConfig, Section
+from gpd.publication.template_registry import _clean_section, render_paper
 from gpd.utils.pandoc import (
     PandocExecutionError,
     PandocNotAvailable,

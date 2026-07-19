@@ -16,7 +16,7 @@ Use the shared README/installer onboarding for prerequisites. Runtime order: `gp
 This reference lists the canonical in-runtime command names for the installed runtime's public command surface. Runtime label: Show `gpd:` as native labels; keep local CLI `gpd ...` unchanged. Use `gpd --help` for the executable local install/readiness/permissions/diagnostics surface, `gpd doctor` for runtime readiness, `gpd validate plan-preflight <PLAN.md>` for plan tool requirements, and `gpd validate command-context <name>` as the generic typed command-policy check for the public runtime surface. Use `gpd --help` to inspect the executable local install/readiness/permissions/diagnostics surface directly. Runtime permissions are runtime-owned permission alignment only; use the local CLI for install and runtime-local readiness checks. Today, `gpd validate review-contract <command>` and `gpd validate review-preflight <command> [subject] --strict` are specialized typed surfaces for commands that expose review/publication contracts. New terminal users should start with the Beginner Onboarding Hub linked from the README and installer output.
 
 <!-- gpd-public-surface:local-cli-bridge-summary:start -->
-Use `gpd --help` from your normal terminal for the broader local CLI surface: install/readiness checks, typed command validation, permissions, observability, diagnostics, recovery, cost from recorded local telemetry, presets, and shared Wolfram integration.
+Use `gpd --help` from your normal terminal for the broader local CLI surface: install/readiness checks, typed command validation, permissions, observability, diagnostics, recovery, cost from recorded local telemetry, presets, and local Wolfram executable checks.
 
 - `gpd --help`
 - `gpd doctor`
@@ -29,7 +29,7 @@ Use `gpd --help` from your normal terminal for the broader local CLI surface: in
 - `gpd cost`
 - `gpd presets list`
 - `gpd validate plan-preflight <PLAN.md>`
-- `gpd integrations status wolfram`
+- `wolframscript -version`
 <!-- gpd-public-surface:local-cli-bridge-summary:end -->
 
 <!-- gpd-public-surface:recovery-note:start -->
@@ -344,7 +344,7 @@ Publication lane boundary:
 - `gpd doctor --runtime <runtime> --local` / `gpd doctor --runtime <runtime> --global` - Check local/global runtime readiness; add `--live-executable-probes` for cheap executable probes such as `pdflatex`, `tectonic`, or `wolframscript`.
 - **Workflow presets** tooling: `gpd presets list`, `gpd presets show <preset>`, `gpd presets apply <preset>`.
 - Paper/manuscript workflows can degrade when optional tooling is missing; paper-toolchain readiness may degrade `write-paper` gracefully. `paper-build` remains the build contract, and `arxiv-submission` requires the built manuscript. Probe optional tools with `pdflatex --version`, `tectonic --version`, and `wolframscript -version`.
-- Wolfram integration status is separate from plan readiness; it does not replace `gpd validate plan-preflight <PLAN.md>`. Use `gpd integrations enable wolfram` or `gpd integrations disable wolfram` from the local CLI for shared Wolfram integration.
+- Wolfram readiness is local executable availability; run `wolframscript -version` before a plan that declares `tool: wolfram`. This does not replace `gpd validate plan-preflight <PLAN.md>`.
 
 Workflow presets are bundles over the existing config keys only; they do not add a separate persisted preset block. Workflow preset tooling is layered on top of the base install and does not change runtime permission alignment.
 

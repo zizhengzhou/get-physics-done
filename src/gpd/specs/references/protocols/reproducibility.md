@@ -91,10 +91,9 @@ Every computational phase must record:
     "sympy": "1.12",
     "matplotlib": "3.8.3"
   },
-  "mcp_servers": {
-    "gpd-verification": "<installed GPD version>",
-    "gpd-conventions": "<installed GPD version>",
-    "gpd-arxiv": "<installed GPD version>"
+  "gpd_cli": {
+    "version": "<installed GPD version>",
+    "verification_command": "gpd validate"
   },
   "platform": {
     "os": "Linux 6.1.0",
@@ -103,7 +102,7 @@ Every computational phase must record:
 }
 ```
 
-If you are recording GPD-managed MCP services, use the public server keys from the runtime descriptors (`gpd-conventions`, `gpd-errors`, `gpd-patterns`, `gpd-protocols`, `gpd-skills`, `gpd-state`, `gpd-verification`, `gpd-arxiv`).
+Record the GPD version and the exact CLI commands used for verification and artifact validation. External tools such as `wolframscript` belong in a separate tool inventory with their executable version.
 
 ### Automated Version Capture
 

@@ -16,7 +16,7 @@ from gpd.core.publication_review_paths import (
     resolve_review_manuscript_path,
     review_artifact_round,
 )
-from gpd.mcp.paper.models import (
+from gpd.publication.models import (
     ClaimIndex,
     ProofAuditStatus,
     ReviewConfidence,

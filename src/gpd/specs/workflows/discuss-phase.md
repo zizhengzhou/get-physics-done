@@ -1,141 +1,91 @@
-<purpose>
-Turn an existing roadmap phase into user-approved research decisions without
-prescribing the execution method too early. The output is one phase CONTEXT.md.
-</purpose>
+<purpose>Turn a roadmap phase into user-approved research decisions without
+prescribing its execution method. Output one phase CONTEXT.md.</purpose>
 
-<scientific_contract>
-Discussion must establish the research question, scope, assumptions,
-conventions, target result, deliverables, decisive evidence, and pass/fail
-criteria. Separate user decisions from agent discretion. Record uncertainty
-and competing approaches instead of presenting a preference as established.
-</scientific_contract>
+<scientific_contract>Establish the research question, scope, assumptions,
+conventions, target, deliverables, decisive evidence, and pass criteria.
+Separate user decisions from model discretion and unproven preferences.</scientific_contract>
 
 <process>
 
-## 1. Resolve the phase
+## 1. Resolve and inspect
 
-Use `gpd --raw init phase-op "$PHASE"` and the roadmap to resolve the phase
-number, name, directory, existing context, and commit policy. Stop on missing
-or conflicting project state. Read existing project artifacts before asking
-questions; never ask the user for a fact available in the repository.
+Run `gpd --raw init phase-op "$PHASE"`; use its canonical phase path and commit
+policy. A roadmap-only phase is valid. Stop on missing or conflicting state.
+Read existing project authority and relevant results before asking questions;
+never ask for a repository fact you can inspect. Existing CONTEXT requires an
+explicit review, amend, replace, or cancel choice.
 
-`--compact` requests one compact category round. `--auto` permits the model to
-preselect recommendations, but it does not waive user confirmation.
+`--compact` changes presentation density only. `--auto` may recommend defaults
+but never waives user confirmation.
 
-## 2. Identify decision categories
+## 2. Classify decisions
 
-Derive phase-specific categories that can change the scientific result, such
-as formalism, approximation regime, boundary or initial conditions,
-observables, normalization, numerical precision, benchmark, uncertainty
-treatment, or deliverable shape. Do not ask about file layout, APIs, agent
-scheduling, or other implementation details unless the user made them a
-research constraint.
+Identify only choices that can change the science: question and scope;
+assumptions/regime; notation and normalization; target/deliverables;
+**Required Anchors / Prior Results**; decisive comparisons, fast falsifiers,
+stop/rethink conditions, forbidden false-progress proxies; uncertainty and
+pass criteria. Skip decisions fixed by authority and operational trivia.
 
 Group questions into coherent rounds so the user is not flooded. Finish one
-category or a tightly coupled group before opening the next. There is no hard
-limit on question length, question count, follow-up depth, or number of
-rounds; continue while unresolved choices materially affect the research
-design. Stop asking when remaining choices are safely agent discretion.
+category or coupled group before the next. There is no hard limit on question
+length, count, follow-up depth, or rounds; stop when remaining choices are safe
+model discretion.
 
-## 3. Ask structured questions
+## 3. Ask by topic
 
-Every decision question uses this exact interaction shape:
+Ask 1-3 related questions per round. Every question uses:
 
 ```text
 Question N
-Topic: [specific decision category]
-Description & target: [what must be decided and how it affects the phase]
+Topic: [specific decision]
+Description & target: [issue, scientific consequence, and decision produced]
 Options:
 A. [choice and consequence]
 B. [choice and consequence] (Recommended)
 C. [choice and consequence]
-Reason: [why the recommendation best serves the stated objective]
+Reason: [evidence and tradeoff behind the recommendation]
 ```
 
-Use numbered questions and lettered options. Make options mutually exclusive
-when the decision is single-choice; explicitly say "Select all that apply"
-when combinations are valid. Include a recommendation and its scientific
-reason, but accept free-form answers. Follow up adaptively when an answer
-changes assumptions or exposes a new material ambiguity.
+Keep numbering across rounds. Use mutually exclusive choices or explicitly
+say "Select all that apply". Accept letters or free text, follow material
+dependencies, and defer scope expansion. Continue until the question,
+assumptions, conventions, target, deliverables, evidence, exclusions, and pass
+criteria are clear enough to plan.
 
-Across the rounds, cover:
+## 4. Confirm, write, commit
 
-- the literal research question and phase boundary;
-- assumptions, conventions, regimes, and expected limiting behavior;
-- target result and human-readable deliverables;
-- decisive comparisons, fast falsifiers, and stop/rethink conditions;
-- required prior results or references and forbidden false-progress proxies.
-
-Route out-of-scope ideas to `Deferred Ideas`; do not silently widen the phase.
-
-## 4. Confirm the decision record
-
-Before writing, present a compact decision summary grouped as:
-
-- Fixed by user
-- Agent discretion
-- Assumptions and conventions
-- Deliverables and acceptance criteria
-- Open questions and deferred ideas
-
-Ask a final numbered question:
+Summarize fixed decisions, model discretion, assumptions/conventions,
+deliverables/evidence, and open/deferred issues. Ask:
 
 ```text
 Question N
 Topic: Final phase-context approval
-Description & target: Confirm that these decisions are the authority for planning.
+Description & target: Confirm these decisions as planning authority.
 Options:
-A. Approve and write CONTEXT.md (Recommended)
+A. Approve, write CONTEXT.md, and commit (Recommended)
 B. Revise selected decisions
 C. Continue discussion
-Reason: Approval prevents downstream agents from reopening settled choices.
+Reason: Planning requires a user-approved research contract.
 ```
 
-Do not write or commit until the user selects A. If B or C is selected, return
-to the relevant category and ask as many rounds as the issue requires.
+Do not write or commit until the user selects A. Then late-read the context
+template, write canonical `${phase_dir}/${padded_phase}-CONTEXT.md`, and run
+focused validation. The artifact records decisions and rationale, not the
+transcript or a rigid task sequence. Research artifacts are English unless the
+user explicitly requests Chinese; internal identifiers and filenames remain
+English ASCII.
 
-## 5. Write CONTEXT.md
-
-Write `${phase_dir}/${padded_phase}-CONTEXT.md` in English unless the user
-explicitly requested Chinese research artifacts. Keep internal IDs, keys,
-enums, slugs, and filenames in English ASCII.
-
-The artifact records decisions, not a transcript. It must include:
-
-- Phase Boundary and Research Question
-- Fixed Requirements
-- Agent Discretion
-- Assumptions, Conventions, and Regime
-- Target Result and Deliverables
-- Acceptance Criteria and Decisive Evidence
-- Limiting Behaviors and Falsifiers
-- Required Anchors / Prior Results
-- Open Questions and Deferred Ideas
-
-Preserve the user's wording for named observables, deliverables, references,
-and stop conditions. Do not freeze a detailed execution sequence.
-
-## 6. Validate and commit
-
-Run the focused context/pre-commit validation available in the runtime. When
-docs commits are enabled, commit only the approved context artifact:
+When docs commits are enabled, run:
 
 ```bash
 gpd commit "docs(${padded_phase}): capture approved phase context" --files "${phase_dir}/${padded_phase}-CONTEXT.md"
 ```
 
-If validation or commit fails, report the exact error and leave the approved
-file visible; do not rewrite scientific decisions to make an engineering check
-pass. End by offering `gpd:plan-phase ${PHASE}`.
+Report validation or commit errors without changing scientific decisions to
+satisfy engineering checks. End with `gpd:plan-phase ${PHASE}`.
 
 </process>
 
-<success_criteria>
-- The user approved the final decision record.
-- Research question, assumptions, conventions, target, deliverables, and pass
-  criteria are explicit.
-- Questions were grouped into manageable category rounds without an arbitrary
-  round cap.
-- CONTEXT.md contains decisions rather than dialogue or a rigid task script.
-- The approved context was committed when project policy enables docs commits.
-</success_criteria>
+<success_criteria>The required numbered interaction was adaptive and
+manageable; the approved CONTEXT distinguishes fixed decisions from discretion
+and makes the scientific target and pass criteria explicit.</success_criteria>

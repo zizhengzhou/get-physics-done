@@ -777,13 +777,6 @@ GPD_RETURN_ROLE_PROFILES: dict[str, GpdReturnRoleProfile] = {
         default_render_fields=_RESEARCH_DEFAULT_FIELDS,
         local_callsite_fields=_CALLSITE_FIELDS,
     ),
-    "synthesizer": _profile(
-        profile_id="synthesizer",
-        agent_names=("gpd-research-synthesizer",),
-        role_fields=_RESEARCH_ROLE_FIELDS,
-        default_render_fields=_RESEARCH_DEFAULT_FIELDS,
-        local_callsite_fields=_CALLSITE_FIELDS,
-    ),
     "roadmapper": _profile(
         profile_id="roadmapper",
         agent_names=("gpd-roadmapper",),

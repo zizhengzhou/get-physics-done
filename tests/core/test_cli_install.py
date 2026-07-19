@@ -31,6 +31,7 @@ from gpd.core.install_cli_support import (
     render_install_option_line as _render_install_option_line,
 )
 from gpd.core.public_surface_contract import beginner_onboarding_hub_url
+from gpd.core.runtime_targeting import format_target_for_display
 from tests.doc_surface_contracts import (
     assert_install_summary_runtime_follow_up_contract,
 )
@@ -539,7 +540,6 @@ def test_install_help_surfaces_interactive_batch_and_targeting_guidance() -> Non
             "defaults",
             "local scope",
             "runtime's canonical",
-            "global config dir",
         ],
         options=["--local", "--global", "--target-dir"],
     )
@@ -555,7 +555,6 @@ def test_uninstall_help_aligns_target_dir_wording() -> None:
             "defaults",
             "local scope",
             "runtime's canonical",
-            "global config dir",
         ],
     )
 
@@ -1258,34 +1257,6 @@ def test_uninstall_raw_outputs_json(tmp_path: Path):
     assert payload["uninstalled"][0]["removed"] == []
 
 
-def test_uninstall_human_reports_managed_mcp_server_removal(gpd_root: Path, tmp_path: Path) -> None:
-    for descriptor in _descriptors_with_uninstall_counter(tmp_path, "mcpServers"):
-        adapter = get_adapter(descriptor.runtime_name)
-        target = tmp_path / "human-uninstall" / descriptor.config_dir_name
-        target.mkdir(parents=True)
-        adapter.install(gpd_root, target, is_global=False)
-
-        result = runner.invoke(app, ["uninstall", descriptor.runtime_name, "--target-dir", str(target), "--yes"])
-
-        assert_cli_human_contract(result, required_all=["GPD", "MCP servers"])
-
-
-def test_uninstall_raw_reports_managed_mcp_server_removal(gpd_root: Path, tmp_path: Path) -> None:
-    for descriptor in _descriptors_with_uninstall_counter(tmp_path, "mcpServers"):
-        adapter = get_adapter(descriptor.runtime_name)
-        target = tmp_path / "raw-uninstall" / descriptor.config_dir_name
-        target.mkdir(parents=True)
-        adapter.install(gpd_root, target, is_global=False)
-
-        result = runner.invoke(app, ["--raw", "uninstall", descriptor.runtime_name, "--target-dir", str(target)])
-
-        assert result.exit_code == 0
-        payload = json_output_from_result(result)
-        outcome = payload["uninstalled"][0]
-        assert any("GPD MCP servers" in item for item in outcome["removed"])
-        assert outcome["mcpServers"] > 0
-
-
 @patch("gpd.core.health.run_doctor")
 def test_doctor_raw_outputs_structured_readiness_payload(mock_doctor) -> None:
     """The readiness entrypoint should preserve doctor payloads in raw mode."""
@@ -1820,7 +1791,7 @@ def test_uninstall_target_dir_prompts_with_resolved_path(tmp_path: Path) -> None
         )
 
     assert result.exit_code == 0
-    assert str(target) in result.output.replace("\n", "")
+    assert format_target_for_display(target, cwd=Path.cwd()) in result.output.replace("\n", "")
     assert "Cancelled." in result.output
     mock_adapter.uninstall.assert_not_called()
 

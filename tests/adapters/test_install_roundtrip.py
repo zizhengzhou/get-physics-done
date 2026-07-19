@@ -613,6 +613,12 @@ def test_update_surface_materializes_workflow_paths_in_compiled_artifacts(
     canonical_global_dir = resolve_global_config_dir(adapter.runtime_descriptor)
     content = _read_runtime_update_surface(target.parent, target, runtime)
 
+    if runtime == "codex":
+        assert "<cli_redirect>" in content
+        assert "--raw update --config-dir <runtime-config-dir> [--yes]" in content
+        assert f"--config-dir ./{target.name}" in content
+        return
+
     if runtime == "claude-code":
         assert f"@{target.as_posix()}/get-physics-done/workflows/update.md" in content
         assert "{GPD_CONFIG_DIR}" not in content
@@ -730,6 +736,13 @@ def test_installed_help_surface_uses_native_include_or_compact_help_bridge_shim(
     assert "<!-- [included: help.md] -->" not in prompt
     assert not has_staged_shim_sentinel(prompt)
     assert "<current-help-command>" not in prompt
+    if runtime == "codex":
+        assert "<cli_redirect>" in prompt
+        assert "--raw help [--all] [--command <name>]" in prompt
+        assert not has_help_bridge_shim_sentinel(prompt)
+        assert len(prompt) < 3_500
+        return
+
     assert "--raw help" in prompt
     assert "--raw help --all" in prompt
     assert "--raw help --command <name>" in prompt
@@ -1118,7 +1131,10 @@ class TestCodexRoundtrip:
         target, _ = installed
         agents_dir = target / "agents"
         assert agents_dir.is_dir()
-        src_agents = sorted(f.name for f in (REPO_GPD_ROOT / "agents").glob("*.md"))
+        compatibility = {"gpd-bibliographer.md"}
+        src_agents = sorted(
+            f.name for f in (REPO_GPD_ROOT / "agents").glob("*.md") if f.name not in compatibility
+        )
         dest_agents = sorted(f.name for f in agents_dir.glob("*.md"))
         assert dest_agents == src_agents
 
@@ -1126,7 +1142,10 @@ class TestCodexRoundtrip:
         """Each installed Codex agent also gets a role config TOML."""
         target, _ = installed
         agents_dir = target / "agents"
-        src_agent_names = sorted(f.stem for f in (REPO_GPD_ROOT / "agents").glob("*.md"))
+        compatibility = {"gpd-bibliographer"}
+        src_agent_names = sorted(
+            f.stem for f in (REPO_GPD_ROOT / "agents").glob("*.md") if f.stem not in compatibility
+        )
         dest_role_names = sorted(f.stem for f in agents_dir.glob("gpd-*.toml"))
         assert dest_role_names == src_agent_names
 
@@ -1181,6 +1200,11 @@ def test_real_installed_set_tier_models_prompt_keeps_direct_tier_override_contra
         _read_runtime_command_prompt(target.parent, target, runtime, "set-tier-models"),
         runtime=runtime,
     )
+
+    if runtime == "codex":
+        assert "<cli_redirect>" in content
+        assert "--raw config set-tier-models --runtime <runtime>" in content
+        return
 
     assert "gpd:set-tier-models" in content
     assert "tier-1" in content
@@ -1253,13 +1277,22 @@ def test_help_like_skills_keep_canonical_local_cli_language(tmp_path: Path) -> N
     tour_skill = (skills / "gpd-tour" / "SKILL.md").read_text(encoding="utf-8")
     settings_skill = (skills / "gpd-settings" / "SKILL.md").read_text(encoding="utf-8")
     help_reference = (
-        _installed_workflow_text(target, "help") if has_help_bridge_shim_sentinel(help_skill) else help_skill
+        _installed_workflow_text(target, "help")
+        if has_help_bridge_shim_sentinel(help_skill) or "<cli_redirect>" in help_skill
+        else help_skill
     )
     settings_reference = (
         _installed_workflow_text(target, "settings")
         if has_workflow_reference_shim_sentinel(settings_skill) or "<cli_redirect>" in settings_skill
         else settings_skill
     )
+    tour_reference = (
+        _installed_workflow_text(target, "tour") if "<cli_redirect>" in tour_skill else tour_skill
+    )
+
+    if "<cli_redirect>" in help_skill:
+        assert "--raw help [--all] [--command <name>]" in help_skill
+        assert "<cli_redirect>" in settings_skill
 
     assert (
         "Use `gpd --help` to inspect the executable local install/readiness/permissions/diagnostics surface directly."
@@ -1267,8 +1300,8 @@ def test_help_like_skills_keep_canonical_local_cli_language(tmp_path: Path) -> N
     )
     assert "Recovery ladder: use `gpd resume` for the current-workspace read-only recovery snapshot." in help_reference
     assert "- `gpd cost`" in help_reference
-    assert "The normal terminal is where you install GPD, run `gpd --help`, and run" in tour_skill
-    assert "`gpd resume` is the normal-terminal recovery step for reopening the right" in tour_skill
+    assert "The normal terminal is where you install GPD, run `gpd --help`, and run" in tour_reference
+    assert "`gpd resume` is the normal-terminal recovery step for reopening the right" in tour_reference
     assert "use `gpd --help` when you need the broader local CLI entrypoint" in settings_reference
     assert (
         "use `gpd cost` after runs for advisory local usage / cost, optional USD budget guardrails, and the current profile tier mix"
@@ -1287,6 +1320,11 @@ def test_real_installed_help_prompt_keeps_relaxed_technical_analysis_contract(
     target = real_installed_repo_factory(runtime)
     raw_help_prompt = _read_runtime_command_prompt(target.parent, target, runtime, "help")
     help_prompt = _command_or_workflow_authority_text(target, raw_help_prompt, runtime, "help")
+
+    if runtime == "codex":
+        assert "<cli_redirect>" in help_prompt
+        assert "--raw help [--all] [--command <name>]" in help_prompt
+        return
 
     assert "Project-aware technical-analysis lane:" in help_prompt
     assert "GPD/analysis/" in help_prompt
@@ -1307,6 +1345,11 @@ def test_real_installed_help_prompt_surfaces_bounded_write_paper_external_author
     target = real_installed_repo_factory(runtime)
     raw_help_prompt = _read_runtime_command_prompt(target.parent, target, runtime, "help")
     help_prompt = _command_or_workflow_authority_text(target, raw_help_prompt, runtime, "help")
+
+    if runtime == "codex":
+        assert "<cli_redirect>" in help_prompt
+        assert "--raw help [--all] [--command <name>]" in help_prompt
+        return
 
     assert_publication_lane_boundary_contract(help_prompt)
     assert "`gpd:write-paper --intake intake/write-paper-authoring-input.json`" in help_prompt

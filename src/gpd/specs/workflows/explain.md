@@ -44,7 +44,7 @@ Determine what kind of explanation is needed.
 </step>
 
 <step name="gather_project_context">
-If project context exists, gather the minimum useful context packet before spawning the explainer.
+If project context exists, gather the minimum useful context packet before drafting.
 
 ```bash
 INIT=$(gpd --raw init progress --include project,state,roadmap,config --no-project-reentry)
@@ -87,12 +87,8 @@ mkdir -p GPD/explanations
 ```
 </step>
 
-<step name="spawn_explainer">
-Resolve the explainer model:
-
-```bash
-EXPLAINER_MODEL=$(gpd resolve-model gpd-explainer)
-```
+<step name="write_explanation">
+Draft the explanation in the current thread after the minimum context packet is assembled. Do not dispatch an explainer child.
 
 @{GPD_INSTALL_DIR}/references/orchestration/runtime-delegation-note.md
 
@@ -150,59 +146,12 @@ Structure:
 </output>
 ```
 
-```
-task(
-  prompt=filled_prompt,
-  subagent_type="gpd-explainer",
-  model="{explainer_model}",
-  readonly=false,
-  description="Explain {slug}"
-)
-```
 </step>
 
 <step name="verify_citations">
-After the explanation is written, run the bibliographer on the produced explanation file.
+After the explanation is written, keep citation status explicit. Do not invoke a bibliographer child. Mark references as verified only when the current thread has checked an authoritative source and an openable locator; otherwise mark them `unverified` and leave a manual follow-up in the report. NLM/evidence-pack citation checks will be added after the Pre-NLM Gate.
 
-Resolve bibliographer model:
-
-```bash
-BIBLIO_MODEL=$(gpd resolve-model gpd-bibliographer)
-```
-
-Apply the canonical runtime delegation convention already loaded above.
-
-```
-task(
-  subagent_type="gpd-bibliographer",
-  model="{biblio_model}",
-  readonly=false,
-  prompt="First, read {GPD_AGENTS_DIR}/gpd-bibliographer.md for your role and instructions.
-
-Audit the citations in `GPD/explanations/{slug}-EXPLAIN.md`.
-
-For every paper or book in the Literature Guide:
-1. Verify that the reference is real and relevant
-2. Check title, authors, year, journal/arXiv metadata, and openable URL
-3. Flag hallucinated, inaccurate, or weakly supported references
-4. Write the audit to `GPD/explanations/{slug}-CITATION-AUDIT.md`
-
-Return a typed `gpd_return` envelope. Use `status: completed` when the audit finished, even if the human-readable heading is `## CITATION ISSUES FOUND`; use `status: checkpoint` only when researcher input is required to continue."
-)
-```
-
-If the bibliographer completed with issues recorded in the audit report:
-
-- Read the audit report
-- Correct metadata in the explanation file where the fix is straightforward
-- Remove or explicitly flag unresolved references
-- Preserve the explanation, but never leave fabricated citations unmarked
-
-If the bibliographer step fails entirely:
-
-- Keep the explanation
-- Set citation status to unverified in the final report
-- Tell the user which file still needs manual checking
+Record any unresolved citation check in the explanation frontmatter and final return. Never fabricate a citation or silently upgrade an unverified reference.
 </step>
 
 <step name="return_results">

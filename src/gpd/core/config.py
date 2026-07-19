@@ -148,13 +148,6 @@ MODEL_PROFILES: dict[str, dict[str, ModelTier]] = {
         "review": ModelTier.TIER_2,
         "paper-writing": ModelTier.TIER_3,
     },
-    "gpd-research-synthesizer": {
-        "deep-theory": ModelTier.TIER_1,
-        "numerical": ModelTier.TIER_2,
-        "exploratory": ModelTier.TIER_2,
-        "review": ModelTier.TIER_2,
-        "paper-writing": ModelTier.TIER_1,
-    },
     "gpd-debugger": {
         "deep-theory": ModelTier.TIER_1,
         "numerical": ModelTier.TIER_1,
@@ -209,13 +202,6 @@ MODEL_PROFILES: dict[str, dict[str, ModelTier]] = {
         "numerical": ModelTier.TIER_3,
         "exploratory": ModelTier.TIER_3,
         "review": ModelTier.TIER_2,
-        "paper-writing": ModelTier.TIER_1,
-    },
-    "gpd-explainer": {
-        "deep-theory": ModelTier.TIER_1,
-        "numerical": ModelTier.TIER_2,
-        "exploratory": ModelTier.TIER_1,
-        "review": ModelTier.TIER_1,
         "paper-writing": ModelTier.TIER_1,
     },
     "gpd-review-reader": {

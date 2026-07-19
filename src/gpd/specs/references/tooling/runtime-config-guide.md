@@ -8,9 +8,9 @@ After installation (`{GPD_BOOTSTRAP_COMMAND}`), GPD writes managed entries into 
 
 - **Status line or notification hooks** -- GPD status display in the runtime UI
 - **Update check hooks** -- check for GPD updates on session start
-- **MCP servers** -- GPD MCP servers for state and paper tooling (where supported)
+- **Runtime configuration** -- GPD-owned hooks, permissions, and prompt surfaces
 
-GPD does not touch entries it did not create. Existing user hooks, MCP servers, and settings are preserved.
+GPD does not touch entries it did not create. Existing user hooks, external tools, and settings are preserved.
 
 ## Permission Mode Alignment
 
@@ -36,7 +36,7 @@ GPD installs its commands and agents into the runtime's command/agent directorie
 
 - Built-in runtime tools (file read/write, shell, search, etc.) -- fully compatible
 - User-defined custom slash commands -- compatible if they do not use the `gpd:` prefix
-- Third-party MCP servers -- compatible; GPD's MCP servers use reserved `gpd-*` names such as `gpd-state`, `gpd-skills`, and `gpd-verification`
+- Third-party runtime tools -- compatible; GPD does not register external servers.
 - Multiple project configuration files -- compatible; GPD does not modify project-level config files it did not create
 
 ### Potentially Problematic Combinations
@@ -62,7 +62,7 @@ When syncing a GPD project across machines (via git, cloud storage, etc.):
 1. The `GPD/` project directory is portable -- it uses relative paths internally
 2. Runtime-specific configuration is machine-local -- re-run `{GPD_BOOTSTRAP_COMMAND}` on each machine
 3. The managed GPD Python environment is machine-local -- the installer recreates it automatically
-4. MCP server config is machine-local -- re-install regenerates it
+4. Runtime configuration is machine-local -- re-install regenerates only GPD-owned entries
 
 ### Low-Resource Environments
 
@@ -93,8 +93,8 @@ When syncing a GPD project across machines (via git, cloud storage, etc.):
 2. Verify hook scripts exist in the `{GPD_INSTALL_ROOT_DIR_NAME}/hooks/` subdirectory
 3. Re-install to regenerate: `{GPD_BOOTSTRAP_COMMAND}`
 
-### MCP Servers Not Connecting
+### External Tools Not Connecting
 
-1. Check the runtime's MCP configuration file
+1. Check the runtime's own external-tool configuration
 2. Verify the managed Python environment has dependencies with the environment created by the installer
-3. Re-install to regenerate MCP config: `{GPD_BOOTSTRAP_COMMAND}`
+3. Re-install to refresh GPD-owned runtime files: `{GPD_BOOTSTRAP_COMMAND}`

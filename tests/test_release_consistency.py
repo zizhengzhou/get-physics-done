@@ -72,38 +72,23 @@ def _bootstrap_json_assets_from_metadata_generator(repo_root: Path) -> tuple[str
 
 _SHARED_INSTALL = get_shared_install_metadata()
 _BOOTSTRAP_JSON_ASSETS = _bootstrap_json_assets_from_metadata_generator(_repo_root())
-_PUBLIC_BOOTSTRAP_PREREQUISITE = "Install GPD before enabling built-in MCP servers."
-_ARXIV_EXTRA_PREREQUISITE = (
-    "Install GPD with the `arxiv` Python extra in the same environment before enabling gpd-arxiv."
-)
 _EXPECTED_OPTIONAL_DEPENDENCIES = {
-    "mcp": ["mcp>=1.27.0"],
-    "paper": ["cairosvg>=2.7.0", "pypdf>=5.0"],
-    "arxiv": ["arxiv-mcp-server[pdf]>=0.4.11", "arxiv>=2.4.1", "httpx>=0.27", "cairosvg>=2.7.0", "pypdf>=5.0"],
+    "paper": ["arxiv>=2.4.1", "cairosvg>=2.7.0", "pypdf>=5.0"],
 }
 _OPTIONAL_IMPORT_MODULE_TO_DEPENDENCY = {
     "arxiv": "arxiv",
     "cairosvg": "cairosvg",
-    "httpx": "httpx",
     "pypdf": "pypdf",
 }
 _EXPECTED_OPTIONAL_IMPORT_LOCATIONS = {
-    "arxiv": {"src/gpd/mcp/paper/bibliography.py"},
-    "cairosvg": {"src/gpd/mcp/paper/figures.py"},
-    "httpx": {
-        "src/gpd/mcp/servers/_arxiv_ar5iv.py",
-        "src/gpd/mcp/servers/_arxiv_gcs.py",
-        "src/gpd/mcp/servers/arxiv_translators.py",
-    },
-    "pypdf": {"src/gpd/core/artifact_text.py", "src/gpd/mcp/paper/compiler.py"},
+    "arxiv": {"src/gpd/publication/bibliography.py"},
+    "cairosvg": {"src/gpd/publication/figures.py"},
+    "pypdf": {"src/gpd/core/artifact_text.py", "src/gpd/publication/compiler.py"},
 }
 _EXPECTED_OPTIONAL_DEPENDENCY_EXTRAS = {
-    "mcp": {"mcp"},
-    "arxiv": {"arxiv"},
-    "arxiv-mcp-server": {"arxiv"},
-    "cairosvg": {"arxiv", "paper"},
-    "httpx": {"arxiv"},
-    "pypdf": {"arxiv", "paper"},
+    "arxiv": {"paper"},
+    "cairosvg": {"paper"},
+    "pypdf": {"paper"},
 }
 _EXPECTED_BUILD_BACKEND_REQUIREMENT = "hatchling==1.29.0"
 
@@ -359,14 +344,34 @@ def _copy_checkout_for_release_test(repo_root: Path, destination: Path) -> None:
         text=True,
         check=True,
     )
+    deleted_result = subprocess.run(
+        ["git", "ls-files", "--deleted", "-z"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    deleted_paths = {item for item in deleted_result.stdout.split("\0") if item}
+    untracked_result = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "-z", "--", "src/gpd/publication"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    paths = list(
+        dict.fromkeys(item for item in (*result.stdout.split("\0"), *untracked_result.stdout.split("\0")) if item)
+    )
     destination.mkdir(parents=True, exist_ok=True)
-    for path_text in result.stdout.split("\0"):
+    for path_text in paths:
         if not path_text:
             continue
         relative_path = Path(path_text)
         assert not relative_path.is_absolute()
         assert ".." not in relative_path.parts
         source = repo_root / relative_path
+        if not source.exists() and path_text in deleted_paths:
+            continue
         assert source.exists(), f"tracked source path is missing from release copy fixture: {relative_path}"
         target = destination / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -404,22 +409,6 @@ def _optional_import_locations(repo_root: Path, module_names: set[str]) -> dict[
             for module_name in imported_modules & module_names:
                 locations[module_name].add(relative_path)
     return {module_name: paths for module_name, paths in sorted(locations.items()) if paths}
-
-
-def _string_constant_assignments(repo_root: Path, relative_path: str) -> dict[str, str]:
-    tree = ast.parse((repo_root / relative_path).read_text(encoding="utf-8"), filename=relative_path)
-    assignments: dict[str, str] = {}
-    for node in ast.walk(tree):
-        if (
-            not isinstance(node, ast.Assign)
-            or not isinstance(node.value, ast.Constant)
-            or not isinstance(node.value.value, str)
-        ):
-            continue
-        for target in node.targets:
-            if isinstance(target, ast.Name):
-                assignments[target.id] = node.value.value
-    return assignments
 
 
 def _expected_runtime_dependency_names() -> set[str]:
@@ -902,7 +891,7 @@ def test_public_cli_surface_is_unified() -> None:
     script_names = [line.split("=", 1)[0].strip().strip('"') for line in script_lines]
 
     assert 'gpd = "gpd.cli:entrypoint"' in script_lines
-    assert all(name == "gpd" or name.startswith("gpd-mcp-") for name in script_names)
+    assert script_names == ["gpd"]
     assert sorted(path.name for path in (repo_root / "src" / "gpd").glob("cli*.py")) == ["cli.py"]
 
 
@@ -1476,9 +1465,8 @@ def test_public_runtime_dependency_surface_stays_curated() -> None:
     optional = project.get("optional-dependencies", {})
 
     assert _normalized_dependency_names(dependencies) == _expected_runtime_dependency_names()
-    assert "mcp>=1.27.0" not in dependencies
-    assert "mcp>=1.27.0" in optional.get("mcp", [])
-    assert not any(item.startswith("mcp[") for item in dependencies)
+    assert not any(item.startswith("mcp") for item in dependencies)
+    assert "mcp" not in optional
     assert optional == _EXPECTED_OPTIONAL_DEPENDENCIES
 
 
@@ -1494,9 +1482,7 @@ def test_uv_lock_tracks_runtime_dependency_extras() -> None:
     assert isinstance(requires_dist, list)
 
     assert [item for item in dependencies if isinstance(item, dict) and item.get("name") == "mcp"] == []
-    assert [item for item in requires_dist if isinstance(item, dict) and item.get("name") == "mcp"] == [
-        {"name": "mcp", "specifier": ">=1.27.0", "marker": "extra == 'mcp'"}
-    ]
+    assert [item for item in requires_dist if isinstance(item, dict) and item.get("name") == "mcp"] == []
 
 
 def test_dependency_graph_docs_track_pyproject_dependency_labels() -> None:
@@ -1518,8 +1504,7 @@ def test_dependency_graph_docs_track_pyproject_dependency_labels() -> None:
     expected_labels.update(_dependency_label(requirement) for requirement in pyproject["build-system"]["requires"])
 
     assert graph_labels == expected_labels
-    assert "mcp" in graph_labels
-    assert "mcp[cli]" not in graph_labels
+    assert "mcp" not in graph_labels
 
 
 def test_public_python_classifiers_cover_supported_compatibility_minors() -> None:
@@ -1549,12 +1534,6 @@ def test_optional_publication_imports_stay_explicitly_declared_integrations() ->
         assert dependency_name not in runtime_requirement_names
         assert module_name in _EXPECTED_OPTIONAL_IMPORT_LOCATIONS
         assert _EXPECTED_OPTIONAL_DEPENDENCY_EXTRAS[dependency_name] <= optional_extras_by_dependency[dependency_name]
-
-    bridge_constants = _string_constant_assignments(repo_root, "src/gpd/mcp/servers/arxiv_bridge.py")
-    assert bridge_constants["UPSTREAM_ARXIV_MODULE"] == "arxiv_mcp_server"
-    assert "arxiv-mcp-server" not in runtime_requirement_names
-    assert _EXPECTED_OPTIONAL_DEPENDENCY_EXTRAS["arxiv-mcp-server"] <= optional_extras_by_dependency["arxiv-mcp-server"]
-
 
 def test_registry_command_surface_rewrite_surfaces_live_registry_errors(monkeypatch: pytest.MonkeyPatch) -> None:
     from types import SimpleNamespace
@@ -1591,37 +1570,6 @@ def test_model_visible_command_note_does_not_depend_on_live_registry(monkeypatch
         "`agent` must match a built-in canonical agent label exactly",
     )
     assert "gpd-planner" not in note
-
-
-def test_infra_descriptors_reference_public_bootstrap_flow() -> None:
-    from gpd.mcp.builtin_servers import build_public_descriptors
-
-    repo_root = _repo_root()
-    stale_markers = (
-        "packages/gpd",
-        "uv pip install -e",
-        "pip install -e packages/gpd",
-        _SHARED_INSTALL.bootstrap_command,
-    )
-    expected_descriptors = build_public_descriptors()
-
-    for path in sorted((repo_root / "infra").glob("gpd-*.json")):
-        content = path.read_text(encoding="utf-8")
-        assert _PUBLIC_BOOTSTRAP_PREREQUISITE in content, f"{path.name} should reference the public prerequisite flow"
-        for marker in stale_markers:
-            assert marker not in content, f"{path.name} should not mention {marker!r}"
-        assert json.loads(content) == expected_descriptors[path.stem]
-
-    assert {path.stem for path in (repo_root / "infra").glob("gpd-*.json")} == set(expected_descriptors)
-
-
-def test_public_gpd_infra_descriptors_use_entry_points_not_python() -> None:
-    repo_root = _repo_root()
-
-    for path in sorted((repo_root / "infra").glob("gpd-*.json")):
-        descriptor = json.loads(path.read_text(encoding="utf-8"))
-        assert descriptor["command"].startswith("gpd-mcp-")
-        assert descriptor["args"] == []
 
 
 def test_gitignore_covers_repo_local_npm_cache() -> None:
@@ -2169,7 +2117,7 @@ def test_python_wheel_contains_public_metadata_console_scripts_and_package_data(
         "gpd/adapters/runtime_catalog.json",
         "gpd/specs/templates/paper/referee-report.tex",
         "gpd/specs/templates/slides/main.tex",
-        "gpd/mcp/paper/templates/jhep/jhep_template.tex",
+        "gpd/publication/templates/jhep/jhep_template.tex",
     } <= names
 
     forbidden_fragments = (

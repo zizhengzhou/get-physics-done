@@ -588,7 +588,7 @@ class TestCheckEnvironment:
 class TestDoctorCheckLatexToolchain:
     def test_full_toolchain_reports_ok(self, monkeypatch):
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler.detect_latex_toolchain",
+            "gpd.publication.compiler.detect_latex_toolchain",
             lambda: _toolchain_capability(),
         )
 
@@ -609,7 +609,7 @@ class TestDoctorCheckLatexToolchain:
 
     def test_partial_toolchain_reports_warn(self, monkeypatch):
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler.detect_latex_toolchain",
+            "gpd.publication.compiler.detect_latex_toolchain",
             lambda: _toolchain_capability(
                 latexmk_available=False,
                 kpsewhich_available=False,
@@ -636,7 +636,7 @@ class TestDoctorCheckLatexToolchain:
 
     def test_missing_compiler_reports_warn(self, monkeypatch):
         monkeypatch.setattr(
-            "gpd.mcp.paper.compiler.detect_latex_toolchain",
+            "gpd.publication.compiler.detect_latex_toolchain",
             lambda: _toolchain_capability(
                 compiler_available=False,
                 compiler_path=None,
@@ -669,7 +669,7 @@ class TestDoctorCheckLatexToolchain:
         original_import = builtins.__import__
 
         def _failing_import(name, globals=None, locals=None, fromlist=(), level=0):
-            if name == "gpd.mcp.paper.compiler":
+            if name == "gpd.publication.compiler":
                 raise ImportError("boom")
             return original_import(name, globals, locals, fromlist, level)
 

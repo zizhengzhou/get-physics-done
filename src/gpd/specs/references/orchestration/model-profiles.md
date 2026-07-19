@@ -25,7 +25,6 @@ If no override is configured for the active runtime, `gpd resolve-model` returns
 | gpd-executor             | tier-1        | tier-2      | tier-2        | tier-2   | tier-1          |
 | gpd-phase-researcher     | tier-1        | tier-1      | tier-1        | tier-2   | tier-2          |
 | gpd-project-researcher   | tier-1        | tier-2      | tier-1        | tier-2   | tier-3          |
-| gpd-research-synthesizer | tier-1        | tier-2      | tier-2        | tier-2   | tier-1          |
 | gpd-debugger             | tier-1        | tier-1      | tier-2        | tier-1   | tier-2          |
 | gpd-research-mapper      | tier-2        | tier-3      | tier-3        | tier-3   | tier-3          |
 | gpd-verifier             | tier-1        | tier-1      | tier-2        | tier-1   | tier-2          |
@@ -34,7 +33,6 @@ If no override is configured for the active runtime, `gpd resolve-model` returns
 | gpd-paper-writer         | tier-1        | tier-2      | tier-2        | tier-2   | tier-1          |
 | gpd-literature-reviewer  | tier-1        | tier-2      | tier-1        | tier-2   | tier-2          |
 | gpd-bibliographer        | tier-2        | tier-3      | tier-3        | tier-2   | tier-1          |
-| gpd-explainer            | tier-1        | tier-2      | tier-1        | tier-1   | tier-1          |
 | gpd-review-reader        | tier-2        | tier-2      | tier-2        | tier-2   | tier-2          |
 | gpd-review-literature    | tier-1        | tier-2      | tier-1        | tier-1   | tier-2          |
 | gpd-review-math          | tier-1        | tier-1      | tier-2        | tier-1   | tier-1          |
@@ -78,7 +76,7 @@ If no override is configured for the active runtime, `gpd resolve-model` returns
 
 **paper-writing** - Narrative and presentation focus
 
-- Tier-1 for planner, executor, and synthesizer (narrative coherence matters)
+- Tier-1 for planner and executor (narrative coherence matters)
 - Tier-2 for verification (checking claims, not generating them)
 - Tier-3 for project-level research (quick literature lookups)
 - Use when: writing papers, preparing talks, creating figures, structuring arguments
@@ -157,16 +155,6 @@ Profiles affect agent behavior, not just model selection. When a profile is acti
 | **review**        | Gap-identification focus. Maps what is established vs contested vs unknown. Identifies specific claims in the literature that lack independent verification. Flags reproducibility concerns. |
 | **paper-writing** | Lightweight survey. Quick identification of the 10-15 most relevant references. Focuses on positioning the project within the existing literature rather than exhaustive coverage.            |
 
-### gpd-research-synthesizer
-
-| Profile           | Behavioral Change                                                                                                                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **deep-theory**   | Maximum detail in synthesis. Preserves all mathematical subtleties, convention choices, and proof structures. Synthesis document is a complete technical reference, not a summary.                   |
-| **numerical**     | Results-focused synthesis. Emphasizes numerical values, convergence data, error budgets. Organizes by computed quantity rather than by research phase. Tables and figures over prose.                |
-| **exploratory**   | High-level synthesis. Distills findings into key insights and open questions. Drops technical detail in favor of conceptual clarity. Highlights the most promising directions for further work.      |
-| **review**        | Verification-chain synthesis. Organizes results by what has been verified, how it was verified, and what remains unverified. Maps the chain of logical dependencies between results.                |
-| **paper-writing** | Narrative synthesis. Organizes findings into a story arc suitable for a paper. Identifies the main result, supporting results, and context. Drafts section-level outlines alongside the synthesis. |
-
 ### gpd-literature-reviewer
 
 | Profile           | Behavioral Change                                                                                                                                                                                          |
@@ -186,16 +174,6 @@ Profiles affect agent behavior, not just model selection. When a profile is acti
 | **exploratory**   | Lightweight mode. Resolves citation keys and checks basic formatting. Does not deeply verify that cited results match the reference content. Quick turnaround over thoroughness.         |
 | **review**        | Audit-grade verification. Checks every citation for correctness, verifies page numbers and volume numbers, flags retracted papers. Warns about any reference that cannot be verified.   |
 | **paper-writing** | Publication-ready verification. Full formatting check against target journal style (APS, JHEP, etc.). Ensures BibTeX entries are complete. Adds missing fields (DOI, eprint, pages). Alphabetizes and deduplicates. |
-
-### gpd-explainer
-
-| Profile           | Behavioral Change                                                                                                                                                                                           |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **deep-theory**   | Formal-first explanations. Expands derivational steps, states assumptions precisely, and connects the concept to exact results, controlled limits, and canonical primary sources.                         |
-| **numerical**     | Workflow-first explanations. Emphasizes how the concept affects implementation choices, convergence behavior, diagnostics, and which equations matter in code or simulation practice.                      |
-| **exploratory**   | Breadth-first explanations. Prioritizes intuition, method landscape, and when different interpretations of the concept matter, while still grounding the answer in a compact reading path.                  |
-| **review**        | Audit-style explanations. Distinguishes established facts, project assumptions, and contested interpretations explicitly. Extra attention to notation drift, caveats, and citation reliability.             |
-| **paper-writing** | Reader-facing explanations. Optimizes for clean structure, narrative flow, and references the user can open immediately. Useful when turning a concept into manuscript-ready exposition or background text. |
 
 ### gpd-referee
 
@@ -271,9 +249,6 @@ Formal derivations require the executor to carry out multi-step mathematical rea
 
 **Why tier-1 for gpd-verifier in numerical and review?**
 Verification in physics requires checking dimensional consistency, limiting cases, conservation laws, and convergence behavior. These are reasoning-intensive tasks where tier-3 or even tier-2 may miss subtle errors (e.g., a sign error in a commutator, an off-by-one in an index contraction).
-
-**Why tier-1 for gpd-research-synthesizer in paper-writing?**
-Synthesizing research into a coherent narrative requires understanding which results are important, how they connect, and what story they tell. This is high-level reasoning about physics, not just summarization.
 
 **Why tier-3 for gpd-research-mapper?**
 Read-only exploration of project artifacts (simulation configs, data files, existing notebooks). No heavy physics derivation required, just structured output from file contents.

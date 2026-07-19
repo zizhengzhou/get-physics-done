@@ -38,6 +38,7 @@ from gpd.adapters.install_utils import (
     COMMANDS_DIR_NAME,
     GPD_INSTALL_DIR_NAME,
     HOOK_SCRIPTS,
+    LEGACY_GPD_MCP_SERVER_KEYS,
     MANIFEST_NAME,
     PATCHES_DIR_NAME,
     UPDATE_CACHE_FILENAME,
@@ -45,7 +46,6 @@ from gpd.adapters.install_utils import (
     compile_markdown_for_runtime,
     convert_tool_references_in_body,
     expand_tilde,
-    build_runtime_managed_mcp_servers,
     get_global_dir,
     hook_python_interpreter,
     managed_hook_paths,
@@ -62,7 +62,6 @@ from gpd.adapters.runtime_catalog import get_manifest_metadata_list_policy_key, 
 from gpd.adapters.tool_names import build_runtime_alias_map, reference_translation_map, translate_for_runtime
 from gpd.command_labels import validated_public_command_prefix
 from gpd.core.observability import gpd_span
-from gpd.mcp import managed_integrations as _managed_integrations
 from gpd.registry import AgentDef, list_commands, load_agents_from_dir
 
 logger = logging.getLogger(__name__)
@@ -96,9 +95,7 @@ _GPD_APPROVAL_POLICY_BACKUP_PREFIX = "# GPD original approval_policy: "
 _GPD_SANDBOX_MODE_COMMENT = "# GPD runtime sandbox mode"
 _GPD_SANDBOX_MODE_BACKUP_PREFIX = "# GPD original sandbox_mode: "
 _GPD_AGENT_ROLES_COMMENT = "# GPD agent roles"
-_CODEX_COMPATIBILITY_AGENT_NAMES = frozenset(
-    {"gpd-explainer", "gpd-research-synthesizer", "gpd-bibliographer"}
-)
+_CODEX_COMPATIBILITY_AGENT_NAMES = frozenset({"gpd-bibliographer"})
 _GPD_AGENT_ROLE_FILE_MARKER = "# Managed by Get Physics Done (GPD)."
 _GPD_CODEX_SKILL_MARKER = "<!-- Managed by Get Physics Done (GPD). -->"
 _GPD_CODEX_AGENT_FILE_MARKER = _GPD_CODEX_SKILL_MARKER
@@ -148,7 +145,6 @@ _TOOL_REFERENCE_MAP = reference_translation_map(
     alias_map=_TOOL_ALIAS_MAP,
     auto_discovered_tools=_AUTO_DISCOVERED_TOOLS,
 )
-_CODEX_MCP_STARTUP_TIMEOUT_SEC = 30
 _CODEX_RUNTIME_SNIPPET_RELATIVE_PATH = f"{GPD_INSTALL_DIR_NAME}/references/tooling/runtime-command-snippets.md"
 _CODEX_COMMAND_RUNTIME_NOTE_TEMPLATE = (
     "<codex_runtime_notes>\n"
@@ -803,14 +799,29 @@ def _render_codex_command_skill(
 ) -> str:
     """Render one canonical command markdown source into Codex SKILL.md content."""
     snippet_path = _codex_runtime_snippet_path(path_prefix)
-    content = _convert_to_codex_skill(content, skill_name)
     command_name = skill_name.removeprefix("gpd-")
     from gpd.core.cli_replacements import cli_redirect_for
 
     cli_route = cli_redirect_for(command_name)
+    visible_prefix = ""
+    public_label = f"{validated_public_command_prefix(get_runtime_descriptor('codex'))}{command_name}"
+    if cli_route is not None:
+        from gpd.registry import render_command_visibility_sections_from_frontmatter
+
+        _preamble, source_frontmatter, _separator, _body = split_markdown_frontmatter(content)
+        if source_frontmatter:
+            visible_prefix = render_command_visibility_sections_from_frontmatter(
+                source_frontmatter,
+                command_name=f"gpd:{command_name}",
+            )
+            visible_prefix = _rewrite_codex_command_references(visible_prefix)
+
+    content = _convert_to_codex_skill(content, skill_name)
     if cli_route is not None:
         preamble, frontmatter, separator, _body = split_markdown_frontmatter(content)
         if frontmatter:
+            # Redirects replace legacy workflow prose but keep the typed
+            # contract and public route visible to the model.
             fm_lines = frontmatter.splitlines()
             filtered: list[str] = []
             skipping_tools = False
@@ -826,16 +837,18 @@ def _render_codex_command_skill(
             frontmatter = "\n".join(filtered)
             redirect_body = (
                 f"{_GPD_CODEX_SKILL_MARKER}\n"
-                "<cli_redirect>\n"
-                "This legacy GPD command is a conversational route to the deterministic local CLI. "
-                "Ask only for inputs that cannot be inferred from the current request or workspace.\n\n"
-                "1. Resolve the command arguments and show a compact numbered choice when a consequential "
-                "write needs confirmation.\n"
+                + (f"{visible_prefix}\n\n" if visible_prefix else "")
+                + "<cli_redirect>\n"
+                + "This legacy GPD command is a conversational route to the deterministic local CLI. "
+                + "Ask only for inputs that cannot be inferred from the current request or workspace.\n\n"
+                f"Public route: `{public_label}`.\n\n"
+                + "1. Resolve the command arguments and show a compact numbered choice when a consequential "
+                + "write needs confirmation.\n"
                 f"2. Run `{launcher} --raw {cli_route}`; put global flags before the subcommand. "
-                "Use `--dry-run` for a preview and pass `--yes` only after confirmation.\n"
-                "3. Parse the JSON envelope (`ok`, `changed`, `files`, `warnings`, `error`) and report the "
-                "result without dumping command logs or re-reading the legacy workflow.\n"
-                "</cli_redirect>\n"
+                + "Use `--dry-run` for a preview and pass `--yes` only after confirmation.\n"
+                + "3. Parse the JSON envelope (`ok`, `changed`, `files`, `warnings`, `error`) and report the "
+                + "result without dumping command logs or re-reading the legacy workflow.\n"
+                + "</cli_redirect>\n"
             )
             content = render_markdown_frontmatter(preamble, frontmatter, separator or "\n", redirect_body)
     content = convert_tool_references_in_body(content, _TOOL_REFERENCE_MAP)
@@ -1017,7 +1030,6 @@ class CodexAdapter(RuntimeAdapter):
         _, config_error = _read_codex_runtime_config(config_path)
         if config_error is not None:
             raise RuntimeError("Codex config.toml is malformed; refusing to overwrite it during install.")
-        self._preflight_project_integrations_config(target_dir, is_global)
 
     def _install_rollback_paths(self, gpd_root: Path, target_dir: Path, is_global: bool) -> tuple[Path, ...]:
         paths = [
@@ -1111,8 +1123,6 @@ class CodexAdapter(RuntimeAdapter):
         return agent_count
 
     def _configure_runtime(self, target_dir: Path, is_global: bool) -> dict[str, object]:
-        project_cwd = None if is_global or getattr(self, "_install_explicit_target", False) else target_dir.parent
-        python_path = hook_python_interpreter()
         _configure_config_toml(
             target_dir,
             is_global,
@@ -1120,6 +1130,13 @@ class CodexAdapter(RuntimeAdapter):
             install_notify=self._installed_hook_script_available(HOOK_SCRIPTS["notify"]),
         )
         config_toml = target_dir / "config.toml"
+        legacy_mcp_removed = 0
+        if config_toml.exists():
+            existing_config = config_toml.read_text(encoding="utf-8")
+            cleaned_config = _remove_gpd_mcp_toml_sections(existing_config)
+            if cleaned_config != existing_config:
+                config_toml.write_text(cleaned_config, encoding="utf-8")
+                legacy_mcp_removed = 1
         sandbox_mode = _CODEX_DEFAULT_SANDBOX_MODE
         approval_policy: str | None = None
         if config_toml.exists():
@@ -1139,18 +1156,13 @@ class CodexAdapter(RuntimeAdapter):
             approval_policy=approval_policy,
         )
 
-        # Built-in MCP is opt-in through the explicit legacy-mcp profile.
-        mcp_servers = build_runtime_managed_mcp_servers(cwd=project_cwd, python_path=python_path)
-        mcp_count = 0
-        if mcp_servers:
-            mcp_count = _write_mcp_servers_codex_toml(target_dir, mcp_servers)
         agent_role_count = _write_codex_agent_roles_toml(target_dir)
 
         return {
             "target": str(target_dir),
             "skills_dir": str(self._skills_dir),
             "skills": len(getattr(self, "_generated_skill_dirs", ())),
-            "mcpServers": mcp_count,
+            "legacyMcpConfigRemoved": bool(legacy_mcp_removed),
             "agentRoles": agent_role_count,
         }
 
@@ -1540,7 +1552,6 @@ class CodexAdapter(RuntimeAdapter):
                 toml_mcp = config_toml_mcp.read_text(encoding="utf-8")
                 cleaned_mcp = _remove_gpd_mcp_toml_sections(
                     toml_mcp,
-                    extra_keys=_managed_optional_mcp_server_keys(),
                 )
                 if cleaned_mcp != toml_mcp:
                     config_toml_mcp.write_text(cleaned_mcp, encoding="utf-8")
@@ -1898,61 +1909,6 @@ def _split_preserved_toml_lines(
     return preserved_lines, preserved_assignments
 
 
-def _build_codex_mcp_server_section_lines(
-    name: str,
-    entry: dict[str, object],
-    *,
-    existing_base_body: list[str] | None,
-    existing_env_body: list[str] | None,
-) -> list[str]:
-    base_section_name = f"mcp_servers.{name}"
-    managed_entry = dict(entry)
-    managed_entry.setdefault("startup_timeout_sec", _CODEX_MCP_STARTUP_TIMEOUT_SEC)
-
-    lines = [f"\n[{base_section_name}]"]
-    cmd = str(managed_entry.get("command", ""))
-    args = managed_entry.get("args", [])
-    args_list = list(args) if isinstance(args, list) else []
-    lines.append(f"command = {_toml_string(cmd)}")
-    args_toml = ", ".join(_toml_string(str(arg)) for arg in args_list)
-    lines.append(f"args = [{args_toml}]")
-
-    extra_keys = sorted(key for key in managed_entry if key not in {"command", "args", "env"})
-    preserved_base_lines, preserved_base_assignments = _split_preserved_toml_lines(
-        existing_base_body,
-        managed_keys={"command", "args", *extra_keys},
-    )
-    for key in extra_keys:
-        existing_line = preserved_base_assignments.get(key)
-        if existing_line is not None:
-            lines.append(existing_line)
-            continue
-        lines.append(f"{key} = {_toml_value(managed_entry[key])}")
-    lines.extend(preserved_base_lines)
-
-    raw_env = managed_entry.get("env", {})
-    managed_env = dict(raw_env) if isinstance(raw_env, dict) else {}
-    preserved_env_lines, preserved_env_assignments = _split_preserved_toml_lines(
-        existing_env_body,
-        managed_keys=set(managed_env),
-    )
-
-    env_lines: list[str] = []
-    for key, value in managed_env.items():
-        existing_line = preserved_env_assignments.get(key)
-        if existing_line is not None:
-            env_lines.append(existing_line)
-            continue
-        env_lines.append(f"{key} = {_toml_string(str(value))}")
-    env_lines.extend(preserved_env_lines)
-
-    if env_lines:
-        lines.append(f"\n[{base_section_name}.env]")
-        lines.extend(env_lines)
-
-    return lines
-
-
 def _codex_agent_role_config_rel_path(agent_name: str) -> str:
     return f"agents/{agent_name}.toml"
 
@@ -2166,41 +2122,6 @@ def _build_codex_agent_role_section_lines(agent: AgentDef, *, existing_body: lis
     return lines
 
 
-def _write_mcp_servers_codex_toml(target_dir: Path, servers: dict[str, dict[str, object]]) -> int:
-    """Append MCP server entries to Codex config.toml without clobbering user overrides."""
-    config_toml = target_dir / "config.toml"
-    target_dir.mkdir(parents=True, exist_ok=True)
-
-    content = ""
-    if config_toml.exists():
-        content = config_toml.read_text(encoding="utf-8")
-    existing_content = content
-
-    # Remove existing GPD MCP sections before rewriting.
-    content = _remove_gpd_mcp_toml_sections(content, extra_keys=set(servers))
-
-    # Append new MCP server sections.
-    lines: list[str] = []
-    if content and not content.endswith("\n"):
-        content += "\n"
-    lines.append("# GPD MCP servers")
-    for name, entry in sorted(servers.items()):
-        _, existing_base_body, _ = _split_toml_section(existing_content, f"mcp_servers.{name}")
-        _, existing_env_body, _ = _split_toml_section(existing_content, f"mcp_servers.{name}.env")
-        lines.extend(
-            _build_codex_mcp_server_section_lines(
-                name,
-                entry,
-                existing_base_body=existing_base_body,
-                existing_env_body=existing_env_body,
-            )
-        )
-
-    content += "\n".join(lines) + "\n"
-    config_toml.write_text(content, encoding="utf-8")
-    return len(servers)
-
-
 def _write_codex_agent_roles_toml(target_dir: Path) -> int:
     """Ensure Codex agent role registrations exist for installed GPD agents."""
     config_toml = target_dir / "config.toml"
@@ -2246,32 +2167,11 @@ def _write_codex_agent_roles_toml(target_dir: Path) -> int:
     return registered_count
 
 
-def _build_managed_optional_mcp_servers(
-    *,
-    cwd: Path | None = None,
-    env: Mapping[str, str] | None = None,
-    python_path: str | None = None,
-) -> dict[str, dict[str, object]]:
-    """Return optional managed MCP servers that are currently configured."""
-    python_path = python_path or hook_python_interpreter()
-    return _managed_integrations.projected_managed_optional_mcp_servers(env, cwd=cwd, python_path=python_path)
-
-
-def _managed_optional_mcp_server_keys() -> frozenset[str]:
-    """Return optional managed MCP server keys removed during uninstall."""
-    return _managed_integrations.managed_optional_mcp_server_keys()
-
-
-def _remove_gpd_mcp_toml_sections(content: str, *, extra_keys: set[str] | None = None) -> str:
-    """Remove GPD MCP server sections from TOML content."""
-    from gpd.mcp.builtin_servers import GPD_MCP_SERVER_KEYS
-
+def _remove_gpd_mcp_toml_sections(content: str) -> str:
+    """Remove sections written by legacy GPD MCP projections."""
     # Remove the header comment and all [mcp_serversGPD-*] sections.
     content = re.sub(r"^# GPD MCP servers\n", "", content, flags=re.MULTILINE)
-    managed_keys = set(GPD_MCP_SERVER_KEYS)
-    if extra_keys:
-        managed_keys.update(extra_keys)
-    for key in managed_keys:
+    for key in LEGACY_GPD_MCP_SERVER_KEYS:
         escaped = re.escape(key)
         # Remove [mcp_servers.key] and [mcp_servers.key.env] sections until the next section.
         content = re.sub(

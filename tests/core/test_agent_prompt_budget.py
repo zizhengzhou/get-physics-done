@@ -33,7 +33,7 @@ MIN_CHAR_MARGIN = 1_000
 PHASE5_MAX_TOTAL_AGENT_EXPANDED_CHARS = 363_000
 PHASE5_FINAL_TOTAL_AGENT_EXPANDED_CHARS = 355_000
 PHASE5_MAX_AGENT_EXPANDED_CHARS = 36_500
-PHASE5_MIN_ROLE_KIT_AGENT_COUNT = 12
+PHASE5_MIN_ROLE_KIT_AGENT_COUNT = 11
 PHASE5_LARGE_AGENT_DROP_THRESHOLD_CHARS = 2_000
 PHASE5_MIN_LARGE_NON_EXECUTOR_DROPS = 3
 
@@ -44,7 +44,6 @@ AGENT_BASELINES = {
     "gpd-debugger": (245, 9_482),
     "gpd-executor": (300, 14_170),
     "gpd-experiment-designer": (360, 21_301),
-    "gpd-explainer": (241, 9_508),
     "gpd-literature-reviewer": (395, 14_820),
     "gpd-notation-coordinator": (301, 20_042),
     "gpd-paper-writer": (416, 26_879),
@@ -54,7 +53,6 @@ AGENT_BASELINES = {
     "gpd-project-researcher": (274, 12_605),
     "gpd-referee": (395, 29_711),
     "gpd-research-mapper": (355, 18_717),
-    "gpd-research-synthesizer": (371, 22_366),
     "gpd-review-literature": (53, 2_591),
     "gpd-review-math": (54, 3_343),
     "gpd-review-physics": (53, 2_604),
@@ -68,7 +66,6 @@ PHASE5_PRE_CUT_LARGE_NON_EXECUTOR_AGENT_CHARS = {
     "gpd-planner": 29_581,
     "gpd-paper-writer": 26_782,
     "gpd-verifier": 26_224,
-    "gpd-research-synthesizer": 24_089,
     "gpd-notation-coordinator": 23_208,
     "gpd-plan-checker": 21_684,
 }
@@ -103,7 +100,6 @@ WORST_AGENT_HARD_CAPS = {
     "gpd-project-researcher": (294, 13_700),
     "gpd-referee": (410, 30_300),
     "gpd-research-mapper": (375, 19_800),
-    "gpd-research-synthesizer": (391, 23_400),
     "gpd-roadmapper": (435, 23_500),
     "gpd-verifier": (375, 25_950),
 }
@@ -350,45 +346,6 @@ def test_worst_agent_prompts_do_not_eager_load_bulky_reference_examples(agent_na
 
     for marker in BULKY_REFERENCE_INCLUDE_FILES:
         assert marker not in markers
-
-
-def test_research_synthesizer_references_canonical_contradiction_example_without_inline_copy() -> None:
-    raw_text = (AGENTS_DIR / "gpd-research-synthesizer.md").read_text(encoding="utf-8")
-    expanded_text = expanded_prompt_text(
-        AGENTS_DIR / "gpd-research-synthesizer.md",
-        src_root=SOURCE_ROOT,
-        path_prefix=PATH_PREFIX,
-    )
-
-    assert_prompt_contracts(
-        raw_text,
-        machine_exact(
-            "research synthesizer references contradiction example lazily",
-            "{GPD_INSTALL_DIR}/references/examples/contradiction-resolution-example.md",
-        ),
-        machine_exact(
-            "research synthesizer avoids eager contradiction include",
-            "@{GPD_INSTALL_DIR}/references/examples/contradiction-resolution-example.md",
-            mode=FragmentMode.ABSENT,
-        ),
-        semantic_anchor(
-            "research synthesizer avoids inline contradiction worked example",
-            (
-                "Worked Example: Contradiction Resolution with Confidence Weighting",
-                "Contradiction: Mott Gap at U/t = 4",
-            ),
-            mode=FragmentMode.ABSENT,
-            match=MatchMode.CASEFOLD_NORMALIZED,
-        ),
-    )
-    assert_prompt_contracts(
-        "\n".join(expanded_include_markers(expanded_text)),
-        machine_exact(
-            "expanded synthesizer prompt excludes contradiction include marker",
-            "contradiction-resolution-example.md",
-            mode=FragmentMode.ABSENT,
-        ),
-    )
 
 
 def test_experiment_designer_keeps_ising_example_late_loaded() -> None:

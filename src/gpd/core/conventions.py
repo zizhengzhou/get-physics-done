@@ -86,7 +86,7 @@ CONVENTION_LABELS: dict[str, str] = {
     "creation_annihilation_order": "Creation/annihilation order",
 }
 
-# Standard values exposed by the MCP convention surface. These are recommended
+# Standard convention values used by the project. These are recommended
 # preset spellings, not the full physics-language vocabulary accepted by the
 # core convention lock.
 CONVENTION_OPTIONS: dict[str, list[str]] = {

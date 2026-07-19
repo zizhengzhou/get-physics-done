@@ -114,7 +114,7 @@ For normal-terminal follow-up around these settings:
 - use `gpd cost` after runs for advisory local usage / cost, optional USD budget guardrails, and the current profile tier mix
 
 Broader local references stay outside this settings-specific list: `gpd doctor`,
-`gpd integrations status wolfram`, and `gpd validate plan-preflight <PLAN.md>`.
+`wolframscript -version`, and `gpd validate plan-preflight <PLAN.md>`.
 
 Before detailed questions, offer preset preview choices:
 
@@ -266,7 +266,7 @@ permissions.
 
 Terminal follow-ups for these settings: reuse the normal-terminal follow-up list from the `present_settings` step (`gpd --help`,
 `gpd validate unattended-readiness`, `gpd permissions sync`, `gpd cost`). Keep
-`gpd doctor`, `gpd integrations status wolfram`, and
+`gpd doctor`, `wolframscript -version`, and
 `gpd validate plan-preflight <PLAN.md>` as broader references outside this
 settings-owned follow-up list.
 

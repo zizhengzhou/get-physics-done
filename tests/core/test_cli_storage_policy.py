@@ -115,7 +115,7 @@ def test_paper_build_default_paper_output_has_no_storage_warnings(tmp_path: Path
     _write_basic_paper_config(tmp_path)
     paper_dir = tmp_path / "paper"
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=_build_result(paper_dir))):
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=_build_result(paper_dir))):
         result = runner.invoke(app, ["--raw", "--cwd", str(tmp_path), "paper-build"], catch_exceptions=False)
 
     assert result.exit_code == 0
@@ -134,7 +134,7 @@ def test_paper_build_nested_cwd_uses_project_root_for_storage_validation(tmp_pat
     paper_dir = tmp_path / "paper"
 
     with patch(
-        "gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=_build_result(paper_dir))
+        "gpd.publication.compiler.build_paper", new=AsyncMock(return_value=_build_result(paper_dir))
     ) as mock_build:
         result = runner.invoke(app, ["--raw", "--cwd", str(nested_cwd), "paper-build"], catch_exceptions=False)
 
@@ -152,7 +152,7 @@ def test_paper_build_explicit_nonstandard_output_dir_warns_but_builds(tmp_path: 
     output_dir.mkdir()
 
     with patch(
-        "gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=_build_result(output_dir))
+        "gpd.publication.compiler.build_paper", new=AsyncMock(return_value=_build_result(output_dir))
     ) as mock_build:
         result = runner.invoke(
             app,
@@ -177,7 +177,7 @@ def test_paper_build_manuscript_family_output_has_no_storage_warnings(
     output_dir.mkdir()
 
     with patch(
-        "gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=_build_result(output_dir))
+        "gpd.publication.compiler.build_paper", new=AsyncMock(return_value=_build_result(output_dir))
     ) as mock_build:
         result = runner.invoke(
             app,
@@ -197,7 +197,7 @@ def test_paper_build_managed_publication_manuscript_output_has_no_storage_warnin
     output_dir = config_path.parent
 
     with patch(
-        "gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=_build_result(output_dir))
+        "gpd.publication.compiler.build_paper", new=AsyncMock(return_value=_build_result(output_dir))
     ) as mock_build:
         result = runner.invoke(
             app,
@@ -255,7 +255,7 @@ def test_paper_build_rejects_hidden_and_scratch_output_dirs(
     output_dir = tmp_path / relative_output_dir
     output_dir.mkdir(parents=True)
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock()) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock()) as mock_build:
         with pytest.raises(StoragePathError, match=expected_fragment):
             runner.invoke(
                 app,
@@ -274,7 +274,7 @@ def test_paper_build_rejects_managed_publication_output_dir_when_config_is_not_m
     output_dir = tmp_path / "GPD" / "publication" / "curvature-flow" / "manuscript"
     output_dir.mkdir(parents=True)
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock()) as mock_build:
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock()) as mock_build:
         with pytest.raises(StoragePathError, match="GPD/"):
             runner.invoke(
                 app,
@@ -290,7 +290,7 @@ def test_paper_build_warns_when_project_root_is_temporary(tmp_path: Path, monkey
     _write_basic_paper_config(tmp_path)
     paper_dir = tmp_path / "paper"
 
-    with patch("gpd.mcp.paper.compiler.build_paper", new=AsyncMock(return_value=_build_result(paper_dir))):
+    with patch("gpd.publication.compiler.build_paper", new=AsyncMock(return_value=_build_result(paper_dir))):
         result = runner.invoke(app, ["--raw", "--cwd", str(tmp_path), "paper-build"], catch_exceptions=False)
 
     assert result.exit_code == 0

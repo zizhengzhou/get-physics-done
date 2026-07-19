@@ -8,7 +8,7 @@ Unicode compilation errors like ``! LaTeX Error: Unicode character 就
 
 from __future__ import annotations
 
-from gpd.mcp.paper.bibliography import (
+from gpd.publication.bibliography import (
     CitationSource,
     create_bibliography,
     sanitize_bib_author_field,
@@ -110,7 +110,7 @@ class TestPipelineIntegration:
             )
 
     def test_bib_file_output_is_clean(self, tmp_path) -> None:
-        from gpd.mcp.paper.bibliography import write_bib_file
+        from gpd.publication.bibliography import write_bib_file
 
         source = CitationSource(
             source_type="paper",

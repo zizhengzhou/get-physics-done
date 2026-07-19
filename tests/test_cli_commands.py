@@ -881,8 +881,8 @@ class TestInitCommands:
                 data_root=data_root,
                 include_project_reentry=False,
             )
-            assert payload["workspace_root"] == str(workspace.resolve())
-            assert payload["project_root"] == str(workspace.resolve())
+            assert payload["workspace_root"] == workspace.resolve().as_posix()
+            assert payload["project_root"] == workspace.resolve().as_posix()
             assert payload["project_root_source"] == "workspace"
             assert payload["project_root_auto_selected"] is False
             assert payload["config_content"] is not None
@@ -1027,7 +1027,6 @@ review_summary:
         assert payload["has_research_files"] is True
         assert payload["needs_research_map"] is True
         assert "researcher_model" not in payload
-        assert "synthesizer_model" not in payload
         assert "roadmapper_model" not in payload
         assert payload["staged_loading"]["loaded_authorities"] == ["workflows/new-project/scope-intake.md"]
         assert payload["staged_loading"]["eager_authorities"] == ["workflows/new-project/scope-intake.md"]
@@ -1053,7 +1052,6 @@ review_summary:
         assert payload["raw_diagnostics_command"] == "gpd --raw init new-project"
         for omitted_key in (
             "researcher_model",
-            "synthesizer_model",
             "roadmapper_model",
             "project_contract",
             "project_contract_gate",
@@ -1207,7 +1205,6 @@ review_summary:
         )
         assert resolved_agents == []
         assert "researcher_model" not in payload
-        assert "synthesizer_model" not in payload
         assert "roadmapper_model" not in payload
 
     def test_new_project_init_scope_intake_exposes_interrupted_init_progress(self, tmp_path: Path) -> None:
@@ -1296,7 +1293,6 @@ review_summary:
             "GPD/init-progress.json",
         ]
         assert "researcher_model" in payload
-        assert "synthesizer_model" in payload
         assert "roadmapper_model" not in payload
         assert "workflows/new-project.md" in payload["staged_loading"]["must_not_eager_load"]
 
@@ -1312,7 +1308,7 @@ review_summary:
         assert "minimal_artifacts" in result.output
         assert "workflow_preferences" in result.output
 
-    def test_quick_init_stage_task_authoring_filters_payload(
+    def test_quick_init_stage_task_bootstrap_filters_payload(
         self,
         gpd_project: Path,
         monkeypatch: pytest.MonkeyPatch,
@@ -1330,61 +1326,24 @@ review_summary:
         (gpd_project / "GPD" / "PROJECT.md").write_text("# Project\n", encoding="utf-8")
 
         manifest = load_workflow_stage_manifest("quick")
-        stage = manifest.get_stage("task_authoring")
+        stage = manifest.get_stage("task_bootstrap")
 
         result = runner.invoke(
             app,
-            ["--raw", "init", "quick", "Quick reference check", "--stage", "task_authoring"],
+            ["--raw", "init", "quick", "Quick reference check", "--stage", "task_bootstrap"],
             catch_exceptions=False,
         )
         payload = json_output_from_result(result)
 
         assert set(payload) == set(stage.required_init_fields) | {"staged_loading"}
         assert payload["staged_loading"]["workflow_id"] == "quick"
-        assert payload["staged_loading"]["stage_id"] == "task_authoring"
+        assert payload["staged_loading"]["stage_id"] == "task_bootstrap"
         assert payload["staged_loading"]["loaded_authorities"] == list(stage.loaded_authorities)
         assert "project_contract_gate" in payload
         assert "active_reference_context" not in payload
         assert "effective_reference_intake" not in payload
         assert "reference_artifacts_content" not in payload
         assert "derived_manuscript_proof_review_status" not in payload
-
-    def test_quick_init_stage_reference_context_loads_reference_payload(
-        self,
-        gpd_project: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        from gpd.core.workflow_staging import load_workflow_stage_manifest
-
-        monkeypatch.setenv("GPD_ACTIVE_RUNTIME", "codex")
-        state = json.loads((gpd_project / "GPD" / "state.json").read_text(encoding="utf-8"))
-        state["project_contract"] = json.loads((FIXTURES_DIR / "project_contract.json").read_text(encoding="utf-8"))
-        (gpd_project / "GPD" / "state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
-        config_path = gpd_project / "GPD" / "config.json"
-        config = json.loads(config_path.read_text(encoding="utf-8"))
-        config["model_overrides"] = {"codex": {"tier-1": "gpt-5", "tier-2": "gpt-5-mini"}}
-        config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
-        (gpd_project / "GPD" / "PROJECT.md").write_text("# Project\n", encoding="utf-8")
-
-        manifest = load_workflow_stage_manifest("quick")
-        stage = manifest.get_stage("reference_context")
-
-        result = runner.invoke(
-            app,
-            ["--raw", "init", "quick", "Quick reference check", "--stage", "reference_context"],
-            catch_exceptions=False,
-        )
-        payload = json_output_from_result(result)
-
-        assert set(payload) == set(stage.required_init_fields) | {"staged_loading"}
-        assert payload["staged_loading"]["workflow_id"] == "quick"
-        assert payload["staged_loading"]["stage_id"] == "reference_context"
-        assert payload["staged_loading"]["loaded_authorities"] == list(stage.loaded_authorities)
-        assert "active_reference_context" not in payload
-        assert "effective_reference_intake" in payload
-        assert "reference_artifacts_content" not in payload
-        assert "reference_artifact_files" in payload
-        assert "derived_manuscript_proof_review_status" in payload
 
     def test_quick_init_stage_task_bootstrap_blocks_without_project_file(self, tmp_path: Path) -> None:
         workspace = tmp_path / "quick-without-project"
@@ -2676,7 +2635,10 @@ class TestReviewValidationCommands:
         )
 
         get_payload = json_output_from_result(get_result)
-        assert get_payload == {"key": "parallelization", "value": False, "found": True}
+        assert get_payload["key"] == "parallelization"
+        assert get_payload["value"] is False
+        assert get_payload["found"] is True
+        assert isinstance(get_payload["revision"], str)
 
         set_payload = json_output_from_result(set_result)
         assert set_payload["canonical_key"] == "research_mode"
@@ -7447,124 +7409,6 @@ class TestReviewValidationCommands:
             "target resolution is ambiguous" in error
             for error in payload["errors"]
         )
-
-    @pytest.mark.parametrize(("command_args"), [("integrations", "status", "wolfram")])
-    def test_integrations_surface_smoke(self, command_args: tuple[str, ...]) -> None:
-        _invoke(*command_args)
-
-    @pytest.mark.parametrize("server_name", ["wolfram", "gpd-wolfram"])
-    def test_mcp_serve_dispatches_managed_integration_aliases_from_registry(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        server_name: str,
-    ) -> None:
-        import importlib.metadata as importlib_metadata
-
-        called: list[str] = []
-        fake_module = SimpleNamespace(main=lambda: called.append("main"))
-        original_import_module = importlib.import_module
-
-        def _unexpected_entry_points(*_args, **_kwargs):
-            raise AssertionError("managed mcp-serve dispatch must not inspect console-script metadata")
-
-        def _fake_import_module(module_name: str, package: str | None = None):
-            if module_name == "gpd.mcp.integrations.wolfram_bridge":
-                called.append(module_name)
-                return fake_module
-            return original_import_module(module_name, package)
-
-        monkeypatch.setattr(importlib_metadata, "entry_points", _unexpected_entry_points)
-        monkeypatch.setattr(importlib, "import_module", _fake_import_module)
-
-        result = runner.invoke(app, ["mcp-serve", server_name], catch_exceptions=False)
-
-        assert result.exit_code == 0, result.output
-        assert called == ["gpd.mcp.integrations.wolfram_bridge", "main"]
-
-    def test_mcp_serve_requires_managed_integration_bridge_module_from_registry(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        from gpd.mcp import managed_integrations
-
-        descriptor = SimpleNamespace(
-            integration_id="wolfram",
-            managed_server_key="gpd-wolfram",
-            bridge_command="gpd-mcp-wolfram",
-            bridge_module="",
-        )
-        monkeypatch.setattr(managed_integrations, "list_managed_integrations", lambda: {"wolfram": descriptor})
-
-        result = runner.invoke(app, ["mcp-serve", "wolfram"])
-
-        assert result.exit_code != 0
-        assert "has no descriptor module path" in result.output
-
-    def test_list_servers_json_uses_resolved_install_config_and_managed_integrations(
-        self,
-        gpd_project: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        from gpd.mcp.managed_integrations import (
-            WOLFRAM_BRIDGE_MODULE,
-            WOLFRAM_MANAGED_INTEGRATION,
-            WOLFRAM_MANAGED_SERVER_KEY,
-            WOLFRAM_MCP_API_KEY_ENV_VAR,
-            WOLFRAM_MCP_ENDPOINT_ENV_VAR,
-        )
-
-        monkeypatch.delenv("LOG_LEVEL", raising=False)
-        monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "test-secret")
-        monkeypatch.setenv(WOLFRAM_MCP_ENDPOINT_ENV_VAR, "https://example.invalid/mcp")
-        (gpd_project / "GPD" / "integrations.json").write_text(
-            json.dumps({WOLFRAM_MANAGED_INTEGRATION.integration_id: {"enabled": True}}),
-            encoding="utf-8",
-        )
-
-        payload = _raw_json(
-            ["--cwd", str(gpd_project), "list-servers", "--json"],
-        )
-        serialized = json.dumps(payload)
-        assert "${" not in serialized
-        assert "test-secret" not in serialized
-        assert payload["gpd-conventions"] == {
-            "command": sys.executable,
-            "args": ["-m", "gpd.mcp.servers.conventions_server"],
-            "env": {"LOG_LEVEL": "WARNING"},
-        }
-        assert payload[WOLFRAM_MANAGED_SERVER_KEY] == {
-            "command": sys.executable,
-            "args": ["-m", WOLFRAM_BRIDGE_MODULE],
-            "env": {WOLFRAM_MCP_ENDPOINT_ENV_VAR: "https://example.invalid/mcp"},
-        }
-
-    def test_list_servers_binary_rewrites_managed_integrations_to_sidecar_dispatch(
-        self,
-        gpd_project: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        from gpd.mcp.managed_integrations import (
-            WOLFRAM_MANAGED_INTEGRATION,
-            WOLFRAM_MANAGED_SERVER_KEY,
-            WOLFRAM_MCP_API_KEY_ENV_VAR,
-            WOLFRAM_MCP_ENDPOINT_ENV_VAR,
-        )
-
-        monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "test-secret")
-        monkeypatch.setenv(WOLFRAM_MCP_ENDPOINT_ENV_VAR, "https://example.invalid/mcp")
-        (gpd_project / "GPD" / "integrations.json").write_text(
-            json.dumps({WOLFRAM_MANAGED_INTEGRATION.integration_id: {"enabled": True}}),
-            encoding="utf-8",
-        )
-
-        payload = _raw_json(
-            ["--cwd", str(gpd_project), "list-servers", "--json", "--binary", "/opt/gpd"],
-        )
-        assert payload[WOLFRAM_MANAGED_SERVER_KEY] == {
-            "command": "/opt/gpd",
-            "args": ["mcp-serve", "wolfram"],
-            "env": {WOLFRAM_MCP_ENDPOINT_ENV_VAR: "https://example.invalid/mcp"},
-        }
 
     def test_validate_summary_contract_command_rejects_unknown_contract_ids(self, gpd_project: Path) -> None:
         phase_dir = gpd_project / "GPD" / "phases" / "01-benchmark"

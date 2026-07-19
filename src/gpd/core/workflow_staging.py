@@ -131,7 +131,6 @@ SYNC_STATE_INIT_FIELDS = frozenset(
 NEW_PROJECT_INIT_FIELDS = frozenset(
     {
         "researcher_model",
-        "synthesizer_model",
         "roadmapper_model",
         "commit_docs",
         "autonomy",
@@ -163,7 +162,6 @@ NEW_PROJECT_INIT_FIELDS = frozenset(
 NEW_MILESTONE_INIT_FIELDS = frozenset(
     {
         "researcher_model",
-        "synthesizer_model",
         "roadmapper_model",
         "commit_docs",
         "autonomy",
@@ -444,13 +442,9 @@ _WRITE_PAPER_STAGE_ALLOWED_TOOLS = frozenset(
         "web_search",
     }
 )
-VERIFY_WORK_MCP_VERIFICATION_TOOLS = frozenset(
-    {
-        "mcp__gpd_verification__get_bundle_checklist",
-        "mcp__gpd_verification__suggest_contract_checks",
-        "mcp__gpd_verification__run_contract_check",
-    }
-)
+# Verification is implemented by the local CLI and selected shell tools; no
+# external tool namespace is required in the staged prompt contract.
+VERIFY_WORK_VERIFICATION_TOOLS = frozenset()
 VERIFY_WORK_STAGE_ALLOWED_TOOLS = frozenset(
     {
         "ask_user",
@@ -1745,7 +1739,7 @@ __all__ = [
     "WORKFLOW_STAGE_MANIFEST_DIR",
     "WORKFLOW_STAGE_MANIFEST_SUFFIX",
     "VERIFY_WORK_INIT_FIELDS",
-    "VERIFY_WORK_MCP_VERIFICATION_TOOLS",
+    "VERIFY_WORK_VERIFICATION_TOOLS",
     "VERIFY_WORK_REFERENCE_RUNTIME_FIELDS",
     "VERIFY_WORK_SCHEMA_BRIDGE_FIELDS",
     "VERIFY_WORK_STAGE_ALLOWED_TOOLS",

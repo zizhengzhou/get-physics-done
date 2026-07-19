@@ -151,7 +151,7 @@ Recovery ladder: use `gpd resume` for the current-workspace read-only recovery s
 Use this when you want to verify install health, unattended readiness, paper-toolchain prerequisites, or local CLI surfaces from your normal terminal. If you want the full beginner path, stay with the onboarding hub and your selected OS/runtime guides.
 
 <!-- gpd-public-surface:local-cli-bridge-summary:start -->
-Use `gpd --help` from your normal terminal for the broader local CLI surface: install/readiness checks, typed command validation, permissions, observability, diagnostics, recovery, cost from recorded local telemetry, presets, and shared Wolfram integration.
+Use `gpd --help` from your normal terminal for the broader local CLI surface: install/readiness checks, typed command validation, permissions, observability, diagnostics, recovery, cost from recorded local telemetry, presets, and local Wolfram executable checks.
 
 - `gpd --help`
 - `gpd doctor`
@@ -164,7 +164,7 @@ Use `gpd --help` from your normal terminal for the broader local CLI surface: in
 - `gpd cost`
 - `gpd presets list`
 - `gpd validate plan-preflight <PLAN.md>`
-- `gpd integrations status wolfram`
+- `wolframscript -version`
 <!-- gpd-public-surface:local-cli-bridge-summary:end -->
 
 **Bootstrap hard blockers**
@@ -181,7 +181,7 @@ If any of those fail, fix them before troubleshooting GPD itself. These are boot
 - Runtime permissions are runtime-owned permission alignment only; use the guided checks after startup to decide whether the runtime is ready.
 - Use your runtime-specific `settings` command after the first successful launch to review autonomy, workflow defaults, model-cost posture, runtime permission sync, and preset/tier overrides. Safest model-cost start: `review` plus runtime defaults.
 - Use `gpd validate unattended-readiness --runtime <runtime> --autonomy <mode>` when you want a terminal-side unattended or overnight verdict. Use `supervised` unless you intentionally selected a different autonomy mode.
-- If you plan paper/manuscript work later, use `gpd doctor --runtime <runtime> --local` for the project-local target or `gpd doctor --runtime <runtime> --global` for the global target first. For the fuller preset catalog, shared Wolfram integration details, and plan-preflight boundaries, use `gpd presets list`, `gpd integrations status wolfram`, and `gpd validate plan-preflight <PLAN.md>` from your normal terminal.
+- If you plan paper/manuscript work later, use `gpd doctor --runtime <runtime> --local` for the project-local target or `gpd doctor --runtime <runtime> --global` for the global target first. For the fuller preset catalog, local Wolfram readiness, and plan-preflight boundaries, use `gpd presets list`, `wolframscript -version`, and `gpd validate plan-preflight <PLAN.md>` from your normal terminal.
 - Provider authentication is checked manually in the runtime itself; GPD will point this out, but it does not hard-block installation readiness on it
 - Use `--upgrade` only when you intentionally want the latest unreleased GitHub `main` snapshot
 
@@ -389,7 +389,7 @@ This README is the onboarding and orientation surface, not the complete in-runti
 For normal-terminal local CLI commands:
 
 <!-- gpd-public-surface:local-cli-bridge-summary:start -->
-Use `gpd --help` from your normal terminal for the broader local CLI surface: install/readiness checks, typed command validation, permissions, observability, diagnostics, recovery, cost from recorded local telemetry, presets, and shared Wolfram integration.
+Use `gpd --help` from your normal terminal for the broader local CLI surface: install/readiness checks, typed command validation, permissions, observability, diagnostics, recovery, cost from recorded local telemetry, presets, and local Wolfram executable checks.
 
 - `gpd --help`
 - `gpd doctor`
@@ -402,7 +402,7 @@ Use `gpd --help` from your normal terminal for the broader local CLI surface: in
 - `gpd cost`
 - `gpd presets list`
 - `gpd validate plan-preflight <PLAN.md>`
-- `gpd integrations status wolfram`
+- `wolframscript -version`
 <!-- gpd-public-surface:local-cli-bridge-summary:end -->
 
 #### Tangents & Hypothesis Branches

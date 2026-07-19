@@ -166,6 +166,7 @@ _ALLOWED_RUNTIME_FILES = {
     "pyproject.toml",
     "src/gpd/bootstrap/installer_metadata.json",
     "src/gpd/hooks/runtime_detect.py",
+    "scripts/surface_audit.py",
 }
 _ALLOWED_SHARED_PYTHON_RUNTIME_FILES = {
     "src/gpd/hooks/runtime_detect.py",
@@ -173,11 +174,9 @@ _ALLOWED_SHARED_PYTHON_RUNTIME_FILES = {
 _WOLFRAM_INTEGRATION_BOUNDARY_FILES = {
     "src/gpd/core/tool_preflight.py",
     "src/gpd/cli.py",
-    "src/gpd/mcp/managed_integrations.py",
 }
 _WOLFRAM_INTEGRATION_BOUNDARY_PREFIXES = (
     "src/gpd/adapters/",
-    "src/gpd/mcp/integrations/",
 )
 _SHARED_ADAPTER_INFRA_FILES = {
     "src/gpd/adapters/__init__.py",
@@ -206,14 +205,11 @@ _RUNTIME_INSTALL_ARTIFACT_PATTERN = re.compile(
     + ")"
 )
 _SHARED_COMMAND_SURFACE_PATTERN = _runtime_public_command_surface_pattern()
-_SHARED_BOOTSTRAP_COMMAND_PATTERN = re.compile(r"(\bnpx\b|\bnpm\b|\buvx\b|\bpip\b|\bpipx\b|\bbunx\b|get-physics-done)")
 _SHARED_RUNTIME_AGNOSTIC_PATHS = (
     REPO_ROOT / "src/gpd/agents",
     REPO_ROOT / "src/gpd/commands",
     REPO_ROOT / "src/gpd/specs",
-    REPO_ROOT / "infra",
     REPO_ROOT / "src/gpd/registry.py",
-    REPO_ROOT / "src/gpd/mcp/servers/skills_server.py",
 )
 _COMMANDS_DIR = REPO_ROOT / "src/gpd/commands"
 _RAW_PROJECT_INCLUDE_PATTERN = re.compile(r"@GPD/")
@@ -272,7 +268,7 @@ _BOOTSTRAP_INSTALLER_TEST_PATH = REPO_ROOT / "tests/test_bootstrap_installer.py"
 _STRICT_SHARED_CORE_RUNTIME_SURFACE_PATHS = tuple(
     path
     for path in _SHARED_TEST_RUNTIME_SURFACE_PATHS
-    if path.relative_to(REPO_ROOT).parts[:2] in {("tests", "core"), ("tests", "mcp")}
+    if path.relative_to(REPO_ROOT).parts[:2] in {("tests", "core")}
     or _is_root_shared_test_helper(path)
     or (
         _is_root_runtime_surface_test(path)
@@ -318,6 +314,8 @@ def _git_grep(pattern: str) -> tuple[tuple[Path, int, str], ...]:
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if result.returncode not in (0, 1):
@@ -886,16 +884,7 @@ def test_shared_canonical_surfaces_do_not_reference_runtime_install_artifacts() 
     leaks = _scan_paths_for_pattern(_SHARED_RUNTIME_AGNOSTIC_PATHS, _RUNTIME_INSTALL_ARTIFACT_PATTERN)
 
     assert leaks == [], (
-        "Shared commands, agents, specs, and canonical registry/MCP surfaces should not reference runtime install artifacts:\n"
-        f"{_format_failures(leaks)}"
-    )
-
-
-def test_shared_mcp_python_surfaces_do_not_hardcode_runtime_command_prefixes() -> None:
-    leaks = _scan_paths_for_pattern((REPO_ROOT / "src/gpd/mcp",), _SHARED_COMMAND_SURFACE_PATTERN)
-
-    assert leaks == [], (
-        "Shared MCP Python surfaces should stay canonical instead of hardcoding runtime command prefixes:\n"
+        "Shared commands, agents, specs, and canonical registry surfaces should not reference runtime install artifacts:\n"
         f"{_format_failures(leaks)}"
     )
 
@@ -945,15 +934,6 @@ def test_shared_source_surfaces_do_not_hardcode_runtime_tool_alias_literals() ->
 
     assert leaks == [], (
         "Shared source surfaces should not hardcode runtime-specific tool aliases outside adapter files:\n"
-        f"{_format_failures(leaks)}"
-    )
-
-
-def test_shared_builtin_server_descriptors_do_not_hardcode_bootstrap_commands() -> None:
-    leaks = _scan_paths_for_pattern((REPO_ROOT / "src/gpd/mcp/builtin_servers.py",), _SHARED_BOOTSTRAP_COMMAND_PATTERN)
-
-    assert leaks == [], (
-        "Shared built-in MCP descriptors should not hardcode runtime-specific bootstrap commands:\n"
         f"{_format_failures(leaks)}"
     )
 

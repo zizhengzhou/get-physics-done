@@ -1461,34 +1461,78 @@ def _home_global_config_dir(home: Path | None, home_subpath: str) -> Path:
     return _normalize_global_config_dir((home or Path.home()) / home_subpath)
 
 
+def _effective_home_for_environment(
+    home: Path | None,
+    environ: dict[str, str],
+    *,
+    injected_environment: bool,
+) -> Path:
+    """Resolve ``~`` in an override without leaking unrelated config variables."""
+
+    if not injected_environment:
+        for key in ("HOME", "USERPROFILE"):
+            value = os.environ.get(key)
+            if value:
+                return Path(value).expanduser()
+        return home or Path.home()
+
+    for key in ("HOME", "USERPROFILE"):
+        value = environ.get(key)
+        if value:
+            return Path(value).expanduser()
+    # An injected mapping controls which runtime config overrides are visible,
+    # but an override containing ``~`` retains normal Path.expanduser semantics.
+    # The explicit ``home`` argument only controls the no-override fallback.
+    for key in ("HOME", "USERPROFILE"):
+        value = os.environ.get(key)
+        if value:
+            return Path(value).expanduser()
+    return Path.home()
+
+
+def _expand_user_from_home(raw: str, *, home: Path) -> Path:
+    if raw == "~":
+        return home
+    if raw.startswith("~/") or raw.startswith("~\\"):
+        return home / raw[2:]
+    return Path(raw)
+
+
 def resolve_global_config_dir(
     descriptor: RuntimeDescriptor,
     *,
     home: Path | None = None,
     environ: dict[str, str] | None = None,
 ) -> Path:
+    injected_environment = environ is not None
     env = os.environ if environ is None else environ
+    effective_home = _effective_home_for_environment(
+        home,
+        env,
+        injected_environment=injected_environment,
+    )
+    fallback_home = home or effective_home
     policy = descriptor.global_config
     if policy.strategy == "env_or_home":
         if policy.env_var:
             override = env.get(policy.env_var)
             if override:
-                return _normalize_global_config_dir(Path(override))
-        return _home_global_config_dir(home, policy.home_subpath)
+                return _normalize_global_config_dir(_expand_user_from_home(override, home=effective_home))
+        return _home_global_config_dir(fallback_home, policy.home_subpath)
 
     if policy.strategy == "xdg_app":
         if policy.env_dir_var:
             override = env.get(policy.env_dir_var)
             if override:
-                return _normalize_global_config_dir(Path(override))
+                return _normalize_global_config_dir(_expand_user_from_home(override, home=effective_home))
         if policy.env_file_var:
             config_path = env.get(policy.env_file_var)
             if config_path:
-                return _normalize_global_config_dir(Path(config_path).expanduser().parent)
+                return _normalize_global_config_dir(_expand_user_from_home(config_path, home=effective_home).parent)
         xdg_home = env.get("XDG_CONFIG_HOME")
         if xdg_home and policy.xdg_subdir:
             return _normalize_global_config_dir(Path(xdg_home) / policy.xdg_subdir)
-        return _home_global_config_dir(home, policy.home_subpath)
+        return _home_global_config_dir(fallback_home, policy.home_subpath)
 
     raise ValueError(f"Unsupported global config strategy: {policy.strategy}")
 

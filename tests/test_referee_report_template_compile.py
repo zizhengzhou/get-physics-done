@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from gpd.mcp.paper.compiler import find_latex_compiler
+from gpd.publication.compiler import find_latex_compiler
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REFEREE_TEMPLATE = REPO_ROOT / "src" / "gpd" / "specs" / "templates" / "paper" / "referee-report.tex"

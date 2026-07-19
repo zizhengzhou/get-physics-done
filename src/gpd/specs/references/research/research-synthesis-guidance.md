@@ -1,8 +1,8 @@
 # Research Synthesis Guidance
 
-Load this reference when contradiction resolution, cross-validation, iterative
-refinement, or detailed SUMMARY.md closeout needs more detail than the base
-research-synthesizer prompt carries.
+Load this reference when root synthesis needs detailed contradiction
+resolution, cross-validation, iterative refinement, or `SUMMARY.md` closeout
+guidance beyond the active workflow.
 
 ## Notation Reconciliation
 

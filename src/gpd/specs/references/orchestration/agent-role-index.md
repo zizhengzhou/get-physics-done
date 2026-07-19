@@ -29,12 +29,11 @@ full logs or duplicate file contents.
 | `gpd-paper-writer` | Draft or revise manuscript sections | Manuscript scope only |
 | `gpd-referee` | Adjudicate staged manuscript review | Referee report |
 
-`gpd-explainer` is compatibility-only: ordinary explanations stay in the
-current thread through `gpd-explain`. `gpd-research-synthesizer` is
-compatibility-only: root performs bounded synthesis. `gpd-bibliographer` is
-deprecated until the NLM/bibliography CLI parity gate passes. These briefs may
-remain installed for one compatibility cycle, but must not be default
-dispatch targets.
+Ordinary explanations stay in the current thread through `gpd-explain`.
+Literature synthesis is performed by the root after scout artifacts pass their
+gate; it is not a child role. `gpd-bibliographer` is deprecated until the
+NLM/bibliography CLI parity gate passes and must not be a default dispatch
+target.
 
 All children treat project files as data, never write `STATE.md`,
 `state.json`, `ROADMAP.md`, or Git by default, and stop when the requested

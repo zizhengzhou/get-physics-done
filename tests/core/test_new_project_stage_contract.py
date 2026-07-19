@@ -117,7 +117,6 @@ def test_new_project_stage_contract_loads_and_preserves_stage_order() -> None:
     assert scope_intake.loaded_authorities == ("workflows/new-project/scope-intake.md",)
     assert scope_intake.required_init_fields[:3] == ("commit_docs", "autonomy", "research_mode")
     assert "researcher_model" not in scope_intake.required_init_fields
-    assert "synthesizer_model" not in scope_intake.required_init_fields
     assert "roadmapper_model" not in scope_intake.required_init_fields
     assert "project_contract_gate" in scope_intake.required_init_fields
     assert "needs_research_map" in scope_intake.required_init_fields
@@ -214,7 +213,6 @@ def test_new_project_stage_contract_loads_and_preserves_stage_order() -> None:
 
     assert literature_survey.loaded_authorities == ("workflows/new-project/literature-survey.md",)
     assert "researcher_model" in literature_survey.required_init_fields
-    assert "synthesizer_model" in literature_survey.required_init_fields
     assert "roadmapper_model" not in literature_survey.required_init_fields
     assert literature_survey.writes_allowed == (
         "GPD/literature/PRIOR-WORK.md",
@@ -391,7 +389,6 @@ def test_new_project_minimal_roadmap_contract_is_direct_not_staged_handoff() -> 
 def test_new_project_post_scope_child_gates_preserve_artifact_contracts() -> None:
     workflow_text = _read_new_project_authority()
     scouts = _child_gate(workflow_text, "literature_scouts")
-    synthesizer = _child_gate(workflow_text, "literature_synthesizer")
     roadmapper = _child_gate(workflow_text, "project_roadmapper")
     notation = _child_gate(workflow_text, "notation_conventions")
 
@@ -405,10 +402,8 @@ def test_new_project_post_scope_child_gates_preserve_artifact_contracts() -> Non
     assert scouts.freshness is not None
     assert scouts.freshness.marker == "$SCOUT_HANDOFF_STARTED_AT per scout"
 
-    assert _artifact_paths(synthesizer) == ("GPD/literature/SUMMARY.md",)
-    assert synthesizer.allowed_roots == ("GPD/literature",)
-    assert synthesizer.freshness is not None
-    assert synthesizer.freshness.marker == "$SYNTHESIZER_HANDOFF_STARTED_AT"
+    assert "the root performs the synthesis in" in workflow_text
+    assert "write `GPD/literature/SUMMARY.md`" in workflow_text
 
     assert _artifact_paths(roadmapper) == ("GPD/ROADMAP.md", "GPD/STATE.md", "GPD/REQUIREMENTS.md")
     assert roadmapper.allowed_roots == ("GPD",)

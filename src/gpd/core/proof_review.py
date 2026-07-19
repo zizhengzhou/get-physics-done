@@ -25,7 +25,7 @@ from gpd.core.publication_review_paths import resolve_review_manuscript_path, re
 from gpd.core.referee_policy import validate_stage_review_artifact_alignment
 from gpd.core.reproducibility import compute_sha256
 from gpd.core.utils import normalize_ascii_slug
-from gpd.mcp.paper.review_artifacts import read_claim_index, read_stage_review_report
+from gpd.publication.review_artifacts import read_claim_index, read_stage_review_report
 
 __all__ = [
     "MANUSCRIPT_PROOF_REVIEW_MANIFEST_NAME",

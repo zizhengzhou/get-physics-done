@@ -121,7 +121,7 @@ def resolve_checkout_python(start: Path | None = None, *, fallback: str | None =
 
     When a source checkout is available, installed runtime artifacts should
     point at the checkout's own virtualenv if present so copied hook scripts,
-    MCP servers, and runtime bridges all import the same live source tree.
+    Runtime adapters import the same live source tree.
     Return ``None`` when no checkout is available so managed-install callers
     can keep their own interpreter selection. Fall back to *fallback* only
     when a checkout exists but its local virtualenv is missing.

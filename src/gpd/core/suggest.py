@@ -79,8 +79,8 @@ from gpd.core.utils import (
     phase_unpad as _phase_unpad,
 )
 from gpd.core.verification_status import read_verification_status
-from gpd.mcp.paper.bibliography import BibliographyAudit
-from gpd.mcp.paper.models import ArtifactManifest
+from gpd.publication.bibliography import BibliographyAudit
+from gpd.publication.models import ArtifactManifest
 
 logger = logging.getLogger(__name__)
 
@@ -1283,7 +1283,7 @@ def _publication_review_package_allows_submission(cwd: Path, manuscript_entrypoi
 
     try:
         from gpd.core.referee_policy import evaluate_referee_decision
-        from gpd.mcp.paper.review_artifacts import read_referee_decision, read_review_ledger
+        from gpd.publication.review_artifacts import read_referee_decision, read_review_ledger
 
         review_ledger = read_review_ledger(ledger_path)
         decision = read_referee_decision(decision_path)

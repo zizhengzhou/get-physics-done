@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from gpd.mcp.paper.figures import (
+from gpd.publication.figures import (
     check_figure_resolution,
     detect_format,
     get_dpi_for_journal,
@@ -17,7 +17,7 @@ from gpd.mcp.paper.figures import (
     normalize_figure,
     prepare_figures,
 )
-from gpd.mcp.paper.models import FigureRef
+from gpd.publication.models import FigureRef
 from tests.assertion_taxonomy_support import assert_prompt_contracts, machine_exact
 
 # ---- Format detection ----
@@ -401,7 +401,7 @@ class TestPrepare:
         escaped = tmp_path / "escaped.png"
         Image.new("RGB", (100, 100), color="red").save(escaped)
 
-        monkeypatch.setattr("gpd.mcp.paper.figures.normalize_figure", lambda _source, _output_dir: escaped)
+        monkeypatch.setattr("gpd.publication.figures.normalize_figure", lambda _source, _output_dir: escaped)
 
         result, errs = prepare_figures(
             [FigureRef(path=source, caption="Escaped figure", label="escaped")],
@@ -430,7 +430,7 @@ class TestTiffConversionExceptionChaining:
         source = tmp_path / "fig.tiff"
         source.write_bytes(b"fake-tiff-data")
 
-        from gpd.mcp.paper.figures import _convert_tiff
+        from gpd.publication.figures import _convert_tiff
 
         with pytest.raises(RuntimeError, match="TIFF conversion requires Pillow") as exc_info:
             _convert_tiff(source, tmp_path / "output")

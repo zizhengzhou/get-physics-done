@@ -18,11 +18,7 @@ help:
 ---
 
 
-<objective>
-Gather user-approved phase decisions before planning. Questions are structured
-and grouped into topic rounds, but the discussion has no arbitrary depth or
-round cap.
-</objective>
+<objective>Gather approved phase decisions in adaptive topic rounds.</objective>
 
 <execution_context>
 @{GPD_INSTALL_DIR}/workflows/discuss-phase.md
@@ -36,17 +32,7 @@ Read `{GPD_INSTALL_DIR}/templates/context.md` only when writing or updating `{ph
 Phase number: $ARGUMENTS (required)
 </context>
 
-<process>
-Execute the included workflow. Do not write or commit CONTEXT.md until the user
-approves the final decision record. Preserve the late-read template rule.
-  </process>
+<process>Follow the workflow; write and commit only after approval.</process>
 
-<success_criteria>
-
-- Gray areas identified through intelligent analysis of the physics
-- Questions used numbered, lettered options with recommendations and reasons
-- Topic rounds remained manageable while follow-up depth stayed adaptive
-- Scope creep redirected to deferred ideas
-- CONTEXT.md captures decisions, not vague aspirations
-- User approved and committed the final context when commit policy enabled it
-  </success_criteria>
+<success_criteria>Structured questions; approved, validated CONTEXT; no rigid
+method prescription.</success_criteria>

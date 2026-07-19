@@ -145,10 +145,9 @@ def test_executor_prompt_describes_default_writable_scoped_task_role() -> None:
     )
 
 
-def test_planner_debugger_and_explainer_route_work_to_specialized_agents() -> None:
+def test_planner_and_debugger_route_work_to_specialized_agents() -> None:
     planner = _read_agent("gpd-planner")
     debugger = _read_agent("gpd-debugger")
-    explainer = _read_agent("gpd-explainer")
 
     assert_prompt_contracts(
         planner,
@@ -168,23 +167,6 @@ def test_planner_debugger_and_explainer_route_work_to_specialized_agents() -> No
             ),
         ),
     )
-    assert_prompt_contracts(
-        explainer,
-        semantic_anchor(
-            "explainer is not writable default",
-            "not the default writable implementation agent",
-            match=MatchMode.CASEFOLD_NORMALIZED,
-        ),
-        machine_exact(
-            "explainer specialist routing names",
-            (
-                "route that work to `gpd-executor`",
-                "route it to `gpd-paper-writer`",
-                "route it to `gpd-notation-coordinator`",
-            ),
-        ),
-    )
-
 
 def test_public_worker_prompts_identify_writable_production_surface() -> None:
     executor = _read_agent("gpd-executor")
