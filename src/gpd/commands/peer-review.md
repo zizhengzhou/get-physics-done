@@ -183,6 +183,10 @@ If no explicit target is supplied, the workflow may either use the current GPD p
 </context>
 
 <process>
+When `GPD/evidence/evidence-pack.md` exists, use it as the compact source layer
+for literature and claim checks. NotebookLM answers are not evidence unless a
+ready source and precise locator are present in the pack.
+
 Follow the included bootstrap authority exactly. Later peer-review stage loading is manifest-owned.
 </process>
 

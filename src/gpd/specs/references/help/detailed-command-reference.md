@@ -79,14 +79,14 @@ Explain a physics concept rigorously in the context of the active project or a s
 - Output policy: mode=managed; managed root=gpd_managed_durable; default subtree=GPD/explanations
 
 **`gpd:quick`**
-Execute a quick research task with GPD guarantees (atomic commits, state tracking) but skip optional agents
+Run one bounded research task with an in-chat mini-plan and SUMMARY
 
 - Staged workflow: `quick`.
 
 ### Planning and execution
 
 **`gpd:discuss-phase <phase> [--auto|--compact]`**
-Gather phase context through adaptive questioning before planning
+Gather user-approved phase decisions through structured adaptive discussion
 
 **`gpd:research-phase <phase-number>`**
 Research how to tackle a phase (standalone - usually use gpd:plan-phase instead)
@@ -123,16 +123,16 @@ Notes:
 - The frozen scope-expansion path renders the ordered compound sequence `gpd:complete-milestone` then `gpd:new-milestone`.
 
 **`gpd:plan-phase [phase] [--research] [--skip-research] [--gaps] [--skip-verify] [--light] [--inline-discuss]`**
-Create detailed execution plan for a phase (PLAN.md) with verification loop
+Create a user-approved phase plan with fixed requirements and adaptable methods
 
 Notes:
-- `--skip-verify` may skip routine verification, but proof-bearing plans still require checker review or an equivalent main-context audit.
+- Plan checks are optional and user-selected; proof-bearing work still requires an independent audit before its claim is accepted.
 
 - Requires files: `GPD/ROADMAP.md`, `GPD/STATE.md`
 - Staged workflow: `plan-phase`.
 
 **`gpd:execute-phase <phase-number> [--gaps-only]`**
-Execute all plans in a phase with wave-based parallelization
+Execute approved phase plans with flexible root-owned scheduling
 
 - Requires files: `GPD/ROADMAP.md`
 - Staged workflow: `execute-phase`.
@@ -184,7 +184,7 @@ Archive completed research milestone and prepare the next investigation stage
 ### Validation and analysis
 
 **`gpd:verify-work [phase] [--dimensional] [--limits] [--convergence] [--regression] [--all]`**
-Verify research results through physics consistency checks
+Verify an executed phase with a user-confirmed risk-matched check set
 
 - Requires files: `GPD/ROADMAP.md`
 - Review contract: review mode with 1 required output(s), 7 preflight check(s), and 4 blocking condition(s).
@@ -315,6 +315,16 @@ Notes:
 - Review contract: review mode with 2 required output(s), 4 preflight check(s), and 5 blocking condition(s).
 
 ### Writing and publication
+
+**`gpd:evidence [init|source|screen|link|pack|check|nlm ...]`**
+Maintain auditable source, screening, claim-link, and evidence-pack records, with optional NotebookLM CLI access
+
+- `gpd:evidence init`
+- `gpd:evidence source add --locator https://arxiv.org/html/...`
+- `gpd:evidence pack`
+
+Notes:
+- NotebookLM is an optional external CLI adapter; its answers are not evidence until linked to a verified local source and locator.
 
 **`gpd:literature-review [topic or research question]`**
 Structured literature review for a physics research topic with citation network analysis and open question identification

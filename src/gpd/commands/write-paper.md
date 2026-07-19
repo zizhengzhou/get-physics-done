@@ -148,6 +148,9 @@ Stage 1 owns validation, manuscript-root binding, and durable
 <process>
 Follow the included first-stage authority exactly. Later stage loading is
 manifest-owned. The root workflow index is only a staged-file map.
+When available, load only the compact `GPD/evidence/evidence-pack.md` for
+verified source context. Do not load full NotebookLM history or treat a
+NotebookLM answer as evidence without a linked ready source and locator.
 </process>
 
 <success_criteria>

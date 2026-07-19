@@ -18,6 +18,7 @@ command-policy:
       - GPD/STATE.md
       - GPD/ROADMAP.md
       - GPD/literature/*.md
+      - GPD/evidence/evidence-pack.md
   output_policy:
     output_mode: managed
     managed_root_kind: gpd_managed_durable
@@ -68,4 +69,7 @@ fi
 
 Read the included literature-review bootstrap authority first. The staged workflow owns scope fixing, artifact gating, citation verification, and later authority loading.
 If the invocation is empty in project-backed mode, ask one focused question to set the review topic before handing off. Standalone empty invocations should already have failed preflight.
+When `GPD/evidence/evidence-pack.md` exists, use that compact pack for verified
+claim/source context. Do not load NotebookLM history or treat a notebook answer
+as evidence without a verified source and locator in the pack.
 </process>

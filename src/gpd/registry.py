@@ -1640,6 +1640,7 @@ _SKILL_CATEGORY_MAP: dict[str, str] = {
     "gpd-branch": "management",
     "gpd-tangent": "planning",
     "gpd-respond": "paper",
+    "gpd-evidence": "paper",
     "gpd-reapply": "management",
     "gpd-regression": "verification",
     "gpd-quick": "execution",

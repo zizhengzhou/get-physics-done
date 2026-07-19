@@ -134,6 +134,7 @@ This is the compact grouped list of runtime commands. For normal-terminal instal
 
 ### Writing and publication
 
+- `gpd:evidence [operation]` - Maintain verified evidence records and an auditable evidence pack
 - `gpd:literature-review [topic or research question]` - Create a structured literature review under `GPD/literature/` in the current workspace
 - `gpd:write-paper [--intake path/to/write-paper-authoring-input.json]` - Draft a paper from current project results or one explicit external-authoring intake manifest into the resolved manuscript lane
 - `gpd:peer-review [paper directory | manuscript path | explicit artifact path]` - Run the staged review workflow on the current project manuscript or one explicit artifact
@@ -219,14 +220,14 @@ Notes: Depth quick is verification-only and writes no file; medium and deep writ
 Inspect a single phase's artifacts, status, and results
 
 **`gpd:plan-phase [phase] [--research] [--skip-research] [--gaps] [--skip-verify] [--light] [--inline-discuss]`**
-Create detailed execution plan for a phase (PLAN.md) with verification loop
-Notes: `--skip-verify` may skip routine verification, but proof-bearing plans still require checker review or an equivalent main-context audit.
+Create a user-approved phase plan with fixed requirements and adaptable methods
+Notes: Plan checks are optional and user-selected; proof-bearing work still requires an independent audit before its claim is accepted.
 
 **`gpd:execute-phase <phase-number> [--gaps-only]`**
-Execute all plans in a phase with wave-based parallelization
+Execute approved phase plans with flexible root-owned scheduling
 
 **`gpd:verify-work [phase] [--dimensional] [--limits] [--convergence] [--regression] [--all]`**
-Verify research results through physics consistency checks
+Verify an executed phase with a user-confirmed risk-matched check set
 
 **`gpd:derive-equation [equation or topic to derive]`**
 Perform a rigorous physics derivation with systematic verification at each step
@@ -282,6 +283,11 @@ Notes: Creates a current-workspace knowledge document draft from a topic, paper,
 Review a current-workspace knowledge document for approval, changes, or promotion gating
 Usage: `gpd:review-knowledge GPD/knowledge/K-example.md`
 Notes: Reviews a canonical current-workspace knowledge document using typed approval evidence. Approval can promote stable knowledge; stable and superseded states remain addressable and traceable by canonical path or knowledge id. Writes review artifacts under GPD/knowledge/reviews/.
+
+**`gpd:evidence [init|source|screen|link|pack|check|nlm ...]`**
+Maintain auditable source, screening, claim-link, and evidence-pack records, with optional NotebookLM CLI access
+Usage: `gpd:evidence init`; `gpd:evidence source add --locator https://arxiv.org/html/...`; `gpd:evidence pack`
+Notes: NotebookLM is an optional external CLI adapter; its answers are not evidence until linked to a verified local source and locator.
 
 **`gpd:literature-review [topic or research question]`**
 Structured literature review for a physics research topic with citation network analysis and open question identification

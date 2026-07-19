@@ -105,7 +105,7 @@ The workflow resolves the manuscript root, review artifacts, and revision target
 </context>
 
 <process>
-Follow the included first-stage authority exactly. Later stages are loaded by the workflow manifest through staged init; the root workflow index is only a staged-file map.
+Follow the included first-stage authority exactly. Later stages are loaded by the workflow manifest through staged init; the root workflow index is only a staged-file map. When available, use only `GPD/evidence/evidence-pack.md` for verified source context and preserve its locators in the response; NotebookLM answers alone are not evidence.
 </process>
 
 <success_criteria>

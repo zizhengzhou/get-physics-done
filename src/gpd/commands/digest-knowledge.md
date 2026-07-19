@@ -93,6 +93,9 @@ fi
 
 Execute the included digest-knowledge workflow end-to-end.
 Preserve its current-workspace bootstrap, canonical `GPD/knowledge/` output root, draft-only lifecycle boundary, and review-knowledge routing.
+If `GPD/evidence/evidence-pack.md` exists, use it as the compact verified
+source layer and preserve source locators in the note. NotebookLM responses
+alone are not citations.
 </process>
 
 <success_criteria>

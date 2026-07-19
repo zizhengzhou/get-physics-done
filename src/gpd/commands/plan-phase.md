@@ -36,4 +36,6 @@ gaps, optional plan-check decline, or light form; none waives proof audit.
 Proof plans state claim, hypotheses/domain, conclusion, and audit duty.</context>
 
 <process>Follow the authority through drafting, optional one-pass check, user
-approval, validation, and commit.</process>
+approval, validation, and commit. When available, use only the compact
+`GPD/evidence/evidence-pack.md` for literature evidence; do not load full
+NotebookLM history.</process>

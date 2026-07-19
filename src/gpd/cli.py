@@ -1172,6 +1172,272 @@ def main(
     _expected_revision = expected_revision
 
 
+# evidence - vendor-neutral source/claim records and optional NotebookLM CLI
+evidence_app = typer.Typer(help="Auditable evidence records and evidence-pack generation")
+app.add_typer(evidence_app, name="evidence")
+evidence_source_app = typer.Typer(help="Evidence source records")
+evidence_app.add_typer(evidence_source_app, name="source")
+evidence_nlm_app = typer.Typer(help="Optional external NotebookLM CLI adapter")
+evidence_app.add_typer(evidence_nlm_app, name="nlm")
+
+
+def _emit_evidence_result(result: dict[str, object]) -> None:
+    """Emit an evidence result and preserve the shared mutation exit codes."""
+    _emit_mutation_result(result)
+
+
+def _check_evidence_revision(project_root: Path, operation: str) -> None:
+    """Apply optimistic concurrency to evidence mutations without touching state.json."""
+    if _expected_revision is None:
+        return
+    from gpd.core.evidence import evidence_revision
+
+    current = evidence_revision(project_root)
+    if current != _expected_revision:
+        _emit_evidence_result(
+            {
+                "ok": False,
+                "changed": False,
+                "operation": operation,
+                "files": [],
+                "revision_before": current,
+                "revision_after": current,
+                "warnings": [],
+                "error": {"code": "revision_conflict", "message": "Evidence revision does not match --expected-revision", "expected_revision": _expected_revision},
+            }
+        )
+
+
+@evidence_app.command("init")
+def evidence_init() -> None:
+    """Initialize the project-local GPD/evidence directory."""
+    from gpd.core.evidence import init_evidence
+
+    project_root = _project_scoped_cwd()
+    _check_evidence_revision(project_root, "evidence.init")
+    _emit_evidence_result(init_evidence(project_root, dry_run=_dry_run))
+
+
+@evidence_source_app.command("add")
+def evidence_source_add(
+    locator: str = typer.Option(..., "--locator", help="URL, local path, or other stable source locator"),
+    source_id: str | None = typer.Option(None, "--source-id", help="Stable source ID (generated when omitted)"),
+    title: str = typer.Option("", "--title"),
+    kind: str = typer.Option("other", "--kind", help="Source category, e.g. arxiv_html_preferred or pdf"),
+    verification_status: str = typer.Option("unchecked", "--verification-status"),
+    content_verified: bool = typer.Option(False, "--content-verified", help="Confirm source content was present and non-empty"),
+    paper_id: str | None = typer.Option(None, "--paper-id", help="arXiv ID, DOI, or other work-level identifier"),
+    notebook_id: str | None = typer.Option(None, "--notebook-id"),
+    external_source_id: str | None = typer.Option(None, "--external-source-id"),
+    notes: str = typer.Option("", "--notes"),
+) -> None:
+    """Record a source without importing it into any external notebook."""
+    from gpd.core.evidence import add_source
+
+    try:
+        project_root = _project_scoped_cwd()
+        _check_evidence_revision(project_root, "evidence.source.add")
+        result = add_source(
+            project_root,
+            locator=locator,
+            source_id=source_id,
+            title=title,
+            kind=kind,
+            verification_status=verification_status,
+            content_verified=content_verified,
+            paper_id=paper_id,
+            notebook_id=notebook_id,
+            external_source_id=external_source_id,
+            notes=notes,
+            dry_run=_dry_run,
+        )
+    except GPDError as exc:
+        _emit_evidence_result({"ok": False, "changed": False, "operation": "evidence.source.add", "files": [], "revision_before": None, "revision_after": None, "warnings": [], "error": {"code": "schema_error", "message": str(exc)}})
+        return
+    _emit_evidence_result(result)
+
+
+@evidence_source_app.command("list")
+def evidence_source_list() -> None:
+    """List local source records."""
+    from gpd.core.evidence import list_sources
+
+    _output({"sources": list_sources(_read_only_project_scoped_cwd())})
+
+
+@evidence_source_app.command("verify")
+def evidence_source_verify(
+    source_id: str = typer.Argument(...),
+    verification_status: str = typer.Option(..., "--verification-status"),
+    content_verified: bool = typer.Option(False, "--content-verified", help="Confirm source content was present and non-empty"),
+    notes: str | None = typer.Option(None, "--notes"),
+) -> None:
+    """Record the result of a local or external source-content check."""
+    from gpd.core.evidence import verify_source
+
+    try:
+        project_root = _project_scoped_cwd()
+        _check_evidence_revision(project_root, "evidence.source.verify")
+        result = verify_source(project_root, source_id, verification_status=verification_status, content_verified=content_verified, notes=notes, dry_run=_dry_run)
+    except GPDError as exc:
+        _emit_evidence_result({"ok": False, "changed": False, "operation": "evidence.source.verify", "files": [], "revision_before": None, "revision_after": None, "warnings": [], "error": {"code": "schema_error", "message": str(exc)}})
+        return
+    _emit_evidence_result(result)
+
+
+@evidence_app.command("screen")
+def evidence_screen(
+    source_id: str = typer.Argument(...),
+    status: str = typer.Option(..., "--status"),
+    reason: str = typer.Option(..., "--reason"),
+) -> None:
+    """Record an auditable source screening decision."""
+    from gpd.core.evidence import screen_source
+
+    try:
+        project_root = _project_scoped_cwd()
+        _check_evidence_revision(project_root, "evidence.screen")
+        result = screen_source(project_root, source_id, status=status, reason=reason, dry_run=_dry_run)
+    except GPDError as exc:
+        _emit_evidence_result({"ok": False, "changed": False, "operation": "evidence.screen", "files": [], "revision_before": None, "revision_after": None, "warnings": [], "error": {"code": "schema_error", "message": str(exc)}})
+        return
+    _emit_evidence_result(result)
+
+
+@evidence_app.command("link")
+def evidence_link(
+    claim_id: str = typer.Option(..., "--claim-id"),
+    claim: str = typer.Option(..., "--claim"),
+    source_id: str = typer.Option(..., "--source-id"),
+    locator: str = typer.Option(..., "--locator", help="Page, section, equation, timestamp, or other precise locator"),
+    support: str = typer.Option("supports", "--support"),
+    confidence: str = typer.Option("medium", "--confidence"),
+) -> None:
+    """Link a claim to a source and precise locator."""
+    from gpd.core.evidence import link_claim
+
+    try:
+        project_root = _project_scoped_cwd()
+        _check_evidence_revision(project_root, "evidence.link")
+        result = link_claim(
+            project_root,
+            claim_id=claim_id,
+            claim=claim,
+            source_id=source_id,
+            locator=locator,
+            support=support,
+            confidence=confidence,
+            dry_run=_dry_run,
+        )
+    except GPDError as exc:
+        _emit_evidence_result({"ok": False, "changed": False, "operation": "evidence.link", "files": [], "revision_before": None, "revision_after": None, "warnings": [], "error": {"code": "schema_error", "message": str(exc)}})
+        return
+    _emit_evidence_result(result)
+
+
+@evidence_app.command("pack")
+def evidence_pack() -> None:
+    """Build the compact evidence pack from verified claim links."""
+    from gpd.core.evidence import build_pack
+
+    project_root = _project_scoped_cwd()
+    _check_evidence_revision(project_root, "evidence.pack")
+    _emit_evidence_result(build_pack(project_root, dry_run=_dry_run))
+
+
+@evidence_app.command("check")
+def evidence_check() -> None:
+    """Check evidence eligibility and report unresolved blockers."""
+    from gpd.core.evidence import check_evidence
+
+    _emit_evidence_result(check_evidence(_read_only_project_scoped_cwd()))
+
+
+@evidence_nlm_app.command("query")
+def evidence_nlm_query(
+    notebook_id: str = typer.Argument(...),
+    question: str = typer.Argument(...),
+    source_ids: str | None = typer.Option(None, "--source-ids"),
+    conversation_id: str | None = typer.Option(None, "--conversation-id"),
+    timeout: float = typer.Option(120.0, "--timeout"),
+) -> None:
+    """Query NotebookLM; the answer remains non-evidence until linked locally."""
+    from gpd.core.evidence import nlm_command
+
+    args = ["notebook", "query", notebook_id, question, "--json"]
+    if source_ids:
+        args += ["--source-ids", source_ids]
+    if conversation_id:
+        args += ["--conversation-id", conversation_id]
+    result = nlm_command(args, timeout=timeout)
+    _emit_evidence_result(result)
+
+
+@evidence_nlm_app.command("source-list")
+def evidence_nlm_source_list(notebook_id: str = typer.Argument(...)) -> None:
+    """List NotebookLM sources without changing local evidence records."""
+    from gpd.core.evidence import nlm_command
+
+    _emit_evidence_result(nlm_command(["source", "list", notebook_id, "--json"]))
+
+
+@evidence_nlm_app.command("source-add")
+def evidence_nlm_source_add(
+    notebook_id: str = typer.Argument(...),
+    url: list[str] = typer.Option(None, "--url"),
+    file: str | None = typer.Option(None, "--file"),
+    title: str | None = typer.Option(None, "--title"),
+    wait: bool = typer.Option(False, "--wait"),
+) -> None:
+    """Add an explicitly selected source to NotebookLM; no bulk import."""
+    from gpd.core.evidence import nlm_command
+
+    if not url and not file:
+        _emit_evidence_result({"ok": False, "changed": False, "operation": "evidence.nlm.source-add", "files": [], "revision_before": None, "revision_after": None, "warnings": [], "error": {"code": "schema_error", "message": "Provide --url or --file explicitly"}})
+        return
+    if _dry_run:
+        _emit_evidence_result({"ok": True, "changed": False, "operation": "evidence.nlm.source-add", "files": [], "revision_before": None, "revision_after": None, "warnings": ["dry_run: no external NotebookLM source was added"]})
+        return
+    args = ["source", "add", notebook_id]
+    for item in url:
+        args += ["--url", item]
+    if file:
+        args += ["--file", file]
+    if title:
+        args += ["--title", title]
+    if wait:
+        args.append("--wait")
+    _emit_evidence_result(nlm_command(args, changed_on_success=True))
+
+
+@evidence_nlm_app.command("source-delete")
+def evidence_nlm_source_delete(
+    source_ids: list[str] = typer.Argument(...),
+    confirm: bool = typer.Option(False, "--confirm"),
+) -> None:
+    """Delete NotebookLM sources only with explicit confirmation."""
+    from gpd.core.evidence import nlm_delete_source
+
+    if _dry_run:
+        _emit_evidence_result({"ok": True, "changed": False, "operation": "evidence.nlm.source-delete", "files": [], "revision_before": None, "revision_after": None, "warnings": ["dry_run: no external NotebookLM source was deleted"]})
+        return
+    _emit_evidence_result(nlm_delete_source(source_ids, confirmed=confirm))
+
+
+@evidence_nlm_app.command("notebook-delete")
+def evidence_nlm_notebook_delete(
+    notebook_id: str = typer.Argument(...),
+    confirm: bool = typer.Option(False, "--confirm"),
+) -> None:
+    """Delete a NotebookLM notebook only with explicit confirmation."""
+    from gpd.core.evidence import nlm_delete_notebook
+
+    if _dry_run:
+        _emit_evidence_result({"ok": True, "changed": False, "operation": "evidence.nlm.notebook-delete", "files": [], "revision_before": None, "revision_after": None, "warnings": ["dry_run: no external NotebookLM notebook was deleted"]})
+        return
+    _emit_evidence_result(nlm_delete_notebook(notebook_id, confirmed=confirm))
+
+
 @app.command("help")
 def help_bridge(
     command_name: str | None = typer.Option(

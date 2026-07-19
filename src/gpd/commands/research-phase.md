@@ -42,6 +42,8 @@ Normalize phase input before any directory lookups.
 
 <process>
 Follow the included research-phase bootstrap authority. Research handoff loading is manifest-owned by the active workflow stage.
+If present, read only `GPD/evidence/evidence-pack.md` for verified literature
+context; NotebookLM output remains discovery material until locally verified.
 Do not duplicate init, spawn, or return routing here.
 Research depth follows the workflow-owned `research_mode`.
 </process>
