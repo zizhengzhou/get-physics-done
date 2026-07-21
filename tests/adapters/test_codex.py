@@ -43,9 +43,6 @@ from tests.adapters.review_contract_test_utils import (
     compile_review_contract_fixture_for_runtime,
 )
 
-WOLFRAM_MANAGED_SERVER_KEY = "gpd-wolfram"
-WOLFRAM_MCP_API_KEY_ENV_VAR = "GPD_WOLFRAM_MCP_API_KEY"
-WOLFRAM_MCP_ENDPOINT_ENV_VAR = "GPD_WOLFRAM_MCP_ENDPOINT"
 CODEX_RUNTIME_SNIPPET_REL = "get-physics-done/references/tooling/runtime-command-snippets.md"
 CODEX_RUNTIME_NOTE_RE = re.compile(r"<codex_runtime_notes>\n.*?</codex_runtime_notes>", re.DOTALL)
 
@@ -1228,36 +1225,6 @@ class TestInstall:
             assert not (target / "agents" / f"{name}.md").exists()
         assert "gpd-executor" in named_agents
 
-    def test_install_removes_legacy_mcp_and_preserves_custom_servers(
-        self,
-        adapter: CodexAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".codex"
-        target.mkdir()
-        (target / "config.toml").write_text(
-            "[mcp_servers.gpd-state]\n"
-            'command = "python"\n'
-            'args = ["-m", "gpd.mcp.servers.state_server"]\n\n'
-            "[mcp_servers.custom-server]\n"
-            'command = "node"\n'
-            'args = ["custom.js"]\n',
-            encoding="utf-8",
-        )
-        skills = tmp_path / "skills"
-        skills.mkdir()
-
-        result = adapter.install(gpd_root, target, skills_dir=skills)
-
-        parsed = tomllib.loads((target / "config.toml").read_text(encoding="utf-8"))
-        assert "gpd-state" not in parsed.get("mcp_servers", {})
-        assert parsed["mcp_servers"]["custom-server"] == {
-            "command": "node",
-            "args": ["custom.js"],
-        }
-        assert result["legacyMcpConfigRemoved"] is True
-
     def test_install_translates_tool_references_in_skill_body(self, adapter: CodexAdapter, tmp_path: Path) -> None:
         gpd_root = _make_checkout(tmp_path, "9.9.9")
         (gpd_root / "commands" / "body-check.md").write_text(
@@ -1522,7 +1489,7 @@ class TestRuntimePermissions:
         assert config_path.read_text(encoding="utf-8") == before
         _assert_no_new_codex_install_artifacts(target, skills)
 
-    @pytest.mark.parametrize("config_line", ('mcp_servers = "oops"\n', 'agents = "oops"\n'))
+    @pytest.mark.parametrize("config_line", ('agents = "oops"\n',))
     def test_wrong_shaped_config_toml_fails_closed_during_install(
         self,
         adapter: CodexAdapter,

@@ -13,8 +13,7 @@ import os
 import re
 import shlex
 import sys
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from collections.abc import Set as AbstractSet
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -55,23 +54,6 @@ GPD_INSTALL_DIR_NAME = _SHARED_INSTALL_METADATA.install_root_dir_name
 CACHE_DIR_NAME = "cache"
 UPDATE_CACHE_FILENAME = "gpd-update-check.json"
 
-# Keys written by GPD releases that projected bundled MCP servers. New
-# installs never create them; adapters keep this inventory only to remove
-# stale runtime configuration during update or uninstall.
-LEGACY_GPD_MCP_SERVER_KEYS = frozenset(
-    {
-        "gpd-arxiv",
-        "gpd-conventions",
-        "gpd-errors",
-        "gpd-patterns",
-        "gpd-protocols",
-        "gpd-skills",
-        "gpd-state",
-        "gpd-verification",
-        "gpd-wolfram",
-    }
-)
-
 # Top-level manifest fields owned by the shared install contract. Adapter
 # metadata may add runtime-specific keys, but it must not rewrite these.
 _RESERVED_MANIFEST_METADATA_KEYS = frozenset(
@@ -94,7 +76,6 @@ class SettingsCleanupResult:
     modified: bool = False
     removed_statusline: bool = False
     removed_session_start_hooks: int = 0
-    removed_mcp_server_keys: tuple[str, ...] = ()
 
 
 # Subdirectories of specs/ that make up the installed get-physics-done/ content.
@@ -3102,34 +3083,12 @@ def remove_session_start_managed_hooks(
     return removed_count, modified
 
 
-def remove_managed_mcp_server_keys(
-    settings_or_config: dict[str, object],
-    *,
-    managed_keys: AbstractSet[str],
-) -> tuple[str, ...]:
-    """Remove exact managed ``mcpServers`` keys from a parsed JSON object."""
-    mcp_servers = settings_or_config.get("mcpServers")
-    if not isinstance(mcp_servers, dict):
-        return ()
-
-    removed_keys = tuple(key for key in list(mcp_servers) if isinstance(key, str) and key in managed_keys)
-    if not removed_keys:
-        return ()
-
-    for key in removed_keys:
-        del mcp_servers[key]
-    if not mcp_servers:
-        del settings_or_config["mcpServers"]
-    return removed_keys
-
-
 def cleanup_settings_json_managed_entries(
     settings: dict[str, object],
     *,
     target_dir: Path,
     config_dir_name: str | None,
     session_start_hook_filenames: Iterable[str],
-    mcp_server_keys: AbstractSet[str],
     remove_statusline: bool = True,
 ) -> SettingsCleanupResult:
     """Remove runtime-neutral managed settings entries from a parsed object."""
@@ -3147,12 +3106,10 @@ def cleanup_settings_json_managed_entries(
         target_dir=target_dir,
         config_dir_name=config_dir_name,
     )
-    removed_mcp_server_keys = remove_managed_mcp_server_keys(settings, managed_keys=mcp_server_keys)
     return SettingsCleanupResult(
-        modified=removed_statusline or session_start_modified or bool(removed_mcp_server_keys),
+        modified=removed_statusline or session_start_modified,
         removed_statusline=removed_statusline,
         removed_session_start_hooks=removed_session_start_hooks,
-        removed_mcp_server_keys=removed_mcp_server_keys,
     )
 
 

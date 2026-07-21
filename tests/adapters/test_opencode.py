@@ -981,45 +981,6 @@ class TestInstall:
         assert 'INIT=$(gpd --raw init plan-phase "${PHASE}")' not in planner_procedure
         assert 'INIT=$(gpd --raw init plan-phase "<PHASE>")' not in agent
 
-    def test_install_removes_legacy_mcp_and_preserves_custom_servers(
-        self,
-        adapter: OpenCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".opencode"
-        target.mkdir()
-        (target / "opencode.json").write_text(
-            json.dumps(
-                {
-                    "mcp": {
-                        "gpd-state": {
-                            "type": "local",
-                            "command": ["python3", "-m", "old.state_server"],
-                            "enabled": False,
-                            "timeout": 12000,
-                            "environment": {"LOG_LEVEL": "INFO", "EXTRA_FLAG": "1"},
-                        },
-                        "custom-server": {
-                            "type": "local",
-                            "command": ["node", "custom.js"],
-                        },
-                    }
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-
-        result = adapter.install(gpd_root, target)
-
-        config = json.loads((target / "opencode.json").read_text(encoding="utf-8"))
-        assert config["mcp"] == {
-            "custom-server": {"type": "local", "command": ["node", "custom.js"]}
-        }
-        assert result["legacyMcpServersRemoved"] == 1
-
 class TestRuntimePermissions:
     def test_runtime_permissions_status_marks_yolo_as_relaunch_required(
         self,
@@ -1205,15 +1166,7 @@ class TestUninstall:
         config_path = target / "opencode.json"
         config = json.loads(config_path.read_text(encoding="utf-8"))
         config["permission"]["read"]["/tmp/custom/*"] = "allow"
-        # Simulate a pre-lean install so uninstall compatibility is tested
-        # without requiring a new default install to project MCP entries.
-        legacy_mcp = config.setdefault("mcp", {})
-        legacy_mcp["gpd-wolfram"] = {
-            "type": "local",
-            "command": ["gpd-mcp-wolfram"],
-            "environment": {"GPD_WOLFRAM_MCP_ENDPOINT": "https://example.invalid/api/mcp"},
-        }
-        legacy_mcp["custom-server"] = {"type": "local", "command": ["node", "custom.js"]}
+        config.setdefault("mcp", {})["external-server"] = {"type": "local", "command": ["node", "custom.js"]}
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
 
         result = adapter.uninstall(target)
@@ -1221,13 +1174,10 @@ class TestUninstall:
         cleaned = json.loads(config_path.read_text(encoding="utf-8"))
         read_permissions = cleaned.get("permission", {}).get("read", {})
         external_permissions = cleaned.get("permission", {}).get("external_directory", {})
-        mcp_servers = cleaned.get("mcp", {})
         assert "/tmp/custom/*" in read_permissions
         assert not any("get-physics-done" in key for key in read_permissions)
         assert not any("get-physics-done" in key for key in external_permissions)
-        assert "gpd-wolfram" not in mcp_servers
-        assert mcp_servers == {"custom-server": {"type": "local", "command": ["node", "custom.js"]}}
-        assert any("GPD MCP servers" in item for item in result["removed"])
+        assert cleaned["mcp"]["external-server"]["command"] == ["node", "custom.js"]
 
     def test_uninstall_preserves_non_utf8_opencode_json(
         self,

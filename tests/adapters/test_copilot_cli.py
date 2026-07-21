@@ -271,36 +271,6 @@ class TestInstall:
 
         assert not (target / "copilot.json").exists()
 
-    def test_install_removes_legacy_mcp_and_preserves_custom_servers(
-        self,
-        adapter: CopilotCliAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".copilot"
-        target.mkdir()
-        (target / "copilot.json").write_text(
-            json.dumps(
-                {
-                    "mcp": {
-                        "gpd-state": {"command": "python", "args": ["-m", "legacy.state"]},
-                        "custom-server": {"command": "node", "args": ["custom.js"]},
-                    }
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-
-        result = adapter.install(gpd_root, target)
-        config = json.loads((target / "copilot.json").read_text(encoding="utf-8"))
-
-        assert config["mcp"] == {
-            "custom-server": {"command": "node", "args": ["custom.js"]}
-        }
-        assert result["legacyMcpConfigRemoved"] is True
-
     def test_install_manifest_uses_catalog_generated_command_key(
         self,
         adapter: CopilotCliAdapter,

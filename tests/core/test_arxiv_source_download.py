@@ -79,10 +79,10 @@ def test_default_source_storage_path_uses_current_home(monkeypatch: pytest.Monke
     home = tmp_path / "home"
     monkeypatch.setattr("gpd.core.arxiv_source_download.Path.home", lambda: home)
 
-    assert default_arxiv_source_storage_path() == home / ".arxiv-mcp-server" / "papers"
+    assert default_arxiv_source_storage_path() == home / ".gpd" / "arxiv" / "papers"
     resolved = resolve_source_storage_dir()
 
-    assert resolved == (home / ".arxiv-mcp-server" / "papers" / "sources").resolve()
+    assert resolved == (home / ".gpd" / "arxiv" / "papers" / "sources").resolve()
     assert resolved.is_dir()
 
 
@@ -299,7 +299,7 @@ def test_resolve_default_storage_path_falls_back_to_home_outside_project(
 
     resolved = resolve_default_arxiv_storage_path(bare)
 
-    assert resolved == home / ".arxiv-mcp-server" / "papers"
+    assert resolved == home / ".gpd" / "arxiv" / "papers"
 
 
 def test_resolve_default_storage_path_ignores_blank_env_var(
@@ -314,4 +314,4 @@ def test_resolve_default_storage_path_ignores_blank_env_var(
 
     resolved = resolve_default_arxiv_storage_path(bare)
 
-    assert resolved == home / ".arxiv-mcp-server" / "papers"
+    assert resolved == home / ".gpd" / "arxiv" / "papers"

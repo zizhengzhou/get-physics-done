@@ -15,10 +15,7 @@
     "C:\\Users\\42955\\OneDrive\\璁烘枃\\overleaf\\fermion production\\GPD",
     "C:\\Users\\42955\\OneDrive\\璁烘枃\\overleaf\\Squezzing graviton detection\\GPD"
   ],
-  "session_roots": [
-    "C:\\Users\\42955\\.codex",
-    "C:\\Users\\42955\\.claude"
-  ],
+  "session_roots": [],
   "session_files_scanned": 1138,
   "disposition_policy": {
     "CLI": "deterministic state/config/query/export operation",

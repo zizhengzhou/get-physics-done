@@ -1051,33 +1051,14 @@ flowchart TD
 - `src/gpd/adapters/claude_code.py -> .claude/settings.json`
   `config-mutation`
 
-- `src/gpd/adapters/claude_code.py -> target_dir.parent/{.mcp.json,.claude.json}["mcpServers"]`
-  `config-mutation`
-  Claude MCP wiring stays scoped to the selected install target root; local installs mutate the paired project `.mcp.json`, global installs mutate the paired `.claude.json`.
-
-- `src/gpd/adapters/claude_code.py -> target_dir.parent/{.mcp.json,.claude.json}["mcpServers"][GPD_MCP_SERVER_KEYS]`
-  `partial-ownership`
-
 - `src/gpd/adapters/gemini.py -> settings.json["experimental.enableAgents"]`
   `config-mutation`
-
-- `src/gpd/adapters/gemini.py -> settings.json["mcpServers"]`
-  `config-mutation`
-
-- `src/gpd/adapters/gemini.py -> settings.json["mcpServers"][GPD_MCP_SERVER_KEYS]`
-  `partial-ownership`
 
 - `src/gpd/adapters/gemini.py -> settings.json["statusLine"]`
   `config-mutation`
 
 - `src/gpd/adapters/codex.py -> config.toml`
   `config-mutation`
-
-- `src/gpd/adapters/codex.py -> config.toml[mcp_servers.gpd-*]`
-  `config-mutation`
-
-- `src/gpd/adapters/codex.py -> non-GPD [mcp_servers.*] sections`
-  `partial-ownership`
 
 - `src/gpd/adapters/codex.py -> config.toml::notify`
   `config-mutation`
@@ -1102,12 +1083,6 @@ flowchart TD
 
 - `src/gpd/adapters/opencode.py -> opencode.json`
   `config-mutation`
-
-- `src/gpd/adapters/opencode.py -> opencode.json["mcp"]`
-  `config-mutation`
-
-- `src/gpd/adapters/opencode.py -> opencode.json["mcp"] keys from GPD_MCP_SERVER_KEYS`
-  `partial-ownership`
 
 - `src/gpd/adapters/opencode.py -> permission.read["<configDir>/get-physics-done/*"]`
   `partial-ownership`

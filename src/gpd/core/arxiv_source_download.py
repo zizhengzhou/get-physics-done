@@ -14,6 +14,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+from gpd.core.constants import HOME_DATA_DIR_NAME
 from gpd.version import resolve_active_version
 
 logger = logging.getLogger(__name__)
@@ -53,7 +54,7 @@ def arxiv_source_user_agent() -> str:
 def default_arxiv_source_storage_path() -> Path:
     """Return the default arXiv source storage root using the current home directory."""
 
-    return Path.home() / ".arxiv-mcp-server" / "papers"
+    return Path.home() / HOME_DATA_DIR_NAME / "arxiv" / "papers"
 
 
 def _env_arxiv_source_storage_path(environ: Mapping[str, str] | None = None) -> Path | None:
@@ -98,10 +99,7 @@ def resolve_default_arxiv_storage_path(
     1. ``GPD_ARXIV_SOURCE_DIR`` environment variable
     2. ``<project_root>/.arxiv-cache`` when *workspace* (or current working directory)
        resolves to a verified GPD project layout
-    3. The legacy home cache at ``~/.arxiv-mcp-server/papers``
-
-    The legacy fallback preserves backward compatibility for invocations outside a
-    project (for example, when arxiv tools run from a bare shell with no GPD layout).
+    3. The GPD home cache at ``~/.gpd/arxiv/papers``
     """
 
     env_path = _env_arxiv_source_storage_path(environ)

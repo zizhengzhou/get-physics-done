@@ -37,7 +37,6 @@ from gpd.adapters.frontmatter_projection import (
 )
 from gpd.adapters.install_utils import (
     CACHE_DIR_NAME,
-    LEGACY_GPD_MCP_SERVER_KEYS,
     MANIFEST_NAME,
     PATCHES_DIR_NAME,
     UPDATE_CACHE_FILENAME,
@@ -623,7 +622,6 @@ def uninstall_opencode(
         "hooks": 0,
         "dirs": 0,
         "permissions": 0,
-        "legacyMcpServers": 0,
     }
     runtime_permission_state: dict[str, object] | None = None
     permission_restore_state: dict[str, object] | None = None
@@ -685,24 +683,7 @@ def uninstall_opencode(
         if cache_path.is_file():
             cache_path.unlink()
 
-    # 5. Remove GPD MCP servers from opencode.json (uses "mcp" key, not "mcpServers")
-    oc_config_dir_mcp = config_dir
-    oc_config_path_mcp = oc_config_dir_mcp / "opencode.json"
-    if oc_config_path_mcp.exists():
-        oc_mcp, oc_config_parse_error = _read_opencode_config_state(oc_config_dir_mcp)
-        if oc_config_parse_error is not None:
-            oc_mcp = None
-        if isinstance(oc_mcp, dict) and isinstance(oc_mcp.get("mcp"), dict):
-            gpd_keys = [k for k in oc_mcp["mcp"] if k in LEGACY_GPD_MCP_SERVER_KEYS]
-            for k in gpd_keys:
-                del oc_mcp["mcp"][k]
-            if gpd_keys:
-                counts["legacyMcpServers"] += len(gpd_keys)
-                if not oc_mcp["mcp"]:
-                    del oc_mcp["mcp"]
-                oc_config_path_mcp.write_text(json.dumps(oc_mcp, indent=2) + "\n", encoding="utf-8")
-
-    # 6. Clean up permissions from opencode.json
+    # 5. Clean up permissions from opencode.json
     oc_config_dir = config_dir
     oc_config_path = oc_config_dir / "opencode.json"
     if oc_config_path.exists():
@@ -922,25 +903,10 @@ class OpenCodeAdapter(RuntimeAdapter):
             raise RuntimeError("OpenCode opencode.json is malformed; refusing to overwrite it during install.")
         _, self._opencode_permission_restore_state = _configure_opencode_permissions_with_restore(target_dir)
 
-        legacy_mcp_removed = 0
-        config, _ = _read_opencode_config_state(target_dir)
-        config_path = target_dir / "opencode.json"
-        mcp_entries = config.get("mcp") if isinstance(config, dict) else None
-        if isinstance(config, dict) and isinstance(mcp_entries, dict):
-            for key in list(mcp_entries):
-                if key in LEGACY_GPD_MCP_SERVER_KEYS:
-                    del mcp_entries[key]
-                    legacy_mcp_removed += 1
-            if legacy_mcp_removed:
-                if not mcp_entries:
-                    config.pop("mcp", None)
-                config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
-
         return {
             "target": str(target_dir),
             "hooks": getattr(self, "_hooks_count", 0),
             "gpd_files": getattr(self, "_gpd_files_count", 0),
-            "legacyMcpServersRemoved": legacy_mcp_removed,
         }
 
     def runtime_permissions_status(self, target_dir: Path, *, autonomy: str) -> dict[str, object]:
@@ -1118,8 +1084,6 @@ class OpenCodeAdapter(RuntimeAdapter):
                 removed.append(f"{result['agents']} GPD agents")
             if result["hooks"]:
                 removed.append(f"{result['hooks']} GPD hooks")
-            if result["legacyMcpServers"]:
-                removed.append(f"{result['legacyMcpServers']} legacy GPD MCP servers")
             if result["permissions"]:
                 removed.append("opencode.json permissions")
 

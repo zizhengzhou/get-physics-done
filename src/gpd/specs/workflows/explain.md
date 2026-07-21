@@ -149,7 +149,7 @@ Structure:
 </step>
 
 <step name="verify_citations">
-After the explanation is written, keep citation status explicit. Do not invoke a bibliographer child. Mark references as verified only when the current thread has checked an authoritative source and an openable locator; otherwise mark them `unverified` and leave a manual follow-up in the report. NLM/evidence-pack citation checks will be added after the Pre-NLM Gate.
+After the explanation is written, keep citation status explicit. Do not invoke a bibliographer child. Mark references as verified only when the current thread has checked an authoritative source and an openable locator; otherwise mark them `unverified` and leave a manual follow-up in the report. When `GPD/evidence/evidence-pack.md` exists, use only its verified claim-source links; NotebookLM answers remain discovery notes until a local source record and locator are linked.
 
 Record any unresolved citation check in the explanation frontmatter and final return. Never fabricate a citation or silently upgrade an unverified reference.
 </step>

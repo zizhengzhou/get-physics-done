@@ -230,10 +230,7 @@
     ],
     "validated_command_surface": "public_runtime_slash_command",
     "capabilities": {
-      "permissions_surface": "config-file",
-      "permission_surface_kind": "copilot.json:mcp",
-      "prompt_free_mode_value": "none",
-      "supports_runtime_permission_sync": true
+      "prompt_free_mode_value": "none"
     },
     "hook_payload": {},
     "managed_install_surface": {

@@ -20,9 +20,6 @@ from tests.adapters.review_contract_test_utils import (
     compile_review_contract_fixture_for_runtime,
 )
 
-WOLFRAM_MANAGED_SERVER_KEY = "gpd-wolfram"
-WOLFRAM_MCP_API_KEY_ENV_VAR = "GPD_WOLFRAM_MCP_API_KEY"
-WOLFRAM_MCP_ENDPOINT_ENV_VAR = "GPD_WOLFRAM_MCP_ENDPOINT"
 
 
 @pytest.fixture()
@@ -582,43 +579,6 @@ class TestInstall:
         expected_check_update_cmd = f"{shlex.quote(hook_python)} {expected_check_update_path}"
         assert expected_check_update_cmd in cmds
 
-    def test_install_removes_legacy_mcp_and_preserves_custom_servers(
-        self,
-        adapter: ClaudeCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / "workspace" / ".claude"
-        target.mkdir(parents=True)
-        mcp_config = target.parent / ".mcp.json"
-        mcp_config.write_text(
-            json.dumps(
-                {
-                    "mcpServers": {
-                        "gpd-state": {
-                            "command": "python3",
-                            "args": ["-m", "old.state_server"],
-                            "env": {"LOG_LEVEL": "INFO", "EXTRA_FLAG": "1"},
-                            "cwd": "/tmp/custom-gpd",
-                            "type": "stdio",
-                        },
-                        "custom-server": {"command": "node", "args": ["custom.js"]},
-                    }
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-
-        result = adapter.install(gpd_root, target)
-
-        parsed = json.loads(mcp_config.read_text(encoding="utf-8"))
-        assert parsed["mcpServers"] == {
-            "custom-server": {"command": "node", "args": ["custom.js"]}
-        }
-        assert result["legacyMcpServersRemoved"] == 1
-
     def test_install_translates_tool_references_in_agent_body(
         self,
         adapter: ClaudeCodeAdapter,
@@ -970,44 +930,6 @@ class TestUninstall:
         assert not (target / "get-physics-done" / "bin" / "gpd").exists()
         assert not (target / "gpd-file-manifest.json").exists()
         assert "removed" in result
-
-    def test_install_removes_legacy_wolfram_before_uninstall(
-        self,
-        adapter: ClaudeCodeAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        target = tmp_path / "workspace" / ".claude"
-        target.mkdir(parents=True)
-        mcp_config = target.parent / ".mcp.json"
-        mcp_config.write_text(
-            json.dumps(
-                {
-                    "mcpServers": {
-                        WOLFRAM_MANAGED_SERVER_KEY: {
-                            "command": "python3",
-                            "args": ["-m", "legacy.wolfram"],
-                            "cwd": "/tmp/custom-wolfram",
-                        },
-                        "custom-server": {"command": "node", "args": ["custom.js"]},
-                    }
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-        monkeypatch.setenv(WOLFRAM_MCP_API_KEY_ENV_VAR, "claude-test-key")
-
-        install_result = adapter.install(gpd_root, target)
-        result = adapter.uninstall(target)
-
-        cleaned = json.loads(mcp_config.read_text(encoding="utf-8"))
-        assert WOLFRAM_MANAGED_SERVER_KEY not in cleaned["mcpServers"]
-        assert cleaned["mcpServers"] == {"custom-server": {"command": "node", "args": ["custom.js"]}}
-        assert install_result["legacyMcpServersRemoved"] == 1
-        assert "MCP servers from .mcp.json" not in result["removed"]
 
     def test_uninstall_removes_gpd_agents_only(
         self, adapter: ClaudeCodeAdapter, gpd_root: Path, tmp_path: Path

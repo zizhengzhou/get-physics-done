@@ -40,7 +40,6 @@ from gpd.adapters.install_utils import (
     pre_install_cleanup,
     protect_runtime_agent_prompt,
     read_settings,
-    remove_managed_mcp_server_keys,
     replace_placeholders,
     tracked_hook_paths_from_manifest,
     translate_frontmatter_tool_names,
@@ -1095,7 +1094,7 @@ class TestEnsureUpdateHook:
 class TestSettingsCleanupHelpers:
     """Tests for shared uninstall cleanup of settings-backed runtimes."""
 
-    def test_cleanup_removes_managed_statusline_and_exact_mcp_keys(self, tmp_path: Path) -> None:
+    def test_cleanup_removes_managed_statusline_and_preserves_external_config(self, tmp_path: Path) -> None:
         target_dir = tmp_path / ".runtime"
         settings = {
             "statusLine": {
@@ -1103,7 +1102,7 @@ class TestSettingsCleanupHelpers:
                 "command": f"python3 {target_dir / 'hooks' / 'statusline.py'}",
             },
             "mcpServers": {
-                "gpd-state": {"command": "python3", "args": ["-m", "gpd.mcp.servers.state_server"]},
+                "obsolete-gpd-state": {"command": "python3", "args": ["-m", "old.state_server"]},
                 "custom-server": {"command": "node", "args": ["custom.js"]},
             },
         }
@@ -1113,14 +1112,15 @@ class TestSettingsCleanupHelpers:
             target_dir=target_dir,
             config_dir_name=".runtime",
             session_start_hook_filenames=("check_update.py",),
-            mcp_server_keys=frozenset({"gpd-state"}),
         )
 
         assert result.modified is True
         assert result.removed_statusline is True
-        assert result.removed_mcp_server_keys == ("gpd-state",)
         assert "statusLine" not in settings
-        assert settings["mcpServers"] == {"custom-server": {"command": "node", "args": ["custom.js"]}}
+        assert settings["mcpServers"] == {
+            "obsolete-gpd-state": {"command": "python3", "args": ["-m", "old.state_server"]},
+            "custom-server": {"command": "node", "args": ["custom.js"]},
+        }
 
     def test_cleanup_preserves_unmanaged_statusline_with_matching_basename(self, tmp_path: Path) -> None:
         target_dir = tmp_path / ".runtime"
@@ -1136,7 +1136,6 @@ class TestSettingsCleanupHelpers:
             target_dir=target_dir,
             config_dir_name=".runtime",
             session_start_hook_filenames=("check_update.py",),
-            mcp_server_keys=frozenset(),
         )
 
         assert result.modified is False
@@ -1167,7 +1166,6 @@ class TestSettingsCleanupHelpers:
             target_dir=target_dir,
             config_dir_name=".runtime",
             session_start_hook_filenames=("check_update.py", "statusline.py"),
-            mcp_server_keys=frozenset(),
         )
 
         assert result.modified is True
@@ -1188,20 +1186,6 @@ class TestSettingsCleanupHelpers:
         assert settings["hooks"]["PostToolUse"] == [
             {"hooks": [{"type": "command", "command": "echo keep-other-event"}]}
         ]
-
-    def test_remove_managed_mcp_server_keys_preserves_unmanaged_servers(self) -> None:
-        config = {
-            "mcpServers": {
-                "gpd-state": {"command": "python3"},
-                "gpd-wolfram": {"command": "python3"},
-                "custom-server": {"command": "node"},
-            }
-        }
-
-        removed = remove_managed_mcp_server_keys(config, managed_keys=frozenset({"gpd-state", "gpd-wolfram"}))
-
-        assert removed == ("gpd-state", "gpd-wolfram")
-        assert config["mcpServers"] == {"custom-server": {"command": "node"}}
 
     def test_write_settings_prunes_empty_file_only_when_caller_allows(self, tmp_path: Path) -> None:
         settings_path = tmp_path / ".runtime" / "settings.json"

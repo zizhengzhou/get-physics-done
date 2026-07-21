@@ -15,7 +15,6 @@ Assumptions:
 
 from __future__ import annotations
 
-import json
 import logging
 import re
 import shutil
@@ -34,7 +33,6 @@ from gpd.adapters.flat_command_surface import (
 )
 from gpd.adapters.install_utils import (
     CACHE_DIR_NAME,
-    LEGACY_GPD_MCP_SERVER_KEYS,
     MANIFEST_NAME,
     PATCHES_DIR_NAME,
     UPDATE_CACHE_FILENAME,
@@ -322,61 +320,6 @@ def copy_agents_as_agent_files(
 
 
 # ---------------------------------------------------------------------------
-# Config management
-# ---------------------------------------------------------------------------
-
-
-def _write_copilot_config(config_dir: Path, config: dict[str, object]) -> None:
-    """Persist Copilot CLI config as normalized JSON."""
-    config_dir.mkdir(parents=True, exist_ok=True)
-    (config_dir / "copilot.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
-
-
-def _read_copilot_config(config_dir: Path) -> tuple[dict[str, object] | None, str | None]:
-    """Return parsed Copilot CLI config and a malformed marker when parsing fails."""
-    config_path = config_dir / "copilot.json"
-    if not config_path.exists():
-        return None, None
-    try:
-        raw = config_path.read_text(encoding="utf-8")
-        parsed = json.loads(raw)
-    except (json.JSONDecodeError, OSError, ValueError):
-        return None, "malformed"
-    if not isinstance(parsed, dict):
-        return None, "malformed"
-    return parsed, None
-
-
-def _cleanup_copilot_config(config_dir: Path) -> list[str]:
-    """Remove entries written by legacy GPD MCP projections.
-
-    Returns a list of descriptions of removed entries.
-    """
-    config, config_parse_error = _read_copilot_config(config_dir)
-    if config_parse_error is not None or config is None:
-        return []
-
-    removed: list[str] = []
-    mcp = config.get("mcp")
-    if isinstance(mcp, dict):
-        mcp_removed = 0
-        for key in list(mcp):
-            if key in LEGACY_GPD_MCP_SERVER_KEYS:
-                del mcp[key]
-                mcp_removed += 1
-        if mcp_removed:
-            removed.append(f"{mcp_removed} legacy GPD MCP servers from copilot.json")
-
-    if removed:
-        if not config.get("mcp"):
-            config.pop("mcp", None)
-        _write_copilot_config(config_dir, config)
-        remove_empty_json_object_file(config_dir / "copilot.json")
-
-    return removed
-
-
-# ---------------------------------------------------------------------------
 # Manifest
 # ---------------------------------------------------------------------------
 
@@ -464,7 +407,6 @@ def uninstall_copilot_cli(
         "agents": 0,
         "hooks": 0,
         "dirs": 0,
-        "legacy_mcp_servers": 0,
     }
     managed_hooks = managed_hook_paths(target_dir)
     tracked_command_files = _load_manifest_copilot_command_files(target_dir)
@@ -517,11 +459,6 @@ def uninstall_copilot_cli(
     ):
         if cache_path.is_file():
             cache_path.unlink()
-
-    # 5. Remove configuration left by older GPD MCP projections.
-    removed_config = _cleanup_copilot_config(config_dir)
-    if removed_config:
-        counts["legacy_mcp_servers"] += len(removed_config)
 
     # Prune empty directories
     for path in (
@@ -678,13 +615,10 @@ class CopilotCliAdapter(RuntimeAdapter):
 
     def _configure_runtime(self, target_dir: Path, is_global: bool) -> dict[str, object]:
         del is_global
-        legacy_mcp_removed = _cleanup_copilot_config(target_dir)
-
         return {
             "target": str(target_dir),
             "hooks": getattr(self, "_hooks_count", 0),
             "gpd_files": getattr(self, "_gpd_files_count", 0),
-            "legacyMcpConfigRemoved": bool(legacy_mcp_removed),
         }
 
     def runtime_permissions_status(self, target_dir: Path, *, autonomy: str) -> dict[str, object]:
@@ -713,9 +647,6 @@ class CopilotCliAdapter(RuntimeAdapter):
             "changed": False,
             "sync_applied": False,
         }
-
-    def _cleanup_runtime_config(self, target_dir: Path) -> list[str]:
-        return _cleanup_copilot_config(target_dir)
 
     def _write_manifest(self, target_dir: Path, version: str) -> None:
         write_manifest(
@@ -747,9 +678,6 @@ class CopilotCliAdapter(RuntimeAdapter):
                 removed.append(f"{result['agents']} GPD agents")
             if result["hooks"]:
                 removed.append(f"{result['hooks']} GPD hooks")
-            if result["legacy_mcp_servers"]:
-                removed.append("copilot.json legacy GPD MCP servers")
-
             span.set_attribute("gpd.removed_count", len(removed))
             logger.info("Uninstalled GPD from %s: removed %d items", self.runtime_name, len(removed))
 

@@ -10,7 +10,6 @@ from gpd.adapters.base import RuntimeAdapter
 from gpd.adapters.command_projection import rewrite_projection_shell_bridge
 from gpd.adapters.install_utils import (
     HOOK_SCRIPTS,
-    LEGACY_GPD_MCP_SERVER_KEYS,
     MANIFEST_NAME,
     build_hook_command,
     cleanup_settings_json_managed_entries,
@@ -19,10 +18,7 @@ from gpd.adapters.install_utils import (
     copy_with_path_replacement,
     ensure_update_hook,
     parse_jsonc,
-    prune_empty_ancestors,
     read_settings,
-    remove_empty_json_object_file,
-    remove_managed_mcp_server_keys,
     remove_stale_agents,
     translate_frontmatter_tool_names,
     verify_installed,
@@ -248,12 +244,6 @@ class ClaudeCodeAdapter(RuntimeAdapter):
         if settings_parse_error is not None:
             raise RuntimeError("Claude Code settings.json is malformed; refusing to overwrite it during install.")
 
-    def _install_rollback_paths(self, gpd_root: Path, target_dir: Path, is_global: bool) -> tuple[Path, ...]:
-        return (
-            *super()._install_rollback_paths(gpd_root, target_dir, is_global),
-            _mcp_config_path(target_dir, is_global=is_global),
-        )
-
     def _configure_runtime(self, target_dir: Path, is_global: bool) -> dict[str, object]:
         settings_path = target_dir / "settings.json"
         settings_state, settings_parse_error = _read_claude_settings_state(settings_path)
@@ -286,31 +276,11 @@ class ClaudeCodeAdapter(RuntimeAdapter):
         else:
             logger.warning("Skipping update check hook because hooks/check_update.py is not GPD-managed")
 
-        # Remove entries written by pre-CLI-first GPD releases. New installs
-        # do not project MCP configuration.
-        legacy_mcp_removed = 0
-        mcp_config_path = _mcp_config_path(target_dir, is_global=is_global)
-        if mcp_config_path.exists():
-            try:
-                mcp_config = parse_jsonc(mcp_config_path.read_text(encoding="utf-8"))
-            except (ValueError, OSError):
-                mcp_config = None
-            if isinstance(mcp_config, dict):
-                removed_keys = remove_managed_mcp_server_keys(
-                    mcp_config,
-                    managed_keys=LEGACY_GPD_MCP_SERVER_KEYS,
-                )
-                if removed_keys:
-                    write_settings(mcp_config_path, mcp_config)
-                    remove_empty_json_object_file(mcp_config_path)
-                    legacy_mcp_removed = len(removed_keys)
-
         return {
             "settingsPath": str(settings_path),
             "settings": settings,
             "statuslineCommand": statusline_command,
             "shouldInstallStatusline": should_install_statusline,
-            "legacyMcpServersRemoved": legacy_mcp_removed,
         }
 
     def runtime_permissions_status(self, target_dir: Path, *, autonomy: str) -> dict[str, object]:
@@ -514,21 +484,10 @@ class ClaudeCodeAdapter(RuntimeAdapter):
         )
 
     def uninstall(self, target_dir: Path) -> dict[str, object]:
-        """Remove GPD from Claude Code config and clean the matching MCP config."""
+        """Remove GPD from Claude Code configuration."""
         manifest = read_settings(target_dir / MANIFEST_NAME)
-        install_scope = manifest.get("install_scope")
         has_authoritative_manifest = self._has_authoritative_install_manifest(target_dir)
         result = super().uninstall(target_dir)
-
-        if install_scope == "global":
-            is_global_target = True
-        elif install_scope == "local":
-            is_global_target = False
-        else:
-            try:
-                is_global_target = target_dir.expanduser().resolve() == self.global_config_dir.expanduser().resolve()
-            except OSError:
-                is_global_target = target_dir.expanduser() == self.global_config_dir.expanduser()
 
         settings_path = target_dir / "settings.json"
         if settings_path.exists():
@@ -559,7 +518,6 @@ class ClaudeCodeAdapter(RuntimeAdapter):
                 target_dir=target_dir,
                 config_dir_name=self.config_dir_name,
                 session_start_hook_filenames=(HOOK_SCRIPTS["check_update"], HOOK_SCRIPTS["statusline"]),
-                mcp_server_keys=LEGACY_GPD_MCP_SERVER_KEYS,
             )
             modified = modified or cleanup.modified
 
@@ -571,77 +529,6 @@ class ClaudeCodeAdapter(RuntimeAdapter):
             ):
                 result["removed"].append(settings_path.name)
 
-        if not is_global_target:
-            mcp_config_path = target_dir.parent / ".mcp.json"
-            if mcp_config_path.exists():
-                try:
-                    mcp_config = parse_jsonc(mcp_config_path.read_text(encoding="utf-8"))
-                except (ValueError, OSError):
-                    mcp_config = None
-                if isinstance(mcp_config, dict):
-                    removed_keys = remove_managed_mcp_server_keys(
-                        mcp_config,
-                        managed_keys=LEGACY_GPD_MCP_SERVER_KEYS,
-                    )
-                    if removed_keys:
-                        write_settings(mcp_config_path, mcp_config)
-                        result["removed"].append(f"MCP servers from {mcp_config_path.name}")
-                if has_authoritative_manifest and remove_empty_json_object_file(mcp_config_path):
-                    result["removed"].append(mcp_config_path.name)
-            for path in (
-                target_dir / "commands",
-                target_dir / "agents",
-                target_dir / "hooks",
-                target_dir / "cache",
-                target_dir,
-            ):
-                prune_empty_ancestors(path, stop_at=target_dir.parent)
-            return result
-
-        mcp_config_path = _mcp_config_path(target_dir, is_global=True)
-        if not mcp_config_path.exists():
-            for path in (
-                target_dir / "commands",
-                target_dir / "agents",
-                target_dir / "hooks",
-                target_dir / "cache",
-                target_dir,
-            ):
-                prune_empty_ancestors(path, stop_at=target_dir.parent)
-            return result
-
-        mcp_config = read_settings(mcp_config_path)
-        mcp_servers = mcp_config.get("mcpServers")
-        if not isinstance(mcp_servers, dict):
-            return result
-
-        removed_keys = remove_managed_mcp_server_keys(
-            mcp_config,
-            managed_keys=LEGACY_GPD_MCP_SERVER_KEYS,
-        )
-        if not removed_keys:
-            for path in (
-                target_dir / "commands",
-                target_dir / "agents",
-                target_dir / "hooks",
-                target_dir / "cache",
-                target_dir,
-            ):
-                prune_empty_ancestors(path, stop_at=target_dir.parent)
-            return result
-
-        write_settings(mcp_config_path, mcp_config)
-        result["removed"].append("MCP servers from .claude.json")
-        if remove_empty_json_object_file(mcp_config_path):
-            result["removed"].append(mcp_config_path.name)
-        for path in (
-            target_dir / "commands",
-            target_dir / "agents",
-            target_dir / "hooks",
-            target_dir / "cache",
-            target_dir,
-        ):
-            prune_empty_ancestors(path, stop_at=target_dir.parent)
         return result
 
 
@@ -709,15 +596,6 @@ def _rewrite_gpd_cli_invocations(content: str, command: str) -> str:
 def _render_claude_command_markdown(content: str, *, bridge_command: str) -> str:
     """Render one canonical command markdown source into Claude Code command content."""
     return _rewrite_gpd_cli_invocations(content, bridge_command)
-
-
-def _mcp_config_path(target_dir: Path, *, is_global: bool) -> Path:
-    """Return the Claude MCP config path associated with *target_dir*.
-
-    The adapter should keep config mutation scoped to the install target instead
-    of always reaching out to the caller's real home directory.
-    """
-    return target_dir.parent / (".claude.json" if is_global else ".mcp.json")
 
 
 __all__ = ["ClaudeCodeAdapter"]

@@ -24,7 +24,6 @@ import re
 import shutil
 import tempfile
 import tomllib
-from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 
 from gpd.adapters.base import RuntimeAdapter
@@ -38,7 +37,6 @@ from gpd.adapters.install_utils import (
     COMMANDS_DIR_NAME,
     GPD_INSTALL_DIR_NAME,
     HOOK_SCRIPTS,
-    LEGACY_GPD_MCP_SERVER_KEYS,
     MANIFEST_NAME,
     PATCHES_DIR_NAME,
     UPDATE_CACHE_FILENAME,
@@ -106,9 +104,6 @@ _CODEX_YOLO_SANDBOX_MODE = "danger-full-access"
 
 
 def _codex_runtime_config_shape_is_valid(config: dict[str, object]) -> bool:
-    mcp_servers = config.get("mcp_servers")
-    if mcp_servers is not None and not isinstance(mcp_servers, dict):
-        return False
     agents = config.get("agents")
     if agents is not None and not isinstance(agents, dict):
         return False
@@ -1130,13 +1125,6 @@ class CodexAdapter(RuntimeAdapter):
             install_notify=self._installed_hook_script_available(HOOK_SCRIPTS["notify"]),
         )
         config_toml = target_dir / "config.toml"
-        legacy_mcp_removed = 0
-        if config_toml.exists():
-            existing_config = config_toml.read_text(encoding="utf-8")
-            cleaned_config = _remove_gpd_mcp_toml_sections(existing_config)
-            if cleaned_config != existing_config:
-                config_toml.write_text(cleaned_config, encoding="utf-8")
-                legacy_mcp_removed = 1
         sandbox_mode = _CODEX_DEFAULT_SANDBOX_MODE
         approval_policy: str | None = None
         if config_toml.exists():
@@ -1162,7 +1150,6 @@ class CodexAdapter(RuntimeAdapter):
             "target": str(target_dir),
             "skills_dir": str(self._skills_dir),
             "skills": len(getattr(self, "_generated_skill_dirs", ())),
-            "legacyMcpConfigRemoved": bool(legacy_mcp_removed),
             "agentRoles": agent_role_count,
         }
 
@@ -1546,18 +1533,7 @@ class CodexAdapter(RuntimeAdapter):
             if removed_cache:
                 removed.append(f"{CACHE_DIR_NAME}/{UPDATE_CACHE_FILENAME}")
 
-            # 5. Remove GPD MCP servers from config.toml
-            config_toml_mcp = target_dir / "config.toml"
-            if config_toml_mcp.exists():
-                toml_mcp = config_toml_mcp.read_text(encoding="utf-8")
-                cleaned_mcp = _remove_gpd_mcp_toml_sections(
-                    toml_mcp,
-                )
-                if cleaned_mcp != toml_mcp:
-                    config_toml_mcp.write_text(cleaned_mcp, encoding="utf-8")
-                    removed.append("config.toml MCP servers")
-
-            # 6. Clean up config.toml while manifest/marker evidence is still present.
+            # 5. Clean up config.toml while manifest/marker evidence is still present.
             config_toml = target_dir / "config.toml"
             if config_toml.exists():
                 toml_content = config_toml.read_text(encoding="utf-8")
@@ -2165,24 +2141,6 @@ def _write_codex_agent_roles_toml(target_dir: Path) -> int:
         content += "\n".join(managed_sections) + "\n"
     config_toml.write_text(content, encoding="utf-8")
     return registered_count
-
-
-def _remove_gpd_mcp_toml_sections(content: str) -> str:
-    """Remove sections written by legacy GPD MCP projections."""
-    # Remove the header comment and all [mcp_serversGPD-*] sections.
-    content = re.sub(r"^# GPD MCP servers\n", "", content, flags=re.MULTILINE)
-    for key in LEGACY_GPD_MCP_SERVER_KEYS:
-        escaped = re.escape(key)
-        # Remove [mcp_servers.key] and [mcp_servers.key.env] sections until the next section.
-        content = re.sub(
-            rf"^\[mcp_servers\.{escaped}(?:\.env)?\]\n(?:(?!\[)[^\n]*\n)*",
-            "",
-            content,
-            flags=re.MULTILINE,
-        )
-    # Clean up excessive blank lines.
-    content = re.sub(r"\n{3,}", "\n\n", content)
-    return content
 
 
 def _remove_gpd_agent_role_sections(content: str, *, target_dir: Path | None = None) -> str:

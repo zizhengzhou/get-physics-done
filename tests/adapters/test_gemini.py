@@ -1011,43 +1011,6 @@ class TestInstall:
         expected_check_update_cmd = f"{shlex.quote(hook_python)} {expected_check_update_path}"
         assert expected_check_update_cmd in cmds
 
-    def test_install_removes_legacy_mcp_and_preserves_custom_servers(
-        self,
-        adapter: GeminiAdapter,
-        gpd_root: Path,
-        tmp_path: Path,
-    ) -> None:
-        target = tmp_path / ".gemini"
-        target.mkdir()
-        (target / "settings.json").write_text(
-            json.dumps(
-                {
-                    "mcpServers": {
-                        "gpd-state": {
-                            "command": "python3",
-                            "args": ["-m", "old.state_server"],
-                            "env": {"LOG_LEVEL": "INFO", "EXTRA_FLAG": "1"},
-                            "cwd": "/tmp/custom-gpd",
-                            "timeout": 15000,
-                        },
-                        "custom-server": {"command": "node", "args": ["custom.js"]},
-                    }
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-
-        result = adapter.install(gpd_root, target)
-        adapter.finalize_install(result)
-
-        settings = json.loads((target / "settings.json").read_text(encoding="utf-8"))
-        assert settings["mcpServers"] == {
-            "custom-server": {"command": "node", "args": ["custom.js"]}
-        }
-        assert result["legacyMcpServersRemoved"] == 1
-
     def test_install_adds_policy_path_shell_sentinel_and_policy_file(
         self,
         adapter: GeminiAdapter,
@@ -1157,7 +1120,7 @@ class TestInstall:
         )
         assert len(prompt) < 20_000
 
-    def test_install_preserves_existing_policy_paths_while_cleaning_legacy_mcp(
+    def test_install_preserves_existing_policy_paths_and_external_settings(
         self,
         adapter: GeminiAdapter,
         gpd_root: Path,
@@ -1172,10 +1135,9 @@ class TestInstall:
                     "policyPaths": [existing_policy_path],
                     "tools": {"allowed": ["write_file"]},
                     "mcpServers": {
-                        "gpd-state": {
+                        "external-server": {
                             "command": "python3",
-                            "args": ["-m", "old.state_server"],
-                            "trust": False,
+                            "args": ["-m", "external.server"],
                         }
                     },
                 }
@@ -1189,7 +1151,7 @@ class TestInstall:
         settings = json.loads((target / "settings.json").read_text(encoding="utf-8"))
         assert settings["policyPaths"] == [existing_policy_path, str((target / "policies").resolve())]
         assert settings["tools"]["allowed"] == ["write_file"]
-        assert "mcpServers" not in settings
+        assert settings["mcpServers"]["external-server"]["args"] == ["-m", "external.server"]
 
     def test_install_reads_commit_attribution_from_target_settings_not_policy_toml(
         self,

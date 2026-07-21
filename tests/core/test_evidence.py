@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 from typer.testing import CliRunner
 
@@ -164,6 +165,24 @@ def test_missing_nlm_is_a_recoverable_external_error(monkeypatch) -> None:
     result = nlm_command(["source", "list", "notebook"])
     assert result["ok"] is False
     assert result["error"]["code"] == "external_tool_error"  # type: ignore[index]
+
+
+def test_nlm_bridge_does_not_write_local_evidence_files(tmp_path: Path, monkeypatch) -> None:
+    import gpd.core.evidence as evidence
+
+    monkeypatch.setattr(evidence.shutil, "which", lambda _name: "nlm.exe")
+    monkeypatch.setattr(
+        evidence.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout='{"answer":"discovery"}', stderr=""),
+    )
+
+    result = evidence.nlm_command(["notebook", "query", "nb-1", "question", "--json"])
+
+    assert result["ok"] is True
+    assert result["changed"] is False
+    assert result["files"] == []
+    assert not (tmp_path / "GPD" / "evidence").exists()
 
 
 def test_ready_requires_nonempty_content_check_and_metadata_is_never_evidence(tmp_path: Path) -> None:

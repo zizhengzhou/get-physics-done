@@ -35,7 +35,6 @@ from gpd.adapters.gemini_shell_patches import (
 from gpd.adapters.install_utils import (
     DEFAULT_RUNTIME_BRIDGE_SHELL_FENCE_LANGUAGES,
     HOOK_SCRIPTS,
-    LEGACY_GPD_MCP_SERVER_KEYS,
     MANIFEST_NAME,
     _is_hook_command_for_script,
     _markdown_fence_language,
@@ -51,7 +50,6 @@ from gpd.adapters.install_utils import (
     protect_runtime_agent_prompt,
     prune_empty_ancestors,
     read_settings,
-    remove_managed_mcp_server_keys,
     remove_stale_agents,
     render_markdown_frontmatter,
     split_markdown_frontmatter,
@@ -1217,17 +1215,11 @@ class GeminiAdapter(RuntimeAdapter):
             settings["policyPaths"] = merged_policy_paths
         self._managed_policy_paths = added_policy_paths
 
-        legacy_mcp_removed = remove_managed_mcp_server_keys(
-            settings,
-            managed_keys=LEGACY_GPD_MCP_SERVER_KEYS,
-        )
-
         return {
             "settingsPath": str(settings_path),
             "settings": settings,
             "statuslineCommand": statusline_cmd,
             "shouldInstallStatusline": should_install_statusline,
-            "legacyMcpServersRemoved": len(legacy_mcp_removed),
         }
 
     def runtime_permissions_status(self, target_dir: Path, *, autonomy: str) -> dict[str, object]:
@@ -1433,7 +1425,6 @@ class GeminiAdapter(RuntimeAdapter):
                 target_dir=target_dir,
                 config_dir_name=self.config_dir_name,
                 session_start_hook_filenames=(HOOK_SCRIPTS["check_update"],),
-                mcp_server_keys=LEGACY_GPD_MCP_SERVER_KEYS,
             )
             modified = cleanup.modified
 
@@ -1471,7 +1462,7 @@ class GeminiAdapter(RuntimeAdapter):
             ):
                 result.setdefault("removed", []).append(settings_path.name)
             if modified:
-                logger.info("Cleaned up Gemini settings.json (statusline, hooks, experimental, MCP)")
+                logger.info("Cleaned up Gemini settings.json (statusline, hooks, experimental)")
 
         policy_dir = _managed_gemini_policy_path(target_dir).parent
         if has_authoritative_manifest:

@@ -189,11 +189,12 @@ checklists move to references loaded only when the assigned task requires them.
 | `gpd-state` | Built-in; legacy and plugin default | CLI-first; remove from default MCP | Structured `gpd --raw state`, `phase`, `progress`, and health commands with exit codes and schema validation. |
 | `gpd-verification` | Built-in; legacy and plugin default | CLI/library-first; remove from default MCP | Expose deterministic check functions through `gpd verify ...`; verifier agents call CLI and interpret evidence. |
 | `gpd-arxiv` | Optional built-in | Retire from default; compatibility only | Use arXiv downloader skill/CLI and NLM evidence ledger. Preserve bridge only while downstream users migrate. |
-| `gpd-wolfram` | Optional managed integration | Retire from default; compatibility only | Use direct `wolframscript` with explicit input/output files and executable checks. |
+| `gpd-wolfram` | Optional managed integration | Remove completely | Use direct `wolframscript` with explicit input/output files and executable checks. |
 
-Recommended default GPD MCP count: zero. MCP remains an opt-in legacy profile,
-not a required research dependency. No NLM MCP should be added to GPD; use the
-`nlm` CLI and local evidence artifacts.
+GPD MCP count is now zero. The GPD MCP servers, entrypoints, dependency, and
+runtime projection/cleanup logic have been removed. This is an intentional
+breaking migration: use the deterministic GPD CLI, `wolframscript`, the arXiv
+downloader, and the external `nlm` CLI instead. No NLM MCP is registered by GPD.
 
 ## Modernization Branch Assessment
 
@@ -226,10 +227,9 @@ tested against the official GPT-5.6 multi-agent model.
 2. Add usage and installed-prompt measurements for the old-main behavior.
 3. Present `REVIEW` skills to the user in small batches with canonical source,
    generated prompt, usage evidence, size, and proposed diff.
-4. Add structured CLI replacements before hiding any skill or disabling any
-   MCP server.
-5. Introduce the versioned default-surface migration: 46 skills, no default
-   MCP, 21 internal on-demand role briefs, and compatibility aliases/profile.
+4. Add structured CLI replacements before hiding any skill.
+5. Introduce the versioned default-surface migration: 46 skills, no MCP, and
+   on-demand role briefs.
 6. Rewrite retained agent briefs as short independent roles and use generic
    GPT-5.6 subagent spawning with bounded tasks; do not introduce mode routing.
 7. Integrate NLM evidence artifacts and academic note/paper quality contracts.

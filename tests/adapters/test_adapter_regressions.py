@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 import pytest
 
-from gpd.adapters.install_utils import LEGACY_GPD_MCP_SERVER_KEYS
 from gpd.core.public_surface_contract import local_cli_bridge_commands
 
 
@@ -113,22 +112,6 @@ def test_configure_opencode_permissions_fails_closed_for_non_dict_json(tmp_path:
         configure_opencode_permissions(config_dir)
 
     assert (config_dir / "opencode.json").read_text(encoding="utf-8") == before
-
-
-def test_legacy_mcp_cleanup_inventory_is_exact() -> None:
-    assert LEGACY_GPD_MCP_SERVER_KEYS == frozenset(
-        {
-            "gpd-arxiv",
-            "gpd-conventions",
-            "gpd-errors",
-            "gpd-patterns",
-            "gpd-protocols",
-            "gpd-skills",
-            "gpd-state",
-            "gpd-verification",
-            "gpd-wolfram",
-        }
-    )
 
 
 @pytest.mark.parametrize(

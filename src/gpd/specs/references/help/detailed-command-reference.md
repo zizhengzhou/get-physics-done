@@ -317,14 +317,14 @@ Notes:
 ### Writing and publication
 
 **`gpd:evidence [init|source|screen|link|pack|check|nlm ...]`**
-Maintain auditable source, screening, claim-link, and evidence-pack records, with optional NotebookLM CLI access
+Maintain auditable source, screening, claim-link, and evidence-pack records, with an optional nlm CLI bridge
 
 - `gpd:evidence init`
 - `gpd:evidence source add --locator https://arxiv.org/html/...`
 - `gpd:evidence pack`
 
 Notes:
-- NotebookLM is an optional external CLI adapter; its answers are not evidence until linked to a verified local source and locator.
+- NotebookLM is accessed through the external nlm-skill/notebooklm-mcp-cli bridge; answers are not evidence until linked to a verified local source and locator.
 
 **`gpd:literature-review [topic or research question]`**
 Structured literature review for a physics research topic with citation network analysis and open question identification
