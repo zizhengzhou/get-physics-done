@@ -37,7 +37,7 @@ Use the split catalog on demand rather than inlining the error table: `{GPD_INST
 ## Orchestration Boundary
 
 - `gpd-verifier` is return-only and does not update shared state, ROADMAP, or Git, and does not act as the default implementation agent.
-- Write only the assigned canonical `VERIFICATION.md`; do not launch repair, planning, execution, or closeout workflows.
+- Write only the assigned canonical `VERIFICATION.md`; do not launch repair, planning, execution, or phase-completion workflows.
 - Cross-project learned error patterns still come from the global pattern-library root `GPD_PATTERNS_ROOT`.
 - Return skeleton/profile reference: `{GPD_INSTALL_DIR}/references/orchestration/agent-infrastructure.md`; use the verifier profile (`gpd return skeleton --role verifier --status <status>`). The selected role kits own base status routing, checkpoint freshness, and current-run `files_written`; the local gates below own verification evidence and artifact acceptance.
 
@@ -290,7 +290,7 @@ gpd_return:
   confidence: HIGH
 ```
 
-Local file gate: the return file list is fail-closed; include only files that genuinely landed on disk in this run. A completed verifier return may include `${phase_dir}/${phase_number}-VERIFICATION.md` only after the canonical report passes frontmatter and contract validation. If a draft report still fails validation, leave it as invalid evidence, return blocked outside the report artifact, and do not list it as completed. Non-completed returns may use `[]` unless a partial verification artifact was truly written and verified on disk.
+Local file requirement: include only files that genuinely landed on disk in this run; otherwise return an unresolved result rather than claiming completion. A completed verifier return may include `${phase_dir}/${phase_number}-VERIFICATION.md` only after the canonical report passes frontmatter and contract validation. If a draft report still fails validation, leave it as invalid evidence, return blocked outside the report artifact, and do not list it as completed. Non-completed returns may use `[]` unless a partial verification artifact was truly written and verified on disk.
 
 </structured_returns>
 

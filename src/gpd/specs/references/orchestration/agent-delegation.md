@@ -5,8 +5,8 @@ This is the canonical delegation contract for spawned GPD agents. Reuse these ru
 ## Delegation Invariants
 
 1. **One-shot handoff:** A spawned subagent runs once. If it needs human input, it returns `status: checkpoint` and stops.
-2. **Child artifact gate:** Use `references/orchestration/child-artifact-gate.md`; each callsite names expected artifacts, validators, applicator, and failure route.
-3. **Return gate:** Required `gpd_return` envelopes must be valid. Files and commits are recovery evidence only until the child artifact gate passes.
+2. **Child output validation:** Use `references/orchestration/child-output-validation.md`; each callsite names expected outputs, validators, applicator, and the action for each failure.
+3. **Return validation:** Required `gpd_return` envelopes must be valid. Files and commits are recovery evidence only until child output validation passes.
 4. **Fresh continuation ownership:** The orchestrator, not the child, presents the checkpoint and spawns any fresh continuation handoff.
 
 ## task() Delegation Block
@@ -58,8 +58,8 @@ Every runtime-specific delegation surface must preserve these workflow semantics
 2. **Model semantics:** The `model` parameter is omitted when `gpd resolve-model` returns empty.
 3. **Write access:** File-producing subagents must be spawned with write permissions (`readonly=false`). Without this, runtimes that default to read-only mode will silently discard all file writes.
 4. **Write-scope isolation:** Parallel subagents get disjoint writable targets.
-5. **Blocking completion semantics:** The orchestrator treats the handoff as incomplete until the local child artifact gate passes.
-6. **Success-path artifact gate:** Reported success is provisional; apply `references/orchestration/child-artifact-gate.md` before downstream routing.
+5. **Completion requirement:** The orchestrator treats the child result as incomplete until the local child output validation passes.
+6. **Successful-result check:** Reported success is provisional; apply `references/orchestration/child-output-validation.md` before using the result in later work.
 7. **Return-envelope parity:** The subagent must return the machine-readable outcome shape the workflows expect. A missing or invalid `gpd_return` envelope is an incomplete handoff; retry or use explicit main-context fallback.
 8. **Checkpoint, don't idle:** `task()` is a single-run handoff. A spawned subagent must not wait for the user inside the same handoff. If human input is required, return `status: checkpoint` with the proposal/blocker and enough state for the orchestrator to present the checkpoint and spawn a fresh continuation handoff.
 
@@ -71,13 +71,13 @@ For GPD-owned runtime surfaces, use the effective installed runtime rather than 
 
 Subagent file writes can silently fail on any runtime — the agent reports success but files are not persisted to disk. This is a known class of bug across multiple runtimes and must be treated as a normal operating condition, not an edge case.
 
-Apply `references/orchestration/child-artifact-gate.md` after every file-producing subagent. Recovery is limited to preserving child-authored work:
+Apply `references/orchestration/child-output-validation.md` after every file-producing subagent. Recovery is limited to preserving child-authored work:
 
 1. **If artifacts are missing but the subagent returned literal child-authored file contents:**
    - Recover only those literal expected-file contents from response text or quoted output.
    - Write those file contents directly in the main orchestrator context.
    - Do not synthesize, patch, or paste a child `gpd_return`. The envelope comes from the child or from explicit main-context fallback.
-   - Re-run the child artifact gate before accepting success.
+   - Re-run child output validation before accepting success.
 2. **If the return envelope is missing or invalid:**
    - Treat the handoff as incomplete even when files or commits exist.
    - Retry the child handoff, or start an explicit main-context fallback that follows the same write scope and produces its own valid return envelope.

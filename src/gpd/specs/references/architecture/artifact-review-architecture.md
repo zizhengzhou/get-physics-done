@@ -32,7 +32,7 @@ The system has strong markdown discipline, but many trust-critical review facts 
 
 ### Publication-grade hard gates are still partial
 
-GPD has strong checks, but some review-sensitive failures can still degrade into warnings or partial-flow behavior depending on runtime conditions. Publication-grade review still needs stronger fail-closed behavior around missing evidence and unresolved blockers.
+GPD has strong checks, but some review-sensitive failures can still degrade into warnings or partial-flow behavior depending on runtime conditions. Publication-grade review must reject completion when evidence is missing or substantive issues remain unresolved.
 
 ### Provenance is good, but not yet claim-aware enough
 

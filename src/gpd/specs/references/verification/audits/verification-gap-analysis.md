@@ -27,7 +27,7 @@ This file is intentionally evergreen. Dated point-in-time audits belong outside 
 - `gpd.core.verification_checks` plus the `gpd` CLI — machine-facing verification metadata surface
 - `../errors/llm-physics-errors.md` — current 104-class error catalog
 - `../meta/verifier-profile-checks.md` — domain-specific verifier checklists
-- `gpd-executor.md` `<post_step_physics_guards>` — early-intercept guardrails and the 52-type computation mini-checklist
+- `gpd-executor.md` `<post_step_physics_guards>` — early scientific checks and the 52-type computation mini-checklist
 
 If this file disagrees with the executable registry, the registry wins.
 
@@ -71,7 +71,7 @@ Some failure modes are only partially visible to universal checks. Examples incl
 
 Treat `verifier-profile-checks.md`, protocol bundles, and literature anchors as required, not optional add-ons.
 
-### 2. Early guardrails are intentionally lightweight
+### 2. Early checks are intentionally lightweight
 
 Pre-commit checks and inter-wave gates are valuable, but they are smoke detectors:
 

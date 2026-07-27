@@ -8,7 +8,7 @@ from tests.lifecycle_contract_test_support import (
     artifact_paths,
     assert_machine_contract,
     assert_semantic_contract,
-    child_gate_from_text,
+    child_output_check_from_text,
 )
 from tests.markdown_test_support import has_line_with_terms, tag_blocks
 from tests.workflow_authority_support import workflow_authority_text
@@ -69,15 +69,15 @@ def test_debug_workflow_routes_on_typed_status_and_file_backed_diagnosis() -> No
 def test_new_project_and_new_milestone_route_roadmaps_on_typed_status() -> None:
     new_project = _read("new-project.md")
     new_milestone = _read("new-milestone.md")
-    project_gate = child_gate_from_text(new_project, "project_roadmapper")
-    milestone_gate = child_gate_from_text(new_milestone, "milestone_roadmapper")
+    project_gate = child_output_check_from_text(new_project, "project_roadmapper")
+    milestone_gate = child_output_check_from_text(new_milestone, "milestone_roadmapper")
 
     for workflow in (new_project, new_milestone):
         assert_machine_contract(
             workflow,
             "roadmapper status route and validator anchors",
             "gpd_return.status: completed",
-            "failure_route:",
+            "on_failure:",
             "--require-status completed --require-files-written",
             "GPD/REQUIREMENTS.md",
         )
@@ -140,7 +140,7 @@ def test_new_project_and_new_milestone_route_roadmaps_on_typed_status() -> None:
         "Project contract validation: {project_contract_validation}",
     )
     assert_semantic_contract(
-        " ".join(milestone_gate.failure_route.values()),
+        " ".join(milestone_gate.on_failure.values()),
         "new-milestone roadmapper blocked route uses continuation boundary",
         "request",
         "fresh continuation",

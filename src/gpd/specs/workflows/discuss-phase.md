@@ -2,7 +2,7 @@
 prescribing its execution method. Output one phase CONTEXT.md.</purpose>
 
 <scientific_contract>Establish the research question, scope, assumptions,
-conventions, target, deliverables, decisive evidence, and pass criteria.
+conventions, target, expected research outputs, decisive evidence, and pass criteria.
 Separate user decisions from model discretion and unproven preferences.</scientific_contract>
 
 <process>
@@ -21,7 +21,7 @@ but never waives user confirmation.
 ## 2. Classify decisions
 
 Identify only choices that can change the science: question and scope;
-assumptions/regime; notation and normalization; target/deliverables;
+assumptions/regime; notation and normalization; target/expected outputs;
 **Required Anchors / Prior Results**; decisive comparisons, fast falsifiers,
 stop/rethink conditions, forbidden false-progress proxies; uncertainty and
 pass criteria. Skip decisions fixed by authority and operational trivia.
@@ -49,13 +49,13 @@ Reason: [evidence and tradeoff behind the recommendation]
 Keep numbering across rounds. Use mutually exclusive choices or explicitly
 say "Select all that apply". Accept letters or free text, follow material
 dependencies, and defer scope expansion. Continue until the question,
-assumptions, conventions, target, deliverables, evidence, exclusions, and pass
+assumptions, conventions, target, expected outputs, evidence, exclusions, and pass
 criteria are clear enough to plan.
 
 ## 4. Confirm, write, commit
 
 Summarize fixed decisions, model discretion, assumptions/conventions,
-deliverables/evidence, and open/deferred issues. Ask:
+expected outputs/evidence, and open/deferred issues. Ask:
 
 ```text
 Question N
@@ -65,7 +65,7 @@ Options:
 A. Approve, write CONTEXT.md, and commit (Recommended)
 B. Revise selected decisions
 C. Continue discussion
-Reason: Planning requires a user-approved research contract.
+Reason: Planning requires a user-approved research specification.
 ```
 
 Do not write or commit until the user selects A. Then late-read the context

@@ -26,7 +26,7 @@ def test_verifier_prompt_keeps_the_canonical_return_contract_visible() -> None:
         "files_written:\n    - GPD/phases/03-spectral-form-factor/03-VERIFICATION.md",
         "issues: []",
         'next_actions:\n    - "gpd:execute-phase 04"',
-        "the return file list is fail-closed",
+        "otherwise return an unresolved result rather than claiming completion",
         "include only files that genuinely landed on disk in this run",
         "Non-completed returns may use `[]`",
     )

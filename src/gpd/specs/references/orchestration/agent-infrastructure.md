@@ -70,7 +70,7 @@ The four base fields above are required on every envelope. Status vocabulary is 
 
 Use `gpd return skeleton --role <role> --status <status>` as the return skeleton/profile source instead of repeating status lists or full role tables in each agent. Prompt-local examples may add only documented role fields accepted by the return contract and named by the callsite.
 
-Recovery preserves authorship: recover literal child-authored file contents if writes were dropped, but do not synthesize, patch, or paste a child `gpd_return`. Missing/invalid envelopes require retry or explicit main-context fallback. Apply `references/orchestration/child-artifact-gate.md` at the callsite before accepting success.
+Recovery preserves authorship: recover literal child-authored file contents if writes were dropped, but do not synthesize, patch, or paste a child `gpd_return`. Missing/invalid envelopes require retry or explicit main-context fallback. Apply `references/orchestration/child-output-validation.md` at the callsite before accepting success.
 
 ### Next-Action Discipline
 
@@ -155,7 +155,7 @@ The exhaustive ownership inventory lives in each agent's frontmatter (`commit_au
 
 ## Spawned Agent Write Contract
 
-The canonical spawned-agent write-scope contract lives in `references/orchestration/agent-delegation.md`; return, artifact, validator, and applicator acceptance lives in `references/orchestration/child-artifact-gate.md`.
+The canonical spawned-agent write-scope contract lives in `references/orchestration/agent-delegation.md`; return, artifact, validator, and applicator acceptance lives in `references/orchestration/child-output-validation.md`.
 
 Keep these axes separate when applying that contract:
 
@@ -165,7 +165,7 @@ Keep these axes separate when applying that contract:
 
 `commit_authority: orchestrator` does not imply read-only. Most orchestrator-owned agents may still write scoped artifacts and report them in `gpd_return.files_written`; they just leave staging and commits to the orchestrator.
 
-Files or commits from an orchestrator-owned agent are recovery clues, not the return contract. Do not accept the handoff until the local child artifact gate passes.
+Files or commits from an orchestrator-owned agent are recovery clues, not the return contract. Do not accept the handoff until the local child output validation passes.
 
 ---
 

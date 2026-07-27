@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from gpd.core.child_handoff import ChildGateTuple, parse_child_gate_markdown
+from gpd.core.child_output import ChildOutputCheck, parse_child_output_check_markdown
 from tests.assertion_taxonomy_support import (
     MatchMode,
     assert_prompt_contracts,
@@ -18,20 +18,20 @@ from tests.assertion_taxonomy_support import (
 _YAML_BLOCK_RE = re.compile(r"```ya?ml\n(?P<body>.*?)\n```", re.DOTALL)
 
 
-def child_gate_from_text(text: str, gate_id: str) -> ChildGateTuple:
-    """Return the parsed child gate tuple with ``gate_id`` from prompt text."""
+def child_output_check_from_text(text: str, check_id: str) -> ChildOutputCheck:
+    """Return the parsed child gate tuple with ``check_id`` from prompt text."""
 
     for match in _YAML_BLOCK_RE.finditer(text):
         body = match.group("body")
-        if "child_gate:" not in body:
+        if "child_output_check:" not in body:
             continue
-        gate = parse_child_gate_markdown(f"```yaml\n{body}\n```")
-        if gate.id == gate_id:
+        gate = parse_child_output_check_markdown(f"```yaml\n{body}\n```")
+        if gate.id == check_id:
             return gate
-    raise AssertionError(f"missing child_gate {gate_id}")
+    raise AssertionError(f"missing child_output_check {check_id}")
 
 
-def artifact_paths(gate: ChildGateTuple) -> tuple[str, ...]:
+def artifact_paths(gate: ChildOutputCheck) -> tuple[str, ...]:
     return tuple(artifact.path for artifact in gate.expected_artifacts)
 
 

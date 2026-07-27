@@ -191,9 +191,9 @@ Read authored checkpoint declarations from the selected PLAN and merge virtual b
 | Decision | C (main) | Execute entirely in main context |
 | Auto-bounded | D (virtual checkpoints) | Segment at first-result, task-cap, context-pressure, or pre-fanout boundaries |
 
-Pattern A child completion is provisional until the local child gate passes. Pattern B/D child segment outputs and git commits are partial evidence only until the fresh artifact gate, valid typed return, and applicator pass succeed. Commits or output files do not prove success. If the return envelope is missing or invalid, keep the child handoff incomplete and load `execute-plan-recovery.md` for retry, explicit Pattern C main-context fallback, or abort.
+Pattern A child completion is provisional until local child output validation passes. Pattern B/D child segment outputs and git commits are partial evidence only until expected-output validation, a valid typed return, and the applicator succeed. Commits or output files do not prove success. If the return envelope is missing or invalid, keep the delegated result incomplete and load `execute-plan-recovery.md` for retry, explicit Pattern C main-context fallback, or abort.
 
-> **Handoff verification:** Apply the Pattern A/B/D child artifact gate from `agent-delegation.md` and `child-artifact-gate.md` before success; git commits are partial evidence only. Durable state, contract, continuation, or lineage effects require `gpd apply-return-updates`.
+> **Delegated-output verification:** Apply the Pattern A/B/D child output validation from `agent-delegation.md` and `child-output-validation.md` before success; git commits are partial evidence only. Durable state, contract, continuation, or lineage effects require `gpd apply-return-updates`.
 
 Fresh context per subagent preserves peak quality. Main context stays lean.
 </step>

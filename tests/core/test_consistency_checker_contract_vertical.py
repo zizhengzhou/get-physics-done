@@ -31,7 +31,7 @@ def test_validate_conventions_seam_is_one_shot_and_artifact_gated_before_notatio
         "fresh subagent",
         "one-shot handoff",
         "child wait",
-        "child-artifact-gate.md",
+        "child-output-validation.md",
         "readonly=false",
     )
     assert_semantic_contract(

@@ -123,7 +123,7 @@ Options:
 
 Do not fabricate missing summaries to satisfy closeout. If the researcher wants
 to abandon work, stop and route through the appropriate planning/scope command
-so the lifecycle helper can remain fail-closed.
+so the lifecycle helper can reject an invalid transition.
 
 </step>
 

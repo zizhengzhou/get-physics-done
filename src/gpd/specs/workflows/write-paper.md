@@ -12,7 +12,7 @@ Do not load this index as a stage authority.
 - `outline_and_scaffold` -> `workflows/write-paper/outline-scaffold.md`:
   journal key, outline, `${PAPER_DIR}/PAPER-CONFIG.json`, scaffold.
 - `figure_and_section_authoring` -> `workflows/write-paper/authoring.md`:
-  figure tracker, section writers, child artifact gates.
+  figure tracker, section writers, child output validation.
 - `consistency_and_references` -> `workflows/write-paper/consistency-references.md`:
   notation, bibliography audit, reproducibility manifest.
 - `publication_review` -> `workflows/write-paper/publication-review-finalization.md`:

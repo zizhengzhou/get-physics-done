@@ -76,7 +76,7 @@ def test_gpd_verifier_prompt_surface_stays_within_expected_budget() -> None:
                 "gpd return skeleton --role verifier --status <status>",
                 "role kits own status routing",
                 "`files_written` freshness",
-                "Local file gate: the return file list is fail-closed",
+                "Local file requirement: include only files that genuinely landed on disk in this run",
                 "only after the canonical report passes frontmatter and contract validation",
                 "leave it as invalid evidence",
                 "do not list it as completed",

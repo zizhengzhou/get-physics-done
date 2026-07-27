@@ -29,7 +29,7 @@ roots should keep only the decisive gates visible.
   parameters and report relative difference.
 - For proof-bearing derivations: keep the theorem inventory and proof-redteam
   artifact gate in the workflow root; this reference does not replace that
-  fail-closed gate.
+  requirement to reject incomplete evidence.
 
 Common pitfall prompts: metric/Fourier sign, integration boundary term, free
 index mismatch, Wick-rotation factor of `i`, measure/Jacobian factor,

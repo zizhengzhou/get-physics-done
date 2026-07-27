@@ -38,7 +38,7 @@ def test_continuation_boundary_reference_defines_the_one_shot_contract() -> None
         "result/session identifiers",
         "timestamps",
         "resolved bounded-segment state",
-        "references/orchestration/child-artifact-gate.md",
+        "references/orchestration/child-output-validation.md",
         "fresh typed `gpd_return` envelope",
     )
 

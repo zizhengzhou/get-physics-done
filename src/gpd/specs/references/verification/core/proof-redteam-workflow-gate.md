@@ -10,7 +10,7 @@ A generic manuscript claim, Paper `ClaimRecord.claim_kind: claim`, ordinary resu
 
 If classification remains ambiguous after inspecting available theorem/proof/formal metadata, default to proof-bearing.
 
-The proof-redteam artifact is mandatory and fail-closed. It must contain: exact theorem/claim text, named parameters, hypotheses, quantifier or domain obligations, conclusion clauses, coverage notes mapped to proof locations, at least one adversarial special-case or counterexample probe, and canonical `status: passed | gaps_found | human_needed`.
+The proof-redteam artifact is mandatory, and the result must not be accepted when it is absent or incomplete. It must contain: exact theorem/claim text, named parameters, hypotheses, quantifier or domain obligations, conclusion clauses, coverage notes mapped to proof locations, at least one critical special-case or counterexample probe, and canonical `status: passed | gaps_found | human_needed`.
 
 Missing artifacts, malformed artifacts, missing theorem inventory, or `status != passed` are blocking gaps. Do not accept a clean summary, locally correct algebra, a proof of one special case, later human inspection, or executor self-review as a substitute.
 

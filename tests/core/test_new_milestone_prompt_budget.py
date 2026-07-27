@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from gpd.core.child_handoff import ChildGateTuple, child_gate_tuple_from_payload
+from gpd.core.child_output import ChildOutputCheck, child_output_check_from_payload
 from gpd.core.workflow_staging import validate_workflow_stage_manifest_payload
 from tests.prompt_metrics_support import measure_prompt_surface
 
@@ -27,19 +27,19 @@ def _new_milestone_manifest():
     )
 
 
-def _child_gate(source: str, gate_id: str) -> ChildGateTuple:
+def _child_output_check(source: str, check_id: str) -> ChildOutputCheck:
     for block in source.split("```yaml")[1:]:
         yaml_text = block.split("```", 1)[0]
         payload = yaml.safe_load(yaml_text)
         if not isinstance(payload, dict):
             continue
-        child_gate = payload.get("child_gate")
-        if isinstance(child_gate, dict) and child_gate.get("id") == gate_id:
-            return child_gate_tuple_from_payload(payload)
-    raise AssertionError(f"missing child gate {gate_id}")
+        child_output_check = payload.get("child_output_check")
+        if isinstance(child_output_check, dict) and child_output_check.get("id") == check_id:
+            return child_output_check_from_payload(payload)
+    raise AssertionError(f"missing child gate {check_id}")
 
 
-def _artifact_paths(gate: ChildGateTuple) -> tuple[str, ...]:
+def _artifact_paths(gate: ChildOutputCheck) -> tuple[str, ...]:
     return tuple(artifact.path for artifact in gate.expected_artifacts)
 
 
@@ -87,11 +87,11 @@ def test_new_milestone_command_budget_tracks_the_workflow_without_wrapper_bloat(
     assert command.expanded_char_count < 9000
 
 
-def test_new_milestone_child_gates_preserve_artifact_contracts() -> None:
+def test_new_milestone_child_output_checks_preserve_artifact_contracts() -> None:
     survey = SURVEY_AUTHORITY.read_text(encoding="utf-8")
     roadmap_source = ROADMAP_AUTHORITY.read_text(encoding="utf-8")
-    scouts = _child_gate(survey, "milestone_literature_scouts")
-    roadmapper = _child_gate(roadmap_source, "milestone_roadmapper")
+    scouts = _child_output_check(survey, "milestone_literature_scouts")
+    roadmapper = _child_output_check(roadmap_source, "milestone_roadmapper")
 
     assert _artifact_paths(scouts) == (
         "GPD/literature/PRIOR-WORK.md",

@@ -112,7 +112,7 @@ shared_state_policy: direct
 **Roadmapper child gate:**
 
 ```yaml
-child_gate:
+child_output_check:
   id: "project_roadmapper"
   role: "gpd-roadmapper"
   return_profile: "roadmapper"
@@ -131,7 +131,7 @@ child_gate:
   applicator:
     command: "shared_state_policy=direct for this legacy init handoff"
     require_passed_true: false
-  failure_route: "retry once | repair prompt once | stop roadmap path | retry once; partial writes are diagnostics only | repair path once | fail closed | ..."
+  on_failure: "retry once | repair prompt once | stop roadmap path | retry once; partial writes are diagnostics only | repair path once | stop without acceptance | ..."
 ```
 
 Run the child gate before displaying, approving, or committing the roadmap.

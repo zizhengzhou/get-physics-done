@@ -3,7 +3,7 @@ Run the rapid cross-phase consistency checker after verification passes and befo
 </purpose>
 
 <stage_boundary>
-This stage owns rapid consistency checker spawn, consistency artifact validation, malformed checker output handling, convention-repair routing, and fail-closed stops. It does not verify physics, repair conventions inline, or close the phase.
+This stage owns rapid consistency checker dispatch, consistency artifact validation, malformed checker output handling, convention-repair selection, and stops caused by unresolved inconsistencies. It does not verify physics, repair conventions inline, or close the phase.
 </stage_boundary>
 
 <process>
@@ -56,16 +56,16 @@ expected_artifacts:
 shared_state_policy: return_only
 </spawn_contract>
 
-Return exactly one typed gpd_return envelope, include files_written, and keep that envelope in the child response. Write {phase_dir}/CONSISTENCY-CHECK.md as a fresh report artifact. The runtime return is canonical: the report is accepted only when the runtime return names it in files_written and the child_gate freshness check passes. Do not embed or duplicate gpd_return inside the report artifact.",
+Return exactly one typed gpd_return envelope, include files_written, and keep that envelope in the child response. Write {phase_dir}/CONSISTENCY-CHECK.md as a fresh report artifact. The runtime return is canonical: the report is accepted only when the runtime return names it in files_written and the child_output_check freshness check passes. Do not embed or duplicate gpd_return inside the report artifact.",
   description="Rapid consistency check for Phase {PHASE_NUMBER}"
 )
 ```
 </step>
 
-<step name="checker_return_status_route">
+<step name="checker_on_status">
 After the single rapid checker returns, read the runtime `gpd_return.status` first and route before schema repair or report-acceptance details.
 
-- `completed`: accept only if the child_gate passes; continue to `consistency_child_gate` to run that gate.
+- `completed`: accept only if the child_output_check passes; continue to `consistency_child_output_check` to run that gate.
 - `checkpoint`: stop, surface the checkpoint payload, and route to `gpd:resume-work`.
 - `blocked`: stop and route to `gpd:validate-conventions`.
 - `failed`: stop and route to `gpd:validate-conventions`.
@@ -73,11 +73,11 @@ After the single rapid checker returns, read the runtime `gpd_return.status` fir
 If the checker fails to spawn, returns an error, omits `gpd_return.status`, omits `files_written`, writes no readable `CONSISTENCY-CHECK.md`, or returns malformed output, treat the consistency check as blocked. Do not infer success from prose headings or untyped routing. Do not hand-author or paste a synthetic `gpd_return` into the checker artifact from the parent stage. Do not load report-contract repair templates unless the completed-return gate reports a repairable report schema issue.
 </step>
 
-<step name="consistency_child_gate">
-Run the local child_gate only for checker returns triaged as `completed`. Shared acceptance semantics live in `references/orchestration/child-artifact-gate.md`; checkpoint transport lives in `references/orchestration/continuation-boundary.md`.
+<step name="consistency_child_output_check">
+Run the local child_output_check only for checker returns triaged as `completed`. Shared acceptance semantics live in `references/orchestration/child-output-validation.md`; checkpoint transport lives in `references/orchestration/continuation-boundary.md`.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "rapid_consistency_check"
   profile: "execute.consistency_report.v1"
   artifact:

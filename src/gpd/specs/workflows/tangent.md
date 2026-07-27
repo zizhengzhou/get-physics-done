@@ -130,7 +130,7 @@ It may be the explicit follow-up when a live execution review stop surfaces a ta
 Likewise, do not skip straight to `gpd:quick`, `gpd:add-todo`, or `gpd:execute-phase` from a correction/tangent proposal unless the user has already made that exact choice in this tangent workflow.
 </step>
 
-<step name="guardrails">
+<step name="classification_constraints">
 Keep the taxonomy strict:
 
 - `tangent` is the chooser, not the branch itself

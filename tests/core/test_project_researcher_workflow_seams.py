@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from gpd.core.child_handoff import ChildGateTuple, child_gate_tuple_from_payload
+from gpd.core.child_output import ChildOutputCheck, child_output_check_from_payload
 from tests.assertion_taxonomy_support import assert_prompt_contracts, fragment_count, machine_exact, semantic_concept
 from tests.core.test_spawn_contracts import _assert_spawn_contract, _extract_output_paths, _task_blocks_by_agent
 from tests.workflow_authority_support import workflow_authority_text
@@ -21,18 +21,18 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def _child_gate(source: str, gate_id: str) -> ChildGateTuple:
+def _child_output_check(source: str, check_id: str) -> ChildOutputCheck:
     for match in _YAML_BLOCK_RE.finditer(source):
         payload = yaml.safe_load(match.group("body"))
         if not isinstance(payload, dict):
             continue
-        child_gate = payload.get("child_gate")
-        if isinstance(child_gate, dict) and child_gate.get("id") == gate_id:
-            return child_gate_tuple_from_payload(payload)
-    raise AssertionError(f"missing child gate {gate_id}")
+        child_output_check = payload.get("child_output_check")
+        if isinstance(child_output_check, dict) and child_output_check.get("id") == check_id:
+            return child_output_check_from_payload(payload)
+    raise AssertionError(f"missing child gate {check_id}")
 
 
-def _artifact_paths(gate: ChildGateTuple) -> tuple[str, ...]:
+def _artifact_paths(gate: ChildOutputCheck) -> tuple[str, ...]:
     return tuple(artifact.path for artifact in gate.expected_artifacts)
 
 
@@ -40,7 +40,7 @@ def test_new_project_project_researcher_scouts_route_on_typed_return_and_reject_
     workflow = workflow_authority_text(WORKFLOWS_DIR, "new-project")
     path = WORKFLOWS_DIR / "new-project.md"
     tasks = _task_blocks_by_agent(path, "gpd-project-researcher")
-    gate = _child_gate(workflow, "literature_scouts")
+    gate = _child_output_check(workflow, "literature_scouts")
 
     expected = (
         "GPD/literature/PRIOR-WORK.md",
@@ -64,7 +64,7 @@ def test_new_project_project_researcher_scouts_route_on_typed_return_and_reject_
     assert gate.freshness is not None
     assert gate.freshness.marker == "$SCOUT_HANDOFF_STARTED_AT per scout"
     assert any("--require-status completed --require-files-written" in validator for validator in gate.validators)
-    assert any("stop this scout path" in route for route in gate.failure_route.values())
+    assert any("stop this scout path" in route for route in gate.on_failure.values())
     assert_prompt_contracts(
         workflow,
         *semantic_concept(
@@ -72,7 +72,7 @@ def test_new_project_project_researcher_scouts_route_on_typed_return_and_reject_
             required=("Do not proceed with a partial literature survey",),
         ),
     )
-    assert "references/orchestration/child-artifact-gate.md" in workflow
+    assert "references/orchestration/child-output-validation.md" in workflow
 
 
 def test_new_milestone_project_researcher_scouts_require_fresh_continuations_and_stale_file_rejection() -> None:
@@ -96,7 +96,7 @@ def test_new_milestone_project_researcher_scouts_require_fresh_continuations_and
         workflow,
         machine_exact(
             "new milestone scout failure route",
-            'failure_route: "retry missing scout once | repair prompt once | stop survey path',
+            'on_failure: "retry missing scout once | repair prompt once | stop survey path',
         ),
         *semantic_concept(
             "new milestone scout fresh completion gate",

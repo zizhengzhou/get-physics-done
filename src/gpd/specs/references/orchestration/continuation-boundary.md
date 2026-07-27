@@ -7,7 +7,7 @@ Canonical one-shot and fresh-continuation contract. Stage prompts should name lo
 - The orchestrator owns the pause: present the checkpoint, collect the response, record durable continuation state when needed, and start a fresh continuation handoff with explicit state plus the user response.
 - Checkpoint returns keep domain content in the body or extended fields. Name files in `files_written` only after they exist; use `files_written: []` when the checkpoint intentionally defers writes.
 - `checkpoint_intent` is child-owned reason, waiting condition, cursor, and gate hints. It is not durable authority until the parent/applicator supplies parent-owned resume context, result/session identifiers, timestamps, and resolved bounded-segment state.
-- If expected artifacts are named, verify them through `references/orchestration/child-artifact-gate.md` before accepting success or continuing.
+- If expected artifacts are named, verify them through `references/orchestration/child-output-validation.md` before accepting success or continuing.
 - Fresh continuation rules: verify resume preconditions, check named artifacts, perform only approved follow-up work, and return a fresh typed `gpd_return` envelope.
 
 Agent prompts should not duplicate these generic lifecycle rules.

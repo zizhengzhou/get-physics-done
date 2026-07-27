@@ -19,7 +19,7 @@ def test_write_paper_bibliographer_step_routes_on_typed_return_contract() -> Non
     workflow = _workflow("write-paper.md")
 
     assert "Return BIBLIOGRAPHY UPDATED or CITATION ISSUES FOUND." not in workflow
-    assert "Return a typed `gpd_return` envelope for the `write_paper_bibliographer` child_gate." in workflow
+    assert "Return a typed `gpd_return` envelope for the `write_paper_bibliographer` child_output_check." in workflow
     assert "Do not mark bibliography verification complete" in workflow
     assert "strict review" in workflow
     assert "reproducibility-manifest generation" in workflow
@@ -52,6 +52,6 @@ def test_explain_bibliographer_step_routes_on_typed_return_contract() -> None:
 
     assert "Return `BIBLIOGRAPHY UPDATED` if all references are verified or corrected." not in workflow
     assert "Return `CITATION ISSUES FOUND` if any references remain uncertain or invalid." not in workflow
-    assert "Return a typed `gpd_return` envelope." in workflow
-    assert "Use `status: completed` when the audit finished" in workflow
-    assert "If the bibliographer completed with issues recorded in the audit report:" in workflow
+    assert "Do not invoke a bibliographer child" in workflow
+    assert "mark them `unverified`" in workflow
+    assert "GPD/evidence/evidence-pack.md" in workflow

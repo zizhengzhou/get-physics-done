@@ -6,7 +6,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from gpd.core.child_handoff import ChildGateArtifact, ChildGateTuple, parse_child_gate_markdown, validate_child_handoff
+from gpd.core.child_output import ChildOutputArtifact, ChildOutputCheck, parse_child_output_check_markdown, validate_child_output
 from gpd.core.return_skeleton import build_gpd_return_skeleton
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -28,21 +28,21 @@ def _text_position(text: str, fragment: str) -> int:
     return position
 
 
-def _child_gate(stage_name: str, gate_id: str) -> ChildGateTuple:
+def _child_output_check(stage_name: str, check_id: str) -> ChildOutputCheck:
     text = _stage(stage_name)
     for match in _YAML_BLOCK_RE.finditer(text):
         body = match.group("body")
-        if "child_gate:" not in body:
+        if "child_output_check:" not in body:
             continue
-        gate = parse_child_gate_markdown(f"```yaml\n{body}\n```")
-        if gate.id == gate_id:
+        gate = parse_child_output_check_markdown(f"```yaml\n{body}\n```")
+        if gate.id == check_id:
             return gate
-    raise AssertionError(f"missing child_gate {gate_id} in {stage_name}")
+    raise AssertionError(f"missing child_output_check {check_id} in {stage_name}")
 
 
 def test_proof_critic_dispatch_owns_proof_redteam_handoff_and_gate() -> None:
     proof_dispatch = _stage("proof-critic-dispatch.md")
-    gate = _child_gate("proof-critic-dispatch.md", "proof_critic_wave_audit")
+    gate = _child_output_check("proof-critic-dispatch.md", "proof_critic_wave_audit")
 
     assert "CHECK_PROOF_MODEL=$(gpd resolve-model gpd-check-proof)" in proof_dispatch
     assert 'subagent_type="gpd-check-proof"' in proof_dispatch
@@ -66,12 +66,12 @@ def test_proof_critic_dispatch_owns_proof_redteam_handoff_and_gate() -> None:
     assert "frontmatter status: passed before executor wave success" in gate.validators
     assert gate.applicator.command == "none"
     assert gate.write_allowlist == ("{phase_dir}/{plan_id}-PROOF-REDTEAM.md",)
-    assert gate.status_route["checkpoint"] == "checkpoint_resume"
+    assert gate.on_status["checkpoint"] == "checkpoint_resume"
 
 
 def test_wave_return_checkpoint_accepts_executor_summary_only_through_applicator() -> None:
     wave_return = _stage("wave-return-checkpoint.md")
-    gate = _child_gate("wave-return-checkpoint.md", "wave_executor_plan_result")
+    gate = _child_output_check("wave-return-checkpoint.md", "wave_executor_plan_result")
 
     assert _contains_text(wave_return, "canonical SUMMARY applicator")
     assert _contains_text(wave_return, "Executor subagents must not write `GPD/STATE.md` directly")
@@ -79,7 +79,7 @@ def test_wave_return_checkpoint_accepts_executor_summary_only_through_applicator
     assert 'subagent_type="gpd-check-proof"' not in wave_return
     assert '<step name="classify_child_return_status">' in wave_return
     assert '<step name="completed_executor_return_gate">' in wave_return
-    assert wave_return.index('<step name="classify_child_return_status">') < wave_return.index("child_gate:")
+    assert wave_return.index('<step name="classify_child_return_status">') < wave_return.index("child_output_check:")
     assert "Checkpoint returns have already routed to `checkpoint_resume`" in wave_return
 
     assert gate.role == "gpd-executor"
@@ -97,12 +97,12 @@ def test_wave_return_checkpoint_accepts_executor_summary_only_through_applicator
     assert gate.applicator.command == "gpd --raw apply-return-updates ${SUMMARY_FILE}"
     assert gate.applicator.require_passed_true is True
     assert gate.write_allowlist == ("${SUMMARY_FILE}", "{phase_dir}/**")
-    assert gate.status_route["checkpoint"] == "checkpoint_resume"
-    assert gate.status_route["blocked"] == "wave_failure_menu"
+    assert gate.on_status["checkpoint"] == "checkpoint_resume"
+    assert gate.on_status["blocked"] == "wave_issue_options"
 
 
-def test_checkpoint_status_routes_to_resume_without_artifact_acceptance(tmp_path: Path) -> None:
-    gate = _child_gate("wave-return-checkpoint.md", "wave_executor_plan_result")
+def test_checkpoint_on_statuss_to_resume_without_artifact_acceptance(tmp_path: Path) -> None:
+    gate = _child_output_check("wave-return-checkpoint.md", "wave_executor_plan_result")
     checkpoint_return = build_gpd_return_skeleton(
         role="gpd-executor",
         status="checkpoint",
@@ -110,12 +110,12 @@ def test_checkpoint_status_routes_to_resume_without_artifact_acceptance(tmp_path
         plan="01-01",
     ).markdown
 
-    result = validate_child_handoff(tmp_path, checkpoint_return, gate)
+    result = validate_child_output(tmp_path, checkpoint_return, gate)
 
     assert result.passed is False
     assert result.status == "checkpoint"
-    assert result.acceptance_state == "status_routed"
-    assert result.status_route_used is True
+    assert result.acceptance_state == "on_statusd"
+    assert result.on_status_used is True
     assert result.selected_route == "checkpoint_resume"
     assert result.checked_files == []
     assert result.applicator_ran is False
@@ -134,17 +134,17 @@ def test_completed_summary_read_only_gate_requires_canonical_applicator_pass(tmp
         phase="01",
         plan="01-01",
     ).markdown
-    source_gate = _child_gate("wave-return-checkpoint.md", "wave_executor_plan_result")
+    source_gate = _child_output_check("wave-return-checkpoint.md", "wave_executor_plan_result")
     concrete_gate = source_gate.model_copy(
         update={
-            "expected_artifacts": (ChildGateArtifact(path=summary_path.as_posix()),),
+            "expected_artifacts": (ChildOutputArtifact(path=summary_path.as_posix()),),
             "allowed_roots": ("GPD/phases",),
             "validators": (),
             "write_allowlist": ("GPD/phases/**",),
         }
     )
 
-    result = validate_child_handoff(tmp_path, completed_return, concrete_gate, fresh_after=fresh_after)
+    result = validate_child_output(tmp_path, completed_return, concrete_gate, fresh_after=fresh_after)
 
     assert result.read_only_passed is True
     assert result.requires_applicator_pass is True
@@ -161,7 +161,7 @@ def test_checkpoint_resume_and_failure_menu_have_separate_ownership() -> None:
 
     assert "bounded continuation and resume transport" in checkpoint_resume
     assert "gpd_return.status: checkpoint" in checkpoint_resume
-    assert "child_gate:" not in checkpoint_resume
+    assert "child_output_check:" not in checkpoint_resume
     assert _contains_text(checkpoint_resume, "gpd --raw apply-return-updates")
     assert _contains_text(checkpoint_resume, "--checkpoint-resume-file")
     assert _contains_text(checkpoint_resume, "do not show `gpd:resume-work` until the durable state write passes")
@@ -174,7 +174,7 @@ def test_checkpoint_resume_and_failure_menu_have_separate_ownership() -> None:
     assert "Rollback wave to checkpoint" in failure_menu
     assert "Stop execution and preserve completed work" in failure_menu
     assert "stage_stop:" in failure_menu
-    assert "child_gate:" not in failure_menu
+    assert "child_output_check:" not in failure_menu
 
 
 def test_wave_checkpoint_route_names_parent_owned_checkpoint_application() -> None:
@@ -205,9 +205,9 @@ def test_execute_phase_bootstrap_resolves_phase_before_plan_validation() -> None
     compact = " ".join(bootstrap.split())
 
     init_at = _text_position(compact, 'gpd --raw init execute-phase "$PHASE" --stage phase_bootstrap')
-    read_at = _text_position(compact, "Read the approved PLAN files")
+    read_at = _text_position(compact, "Read approved CONTEXT/PLAN")
     gate_at = _text_position(compact, "Stop on missing plans, invalid plan contracts")
 
-    assert init_at < read_at < gate_at
+    assert init_at < gate_at < read_at
     assert "validate-waves" not in bootstrap
     assert "for plan in" not in bootstrap

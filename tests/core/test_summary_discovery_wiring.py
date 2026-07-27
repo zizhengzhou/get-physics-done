@@ -30,8 +30,8 @@ def test_regression_check_searches_canonical_phase_summary_artifacts() -> None:
 def test_verify_work_searches_canonical_phase_summary_artifacts() -> None:
     workflow_text = workflow_authority_text(WORKFLOWS_DIR, "verify-work")
 
-    assert "Use canonical artifact discovery helpers during bootstrap." in workflow_text
-    assert "verification_report_status_payload" in workflow_text
+    assert "Read CONTEXT, PLAN, SUMMARY, existing\nVERIFICATION" in workflow_text
+    assert "write one authoritative VERIFICATION.md" in workflow_text
 
 
 def test_verify_work_searches_canonical_phase_verification_artifacts() -> None:
@@ -39,9 +39,9 @@ def test_verify_work_searches_canonical_phase_verification_artifacts() -> None:
 
     _assert_contains_fragments(
         workflow_text,
-        "Read `active_verification_sessions` from `SESSION_ROUTER_INIT`.",
-        "replaces shell loops over `GPD/phases`",
-        "Route on each entry's canonical `status` / `routing_status`",
+        'gpd --raw init verify-work "$PHASE" --stage session_router',
+        "Build a compact risk\ninventory",
+        "final status: `passed`, `gaps_found`, `expert_needed`, or `human_needed`",
     )
 
 
@@ -102,8 +102,8 @@ def test_summary_driven_workflows_search_canonical_summary_artifacts() -> None:
     assert "ls GPD/phases/*/*SUMMARY.md 2>/dev/null" in graph
     assert "GPD/phases/*/*SUMMARY.md" in write_paper
     assert "Read summary artifacts (`SUMMARY.md` and `*-SUMMARY.md`)" in write_paper
-    assert "small SUMMARY.md handle/header scan for decisive-evidence" in plan_phase
-    assert "signals before reusing research" in plan_phase
+    assert "relevant prior SUMMARY/VERIFICATION" in plan_phase
+    assert "Carry\ndecisive comparisons, forbidden proxies, and fast falsifiers" in plan_phase
 
 
 def test_transition_workflow_surfaces_standalone_phase_artifact_support() -> None:
@@ -176,7 +176,7 @@ def test_respond_to_referees_prefers_canonical_markdown_report_path() -> None:
     assert "`${RESPONSE_AUTHOR_PATH}`" in workflow_text
     assert "Before completion, read both canonical response files" in workflow_text
     assert "`${RESPONSE_REFEREE_PATH}`" in workflow_text
-    assert "aggregate_child_gate:" in workflow_text
+    assert "combined_child_output_check:" in workflow_text
     assert (
         "Do not write\n`AUTHOR-RESPONSE*` or `REFEREE_RESPONSE*` beside `${PAPER_DIR}` or an imported\nreport source."
         in workflow_text

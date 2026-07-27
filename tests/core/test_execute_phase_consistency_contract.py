@@ -11,7 +11,7 @@ from tests.assertion_taxonomy_support import (
     machine_exact,
     semantic_anchor,
 )
-from tests.lifecycle_contract_test_support import artifact_paths, child_gate_from_text
+from tests.lifecycle_contract_test_support import artifact_paths, child_output_check_from_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS_DIR = REPO_ROOT / "src" / "gpd" / "specs" / "workflows"
@@ -40,7 +40,7 @@ def _s(text: str, label: str, *fragments: str) -> None:
 
 def test_execute_phase_consistency_check_uses_typed_return_and_file_gate() -> None:
     workflow = _read_execute_phase_stage("consistency-check.md")
-    gate = child_gate_from_text(workflow, "rapid_consistency_check")
+    gate = child_output_check_from_text(workflow, "rapid_consistency_check")
 
     _m(
         workflow,
@@ -49,8 +49,8 @@ def test_execute_phase_consistency_check_uses_typed_return_and_file_gate() -> No
         "<spawn_contract>",
         "expected_artifacts:",
         "{phase_dir}/CONSISTENCY-CHECK.md",
-        '<step name="checker_return_status_route">',
-        '<step name="consistency_child_gate">',
+        '<step name="checker_on_status">',
+        '<step name="consistency_child_output_check">',
         "CONSISTENCY_HANDOFF_STARTED_AT=",
         'profile: "execute.consistency_report.v1"',
         'allowed_root: "{phase_dir}"',
@@ -72,8 +72,8 @@ def test_execute_phase_consistency_check_uses_typed_return_and_file_gate() -> No
         "Return exactly one typed gpd_return envelope, include files_written",
         "runtime return is canonical",
         "Do not embed or duplicate gpd_return inside the report artifact",
-        "Run the local child_gate only for checker returns triaged as `completed`.",
-        "`completed`: accept only if the child_gate passes",
+        "Run the local child_output_check only for checker returns triaged as `completed`.",
+        "`completed`: accept only if the child_output_check passes",
         "`checkpoint`: stop, surface the checkpoint payload",
         "`blocked`: stop and route to `gpd:validate-conventions`",
         "`failed`: stop and route to `gpd:validate-conventions`",
@@ -85,9 +85,9 @@ def test_execute_phase_consistency_check_uses_typed_return_and_file_gate() -> No
         "Append the same typed YAML gpd_return block to the artifact before returning",
     )
     assert workflow.index('<step name="spawn_rapid_checker">') < workflow.index(
-        '<step name="checker_return_status_route">'
+        '<step name="checker_on_status">'
     )
-    assert workflow.index('<step name="checker_return_status_route">') < workflow.index("child_gate:")
+    assert workflow.index('<step name="checker_on_status">') < workflow.index("child_output_check:")
 
 
 def test_execute_phase_consistency_check_no_longer_routes_on_legacy_status() -> None:

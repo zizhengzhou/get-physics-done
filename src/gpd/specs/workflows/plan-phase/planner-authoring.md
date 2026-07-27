@@ -94,10 +94,10 @@ task(
 )
 ```
 
-Run this `child_gate`; shared gate and continuation rules live in `references/orchestration/child-artifact-gate.md` and `references/orchestration/continuation-boundary.md`.
+Run this `child_output_check`; shared gate and continuation rules live in `references/orchestration/child-output-validation.md` and `references/orchestration/continuation-boundary.md`.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "planner_initial_plan"
   role: "gpd-planner"
   return_profile: "planner"
@@ -113,20 +113,20 @@ child_gate:
     - "gpd validate plan-contract <each fresh plan>"
     - "gpd validate plan-preflight <each fresh plan>"
   applicator: none
-  failure_route: "retry_planner_or_main_context_plan_or_abort | repair_prompt_once | fail_closed | retry_once | repair_path_once | abort | ..."
-  status_route:
+  on_failure: "retry_planner_or_main_context_plan_or_abort | repair_prompt_once | fail_closed | retry_once | repair_path_once | abort | ..."
+  on_status:
     checkpoint: "fresh planner continuation after user response"
     blocked: "add context, retry, or main-context plan"
     failed: "add context, retry, or main-context plan"
 ```
 
-Non-completed: use `status_route`.
+Non-completed: use `on_status`.
 
 ## 9. Handle Planner Return
 
-**If the planner agent fails to spawn or returns an error:** Keep the child handoff incomplete under the planner gate. Existing `PLAN.md` files are recovery evidence only. Offer: Retry planner / Main-context plan / Abort.
+**If the planner agent fails to spawn or returns an error:** Keep the delegated result incomplete under planner output validation. Existing `PLAN.md` files are recovery evidence only. Offer: Retry planner / Main-context plan / Abort.
 
-Planner return validation and main-context fallback are separate paths. The shared child artifact gate owns the no-synthetic-child-return rule; an explicit main-context authoring path owns its own artifacts and return envelope.
+Planner return validation and main-context fallback are separate paths. Shared child output validation owns the no-synthetic-child-return rule; an explicit main-context authoring path owns its own outputs and return envelope.
 
 If the user chooses Main-context plan or any manual bounded authoring branch, it is not an override: set `PLANNER_HANDOFF_STARTED_AT`, write only `${PHASE_DIR}/*-PLAN.md`, set `FRESH_PLAN_FILES` to the newly created path(s), and run one gate with a complete orchestrator-owned fenced YAML `MAIN_CONTEXT_PLAN_RETURN`. No full planner/checker loop is required for this fallback unless requested, but a failing gate means `status: blocked`, not `planned_ready`/`green`, and no `gpd:execute-phase` route.
 
@@ -136,7 +136,7 @@ If the user chooses Main-context plan or any manual bounded authoring branch, it
 
 On completed returns, consume `gpd_return.roadmap_updates` before checker review or next-step output. The planner returns proposed roadmap edits; the orchestrator applies them to `GPD/ROADMAP.md` and verifies placeholders/count against fresh `*-PLAN.md` artifacts. If missing, malformed, or unapplied, treat the handoff as incomplete: Retry planner / Apply manually / Abort.
 
-Before checker/final status, validate only fresh `FRESH_PLAN_FILES` from the planner or manual branch. For a planner handoff, derive that list from the typed `PLANNER_RETURN`; for a main-context branch, build an orchestrator-owned `gpd return skeleton --role planner --status completed` with one `--file` entry per newly written plan. Then run the planner child_gate tuple once; all files are readable `${PHASE_DIR}/*-PLAN.md` paths, every file passes `gpd validate plan-contract`, and every file passes the structured plan preflight validator, or the route is `status: blocked`, not `planned_ready` / `gpd:execute-phase`.
+Before checker/final status, validate only fresh `FRESH_PLAN_FILES` from the planner or manual branch. For a planner handoff, derive that list from the typed `PLANNER_RETURN`; for a main-context branch, build an orchestrator-owned `gpd return skeleton --role planner --status completed` with one `--file` entry per newly written plan. Then run the planner child_output_check tuple once; all files are readable `${PHASE_DIR}/*-PLAN.md` paths, every file passes `gpd validate plan-contract`, and every file passes the structured plan preflight validator, or the route is `status: blocked`, not `planned_ready` / `gpd:execute-phase`.
 
 ## 9b. Handle Planner Checkpoint
 
@@ -144,7 +144,7 @@ Before checker/final status, validate only fresh `FRESH_PLAN_FILES` from the pla
 
 If the planner returns `gpd_return.status: checkpoint`, present the checkpoint to the user, collect the response, and spawn a fresh `gpd-planner` continuation handoff with the updated context. Keep this path distinct from checker-driven revision.
 
-Before continuing, rerun the planner `child_gate`. If the planner continuation changes the plans, re-run the explicit plan-contract and plan-preflight validation against the refreshed `gpd_return.files_written` set before checker review.
+Before continuing, rerun the planner `child_output_check`. If the planner continuation changes the plans, re-run the explicit plan-contract and plan-preflight validation against the refreshed `gpd_return.files_written` set before checker review.
 
 Only after the planner returns `completed` should the workflow advance to checker review.
 

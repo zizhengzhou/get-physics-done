@@ -118,13 +118,13 @@ task(
 )
 ```
 
-Keep this local checker gate tuple with the handoff. Run this `child_gate` only
+Keep this local checker gate tuple with the handoff. Run this `child_output_check` only
 after `CHECKER_RETURN` exists; shared acceptance and continuation rules live in
-`references/orchestration/child-artifact-gate.md` and
+`references/orchestration/child-output-validation.md` and
 `references/orchestration/continuation-boundary.md`.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "plan_checker_review"
   role: "gpd-plan-checker"
   return_profile: "checker"
@@ -136,14 +136,14 @@ child_gate:
     - "files_written: []"
     - "blocked_plans empty for completed status"
   applicator: none
-  failure_route: "fail_closed_or_manual_review | repair_prompt_once | revision_loop_or_fail_closed"
-  status_route:
+  on_failure: "fail_closed_or_manual_review | repair_prompt_once | revision_loop_or_fail_closed"
+  on_status:
     checkpoint: "record partial approval then revision loop or fresh continuation"
     blocked: "revision loop or manual review"
     failed: "revision loop or manual review"
 ```
 
-Non-completed checker returns use `status_route` in `checker_return_routing`.
+Non-completed checker returns use `on_status` in `checker_return_routing`.
 
 Stop this event after the checker call. Continue to `checker_return_routing`
 only when the runtime has a checker spawn error or a fenced `CHECKER_RETURN`.

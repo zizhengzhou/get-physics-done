@@ -87,7 +87,7 @@ executable_gate:
     - review_gate latest-round checks
     - paper-build manuscript-root refresh
   applicator: arxiv-package validator materialization
-  failure_route: response_gate/review_gate/manuscript_preflight/package stop; route response freshness back to gpd:peer-review
+  on_failure: response_gate/review_gate/manuscript_preflight/package stop; route response freshness back to gpd:peer-review
 ```
 
 ```bash

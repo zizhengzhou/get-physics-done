@@ -34,10 +34,10 @@ If a diagnosed gap is specifically an uncertainty or error-propagation gap, load
 
 Set `GAP_PLANNER_HANDOFF_STARTED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")` immediately before spawning.
 
-Run this `child_gate`; shared gate and continuation rules live in `references/orchestration/child-artifact-gate.md` and `references/orchestration/continuation-boundary.md`.
+Run this `child_output_check`; shared gate and continuation rules live in `references/orchestration/child-output-validation.md` and `references/orchestration/continuation-boundary.md`.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "verify_work_gap_planner"
   role: "gpd-planner"
   return_profile: "planner"
@@ -53,14 +53,14 @@ child_gate:
     - "gpd validate plan-contract <each fresh gap plan>"
     - "gpd validate plan-preflight <each fresh gap plan>"
   applicator: none
-  failure_route: "fail_closed -> gpd:plan-phase ${phase_number} --gaps | repair_prompt_once | fresh_gap_planner_continuation"
-  status_route:
+  on_failure: "fail_closed -> gpd:plan-phase ${phase_number} --gaps | repair_prompt_once | fresh_gap_planner_continuation"
+  on_status:
     checkpoint: "fresh gap-planner continuation after user response"
     blocked: "gpd:plan-phase ${phase_number} --gaps"
     failed: "retry gap planner or gpd:plan-phase ${phase_number} --gaps"
 ```
 
-If the planner fails or returns an error, stay fail-closed; do not use preexisting PLAN files as success. Primary route: `gpd:plan-phase ${phase_number} --gaps`.
+If the planner fails or returns an error, do not accept a preexisting PLAN file as a successful result. Primary next action: `gpd:plan-phase ${phase_number} --gaps`.
 </step>
 
 <step name="verify_gap_plans">
@@ -70,10 +70,10 @@ Display a compact "Verifying fix plans" status, then spawn `gpd-plan-checker` as
 
 Set `GAP_CHECKER_HANDOFF_STARTED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")` immediately before spawning.
 
-Run this `child_gate`; shared gate and continuation rules live in `references/orchestration/child-artifact-gate.md` and `references/orchestration/continuation-boundary.md`.
+Run this `child_output_check`; shared gate and continuation rules live in `references/orchestration/child-output-validation.md` and `references/orchestration/continuation-boundary.md`.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "verify_work_gap_plan_checker"
   role: "gpd-plan-checker"
   return_profile: "checker"
@@ -85,8 +85,8 @@ child_gate:
     - "approved_plans and blocked_plans reconcile to fresh gap plans"
     - "files_written: []"
   applicator: none
-  failure_route: "manual_review_or_fail_closed | repair_prompt_once | fail_closed | revision_loop_or_fail_closed"
-  status_route:
+  on_failure: "manual_review_or_fail_closed | repair_prompt_once | fail_closed | revision_loop_or_fail_closed"
+  on_status:
     checkpoint: "record approved/blocked plans for gap revision"
     blocked: "gpd:plan-phase ${phase_number} --gaps"
     failed: "retry or manual revision"
@@ -149,7 +149,7 @@ gpd --raw state record-verification --phase "${phase_number}"
 
 `record-verification` uses the canonical status reader (`passed` -> `Verified`; canonical non-passed -> `Blocked`; missing/unparseable/unknown fails closed). Do not pass `--status`; never parallelize state mutation with validation.
 
-Present the summary of passed, issue, and skipped checks. Do not relax verifier fail-closed results.
+Present the summary of passed, issue, and skipped checks. Do not override unresolved verifier results.
 
 End with `## > Next Up`:
 

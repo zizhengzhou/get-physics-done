@@ -114,14 +114,14 @@ Tasks:
 
 Write audit report to ${PAPER_DIR}/CITATION-AUDIT.md
 
-Return a typed `gpd_return` envelope for the `write_paper_bibliographer` child_gate. Always list `${PAPER_DIR}/CITATION-AUDIT.md` and `GPD/references-status.json` in `gpd_return.files_written`; list `{ACTIVE_BIBLIOGRAPHY_PATH}` only when the bibliography file changed. The active bibliography file must exist on disk before the bibliography pass is accepted."
+Return a typed `gpd_return` envelope for the `write_paper_bibliographer` child_output_check. Always list `${PAPER_DIR}/CITATION-AUDIT.md` and `GPD/references-status.json` in `gpd_return.files_written`; list `{ACTIVE_BIBLIOGRAPHY_PATH}` only when the bibliography file changed. The active bibliography file must exist on disk before the bibliography pass is accepted."
 )
 ```
 
 Bibliographer child gate:
 
 ```yaml
-child_gate:
+child_output_check:
   id: "write_paper_bibliographer"
   role: "gpd-bibliographer"
   return_profile: "bibliographer"
@@ -140,7 +140,7 @@ child_gate:
     - "gpd paper-build refresh emits ${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json"
     - "bibliography_audit_clean before strict review"
   applicator: "none"
-  failure_route: "stage-recovery-gate -> retry bibliographer | main-context audit | stop unverified"
+  on_failure: "stage-recovery-gate -> retry bibliographer | main-context audit | stop unverified"
 ```
 
 Do not mark bibliography verification complete or proceed to strict review,

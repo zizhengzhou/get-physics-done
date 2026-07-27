@@ -7,7 +7,7 @@ The active authority is selected by `sync-state-stage-manifest.json`.
 Do not load this index as a stage authority.
 
 - `sync_bootstrap` -> `workflows/sync-state/sync-bootstrap.md`
-  State-file existence detection, current-workspace reentry policy, fail-closed bad-backup routing, and recovery path selection.
+  State-file existence detection, current-workspace reentry policy, read-only handling of unusable backups, and recovery path selection.
 - `single_source_recovery` -> `workflows/sync-state/single-source-recovery.md`
   Missing-file regeneration through the tested backend repair path.
 - `conflict_analysis` -> `workflows/sync-state/conflict-analysis.md`

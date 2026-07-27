@@ -75,7 +75,7 @@ authoritative.
   set; none may bypass the stage.
 - Proof-bearing tasks require proof/assumption/claim-trace modules in
   verification or publication stages. Exploration stages may load lighter
-  variants, but proof gates stay fail-closed once claims are being checked.
+  variants, but proof checks must reject unresolved claims once formal verification begins.
 - Numerical or computational tasks require convergence, uncertainty,
   reproducibility, benchmark, or analytic-limit modules when numerical claims
   are verified or published.

@@ -13,7 +13,7 @@ separate sweep and must be documented explicitly.
 <references>
 Use `{GPD_INSTALL_DIR}/references/analysis/physics-validation-recipes.md` for
 feature-detection, failed-point, adaptive-refinement, and report-table recipes.
-Use `references/orchestration/child-artifact-gate.md` for child-return artifact
+Use `references/orchestration/child-output-validation.md` for child-return artifact
 acceptance and `references/orchestration/continuation-boundary.md` if a wave
 must stop at a fresh continuation boundary.
 </references>
@@ -172,7 +172,7 @@ Success checks: parameter set; identical methodology used; result JSON written; 
 ```
 
 For each child return, apply the local child gate tuple using
-`references/orchestration/child-artifact-gate.md`: expected artifacts are the
+`references/orchestration/child-output-validation.md`: expected artifacts are the
 point JSON and point SUMMARY, allowed roots are `${SWEEP_RESULTS_DIR}` and
 `${SWEEP_DOC_DIR}`, freshness is after spawn, validators require readable JSON,
 finite observable values for completed points, and valid SUMMARY. Route

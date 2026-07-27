@@ -86,7 +86,7 @@ Write plan to `${QUICK_DIR}/${next_num}-PLAN.md`. Return the planner handoff; co
 ```
 
 ```yaml
-child_gate:
+child_output_check:
   id: "quick_planner_plan"
   role: "gpd-planner"
   return_profile: "planner"
@@ -100,8 +100,8 @@ child_gate:
     - "readable artifact check"
     - "gpd validate plan-preflight <PLAN.md> when tool_requirements is non-empty"
   applicator: none
-  failure_route: "retry planner | explicit main-context fallback with its own return | abort"
-  status_route:
+  on_failure: "retry planner | explicit main-context fallback with its own return | abort"
+  on_status:
     checkpoint: "fresh planner continuation after user response"
     blocked: "retry planner, main-context planning, or abort"
     failed: "retry planner, main-context planning, or abort"
@@ -158,7 +158,7 @@ Manuscript proof review status: {derived_manuscript_proof_review_status}
 ```
 
 ```yaml
-child_gate:
+child_output_check:
   id: "quick_executor_summary"
   role: "gpd-executor"
   return_profile: "executor"
@@ -173,8 +173,8 @@ child_gate:
   applicator:
     command: "gpd apply-return-updates \"${QUICK_DIR}/${next_num}-SUMMARY.md\""
     require_passed_true: true
-  failure_route: "retry executor | explicit main-context fallback with its own return | abort"
-  status_route:
+  on_failure: "retry executor | explicit main-context fallback with its own return | abort"
+  on_status:
     checkpoint: "fresh executor continuation after user response"
     blocked: "retry executor, main-context execution, or abort"
     failed: "retry executor, main-context execution, or abort"

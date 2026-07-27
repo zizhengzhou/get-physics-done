@@ -110,7 +110,7 @@ CONFIRMED_CONTRACT_HASH=$(echo "$ALIGNMENT_STATUS" | gpd json get .confirmed_con
 CONFIRMED_CONTEXT_HASH=$(echo "$ALIGNMENT_STATUS" | gpd json get .confirmed_context_hash --default null)
 ```
 
-**Fingerprint gate:** fail closed if either fingerprint command fails or resolves to an empty value before rendering the prompt or recording confirmation. Do not compare blank hashes, suppress the gate, or call `gpd contract record-alignment` on this path.
+**Fingerprint check:** stop without recording confirmation if either fingerprint command fails or resolves to an empty value before rendering the prompt. Do not compare blank hashes, suppress the check, or call `gpd contract record-alignment` on this path.
 
 ```bash
 if [ -z "$CONTRACT_HASH" ] || [ -z "$CONTEXT_HASH" ]; then

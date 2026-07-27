@@ -17,7 +17,7 @@ def _read(path: Path) -> str:
 def test_literature_review_workflow_routes_on_typed_status_and_artifact_gate() -> None:
     workflow = workflow_authority_text(WORKFLOWS_DIR, "literature-review")
 
-    assert "references/orchestration/child-artifact-gate.md" in workflow
+    assert "references/orchestration/child-output-validation.md" in workflow
     assert "references/orchestration/continuation-boundary.md" in workflow
     assert "GPD/literature/{slug}-REVIEW.md" in workflow
     assert "GPD/literature/{slug}-CITATION-SOURCES.json" in workflow

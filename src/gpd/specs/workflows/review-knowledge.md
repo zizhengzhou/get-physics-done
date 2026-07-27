@@ -7,7 +7,7 @@ This workflow owns the review/promotion half of the knowledge-doc lifecycle only
 - validate the current knowledge document and its frontmatter/body snapshot
 - write a deterministic review artifact under `GPD/knowledge/reviews/`
 - update the knowledge document status and review metadata
-- fail closed when approval is stale or the target is ambiguous
+- do not approve when prior approval is stale or the target is ambiguous
 
 This workflow does not claim runtime ingestion into planner/verifier/executor context, and it does not implement full supersession orchestration.
 

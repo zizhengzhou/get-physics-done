@@ -1,11 +1,11 @@
-"""Assertions for fail-closed proof redteam workflow wiring."""
+"""Assertions for conservative independent proof-audit workflow wiring."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from gpd.adapters.install_utils import expand_at_includes
-from tests.lifecycle_contract_test_support import artifact_paths, child_gate_from_text
+from tests.lifecycle_contract_test_support import artifact_paths, child_output_check_from_text
 from tests.lifecycle_contract_test_support import (
     assert_forbidden_lifecycle_prose as _assert_absent,
 )
@@ -55,39 +55,30 @@ def _execute_phase_stage_text(name: str) -> str:
     return (WORKFLOWS_DIR / "execute-phase" / name).read_text(encoding="utf-8")
 
 
-def test_plan_and_execute_phase_require_proof_redteam_gates() -> None:
+def test_plan_and_execute_phase_preserve_proof_requirements_without_automatic_proof_dispatch() -> None:
     plan_phase = _read("plan-phase.md")
     execute_phase = _read("execute-phase.md")
 
-    _assert_machine(
+    _assert_semantic(
         plan_phase,
-        "plan-phase proof redteam planning gate tokens",
-        "## 1.5 Proof-Obligation Planning Gate",
-        "`--skip-verify`",
-        "{plan_id}-PROOF-REDTEAM.md",
-    )
-
-    _assert_machine(
-        execute_phase,
-        "execute-phase proof redteam gate machine tokens",
-        '<step name="detect_proof_obligation_work">',
-        PROOF_GATE_PATH,
-        "autonomy=yolo",
-        "{plan_id}-PROOF-REDTEAM.md",
-        "`gpd-check-proof`",
-        'subagent_type="gpd-check-proof"',
+        "plan-phase proof specification",
+        "Proof work states claim",
+        "hypotheses/domain",
+        "conclusion",
+        "independent audit",
     )
     _assert_semantic(
         execute_phase,
-        "execute-phase proof bypass settings do not waive proof verification",
-        "proof-bearing",
-        "generic post-execution verifier is disabled",
-        "proof verification still runs",
-        "fail-closed gate before wave success",
+        "execute-phase user-selected proof check",
+        "Independent post-execution check",
+        "offer proof, mathematics, numerical, physics, convention, and regression",
+        "Confirm the selected set",
+        "run only it",
     )
+    assert "gpd-check-proof" not in execute_phase
 
 
-def test_verification_workflows_fail_closed_on_missing_proof_coverage() -> None:
+def test_verification_workflows_reject_missing_proof_coverage() -> None:
     verify_phase_raw = _read("verify-phase.md")
     verify_work_raw = _read("verify-work.md")
     derive_equation_raw = _read("derive-equation.md")
@@ -97,7 +88,7 @@ def test_verification_workflows_fail_closed_on_missing_proof_coverage() -> None:
 
     assert PROOF_GATE_REF not in verify_phase_raw
     assert PROOF_GATE_PATH in verify_phase_raw
-    assert PROOF_GATE_REF in verify_work_raw
+    assert PROOF_GATE_REF not in verify_work_raw
     assert PROOF_GATE_REF in derive_equation_raw
 
     _assert_semantic(
@@ -126,18 +117,12 @@ def test_verification_workflows_fail_closed_on_missing_proof_coverage() -> None:
 
     _assert_semantic(
         verify_work,
-        "verify-work proof flags cannot waive canonical artifact",
-        "For proof-bearing work",
-        "canonical `*-PROOF-REDTEAM.md` artifact",
-        "missing/stale/malformed/not `passed`",
+        "verify-work user-confirmed proof audit",
+        "C. Mathematics or proof audit",
+        "Do not execute or delegate checks until the user selects A",
+        "Record each proof check as passed, failed, blocked, or not selected",
     )
-    _assert_machine(
-        verify_work,
-        "verify-work proof critic handoff tokens",
-        "CHECK_PROOF_MODEL=$(gpd resolve-model gpd-check-proof)",
-        'task(\n  subagent_type="gpd-check-proof"',
-    )
-    _assert_semantic(verify_work, "verify-work proof floor remains mandatory", "additional mandatory floor applies")
+    assert "gpd-check-proof" not in verify_work
 
     _assert_machine(
         derive_equation,
@@ -150,16 +135,16 @@ def test_verification_workflows_fail_closed_on_missing_proof_coverage() -> None:
     )
     _assert_semantic(
         derive_equation,
-        "derive-equation proof-bearing derivations fail closed",
+        "derive-equation rejects incomplete proof-bearing derivations",
         "Proof-bearing derivations",
-        "fail closed",
+        "do not accept",
     )
 
 
-def test_execute_phase_proof_critic_child_gate_preserves_local_machine_contract() -> None:
+def test_execute_phase_proof_critic_child_output_check_preserves_local_machine_contract() -> None:
     proof_dispatch = _execute_phase_stage_text("proof-critic-dispatch.md")
-    gate = child_gate_from_text(proof_dispatch, "proof_critic_wave_audit")
-    failure_route = {failure.value: route for failure, route in gate.failure_route.items()}
+    gate = child_output_check_from_text(proof_dispatch, "proof_critic_wave_audit")
+    on_failure = {failure.value: route for failure, route in gate.on_failure.items()}
 
     _assert_machine(
         proof_dispatch,
@@ -174,12 +159,12 @@ def test_execute_phase_proof_critic_child_gate_preserves_local_machine_contract(
     assert gate.freshness is not None
     assert gate.freshness.marker == "$PROOF_HANDOFF_STARTED_AT"
     assert gate.write_allowlist == ("{phase_dir}/{plan_id}-PROOF-REDTEAM.md",)
-    assert gate.status_route["checkpoint"] == "checkpoint_resume"
-    assert gate.status_route["blocked"] == "wave_failure_menu"
-    assert gate.status_route["failed"] == "wave_failure_menu"
-    assert failure_route["return_missing"] == "repair_prompt_once"
-    assert failure_route["artifact_path_repairable"] == "repair_path_once"
-    assert failure_route["applicator_failed"] == "wave_failure_menu"
+    assert gate.on_status["checkpoint"] == "checkpoint_resume"
+    assert gate.on_status["blocked"] == "wave_issue_options"
+    assert gate.on_status["failed"] == "wave_issue_options"
+    assert on_failure["return_missing"] == "repair_prompt_once"
+    assert on_failure["artifact_path_repairable"] == "repair_path_once"
+    assert on_failure["applicator_failed"] == "wave_issue_options"
     assert any(
         "gpd validate proof-redteam {phase_dir}/{plan_id}-PROOF-REDTEAM.md" in validator
         for validator in gate.validators
@@ -188,7 +173,7 @@ def test_execute_phase_proof_critic_child_gate_preserves_local_machine_contract(
 
 
 def test_proof_redteam_handoffs_delegate_checkpoint_semantics_to_shared_contracts() -> None:
-    workflow_names = ("derive-equation.md", "execute-phase.md", "verify-phase.md", "verify-work.md")
+    workflow_names = ("derive-equation.md", "verify-phase.md")
 
     combined = "\n".join((*(_read(name) for name in workflow_names), _peer_review_stage_text("panel-stages.md")))
 
@@ -202,9 +187,8 @@ def test_proof_redteam_handoffs_delegate_checkpoint_semantics_to_shared_contract
         combined,
         "proof-redteam handoffs use shared child return semantics",
         "proof-redteam protocol",
+        "gpd_return",
         "one-shot return semantics",
-        "typed proof-redteam handoff contract",
-        "shared verification child-return contract",
     )
 
 
@@ -215,15 +199,7 @@ def test_quick_publication_and_settings_surfaces_block_proof_bypass() -> None:
     peer_review_raw = _peer_review_stage_text()
     settings = _read("settings.md")
 
-    _assert_semantic(
-        quick,
-        "quick blocks proof obligation bypass",
-        "Quick mode",
-        "must not produce",
-        "theorem-style",
-        "proof_obligation",
-        "blocked pending the full proof-redteam workflow",
-    )
+    _assert_semantic(quick, "quick promotes proof-bearing work", "Promote proof-bearing", "Choose a proof, math")
 
     _assert_semantic(
         write_paper,
@@ -290,7 +266,7 @@ def test_quick_publication_and_settings_surfaces_block_proof_bypass() -> None:
     )
 
 
-def test_peer_review_final_decision_guardrail_requires_same_round_proof_redteam() -> None:
+def test_peer_review_final_decision_requirement_requires_same_round_proof_redteam() -> None:
     peer_review = _expanded_peer_review_stage_text("panel-stages.md", "final-adjudication.md")
     reliability = (SPECS_DIR / "references/publication/peer-review-reliability.md").read_text(encoding="utf-8")
 
@@ -312,15 +288,15 @@ def test_peer_review_final_decision_guardrail_requires_same_round_proof_redteam(
         "not a substitute",
         "same-round proof-redteam clearance",
         "strict final-decision validator",
-        "favorable decision guardrail",
+        "favorable decision requirement",
     )
     _assert_semantic(
         reliability,
         "peer review reliability requires selected root and strict final-decision proof clearance",
         "same selected review root",
         "stage-review validation alone",
-        "does not clear",
-        "same-round proof-redteam policy",
+        "does not satisfy",
+        "same-round proof-audit requirement",
     )
 
 
@@ -344,18 +320,12 @@ def test_proof_obligation_detection_distinguishes_generic_manuscript_claims() ->
         "Require theorem/proof/formal metadata",
     )
 
-    _assert_machine(
-        "\n".join((quick, peer_review)),
-        "quick and peer-review claim classification field tokens",
-        "ProjectContract `claim_kind: claim`",
-        "Paper `ClaimRecord.claim_kind: claim`",
-    )
+    _assert_machine(peer_review, "peer-review claim classification field token", "Paper `ClaimRecord.claim_kind: claim`")
     _assert_semantic(
         quick,
         "quick reroute distinguishes generic claims from proof obligations",
-        "generic manuscript or task",
-        "claim",
-        "not enough by itself",
-        "theorem/proof/formal metadata",
-        "proof_obligation",
+        "generic use of the word \"claim\"",
+        "not proof-bearing by itself",
+        "explicit theorem, lemma, proposition, proof obligation",
+        "hypothesis-to-conclusion structure",
     )

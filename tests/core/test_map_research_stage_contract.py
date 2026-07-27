@@ -87,7 +87,7 @@ def test_map_research_workflow_uses_project_rooted_map_targets_for_side_effects(
                 "spawn only slices",
                 "selected documents",
                 "unselected map",
-                "fail closed",
+                "stop and report any unexpected write",
             ),
         ),
     )

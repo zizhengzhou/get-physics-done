@@ -5,7 +5,7 @@ Run at most one autonomous gap-closure attempt, then re-enter verification routi
 <stage_scope>
 Stage id: `gap_route`. This stage owns only the optional autonomous gap retry after `verification_route` reports canonical `gaps_found`.
 
-`plan-phase`, `execute-phase`, and `verify-work` own gap planning, gap-only execution, verifier policy, and verification report status. Autonomous owns the retry bound and fail-closed routing.
+`plan-phase`, `execute-phase`, and `verify-work` own gap planning, gap-only execution, verifier policy, and verification report status. Autonomous owns the retry bound and the response when evidence remains insufficient.
 </stage_scope>
 
 <routing_contract>

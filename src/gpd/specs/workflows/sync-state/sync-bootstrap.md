@@ -1,5 +1,5 @@
 <purpose>
-Bootstrap `gpd:sync-state` with deterministic, fail-closed routing for
+Bootstrap `gpd:sync-state` with deterministic handling of
 `STATE.md`, `state.json`, and `state.json.bak`. `state.json` is authoritative
 for structured fields; `STATE.md` is the projection and only becomes a recovery
 source when JSON is missing or unreadable.
@@ -38,7 +38,7 @@ the shell launch directory. `init_root_policy` and `project_reentry_guidance`
 are authoritative: sync-state is current-workspace-only and must not inspect or repair a recent project from another folder. Do not re-probe `GPD/STATE.md`,
 `GPD/state.json`, or `GPD/state.json.bak` by hand during routing.
 
-If init reports `corrupt_state_bad_backup` / `unrecoverable_state_pair`, fail closed: stop in read-only diagnosis, writes none, no `state repair-sync`, backup promotion, or state rewrite. Offer only `gpd:health`, manual repair, and `gpd:export-logs`.
+If init reports `corrupt_state_bad_backup` / `unrecoverable_state_pair`, stop in read-only diagnosis: write nothing, and do not run `state repair-sync`, promote a backup, or rewrite state. Offer only `gpd:health`, manual repair, and `gpd:export-logs`.
 
 **If `state_md_exists` and `state_json_exists` are both false, and `state_json_backup_exists` is true:**
 

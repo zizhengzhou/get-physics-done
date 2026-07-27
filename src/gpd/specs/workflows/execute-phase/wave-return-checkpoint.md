@@ -34,7 +34,7 @@ Read only the runtime `gpd_return.status` first. Do not run completed-artifact v
 
 | Runtime status | Route |
 | --- | --- |
-| `completed` | Continue to `completed_executor_return_gate` for the child_gate and applicator. |
+| `completed` | Continue to `completed_executor_return_gate` for the child_output_check and applicator. |
 | `checkpoint` | Route to `checkpoint_resume` for parent-owned resume-file creation and durable checkpoint application; do not run completed-artifact validators. |
 | `blocked` | Route to `wave_failure_menu`. |
 | `failed` | Route to `wave_failure_menu`. |
@@ -42,10 +42,10 @@ Read only the runtime `gpd_return.status` first. Do not run completed-artifact v
 </step>
 
 <step name="completed_executor_return_gate">
-For every executor return classified as `completed`, run the local child artifact gate before success. Git commits and files are recovery evidence only until this gate passes and the canonical applicator reports `passed: true`; git commits are partial evidence only.
+For every executor return classified as `completed`, run local child output validation before success. Git commits and files are recovery evidence only until validation passes and the canonical applicator reports `passed: true`; git commits are partial evidence only.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "wave_executor_plan_result"
   profile: "execute.executor_summary.v1"
   artifact:

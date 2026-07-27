@@ -1,6 +1,6 @@
 ---
 name: gpd:write-paper
-description: Structure and write a physics paper from project research results or a bounded external-authoring intake
+description: Structure and write a physics paper from project research results or a bounded explicit authoring input
 argument-hint: "[--intake path/to/write-paper-authoring-input.json]"
 context_mode: project-aware
 command-policy:
@@ -138,7 +138,7 @@ Project manuscript context or intake: $ARGUMENTS
 
 Use only the two frontmatter-authorized lanes: project-backed authoring, or the
 explicit `--intake path/to/write-paper-authoring-input.json` external-authoring
-manifest. External authoring is fail-closed: no workspace mining,
+manifest. External authoring does not proceed without a valid manifest: no workspace mining,
 positional-folder discovery, or `PAPER-CONFIG.json` as intake. Boundary
 reference: `{GPD_INSTALL_DIR}/references/publication/publication-pipeline-modes.md`.
 Stage 1 owns validation, manuscript-root binding, and durable

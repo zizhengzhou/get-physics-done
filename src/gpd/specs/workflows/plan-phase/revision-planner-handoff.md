@@ -60,12 +60,12 @@ task(
 )
 ```
 
-Run this `child_gate`; shared gate and continuation rules live in
-`references/orchestration/child-artifact-gate.md` and
+Run this `child_output_check`; shared gate and continuation rules live in
+`references/orchestration/child-output-validation.md` and
 `references/orchestration/continuation-boundary.md`.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "planner_revision"
   role: "gpd-planner"
   return_profile: "planner"
@@ -81,19 +81,19 @@ child_gate:
     - "gpd validate plan-contract <each fresh plan>"
     - "gpd validate plan-preflight <each fresh plan>"
   applicator: none
-  failure_route: "retry_revision_planner_or_manual_revision_or_force_decision | repair_prompt_once | fail_closed | retry_once | repair_path_once | recheck_or_manual_decision"
-  status_route:
+  on_failure: "retry_revision_planner_or_manual_revision_or_force_decision | repair_prompt_once | fail_closed | retry_once | repair_path_once | recheck_or_manual_decision"
+  on_status:
     checkpoint: "fresh revision-planner continuation after user response"
     blocked: "retry, manual revision, or force decision"
     failed: "retry, manual revision, or force decision"
 ```
 
-Non-completed: use `status_route`.
+Non-completed: use `on_status`.
 
 **If the revision planner agent fails to spawn or returns an error:** Do not
 proceed to re-check just because revised `PLAN.md` files exist on disk. Treat
 them as incomplete until `planner_revision` passes. If no accepted revision
-return is available, keep the loop fail-closed and offer: 1) Retry revision
+return is available, keep the plan unresolved and offer: 1) Retry revision
 planner, 2) Apply revisions manually in the main context using checker
 feedback, 3) Force proceed with current plans despite checker issues.
 

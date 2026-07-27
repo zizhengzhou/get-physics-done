@@ -1,7 +1,7 @@
 <purpose>Create user-approved PLAN.md files in the current thread. Do not
 invoke `gpd-planner`.</purpose>
 
-<scientific_contract>Fix objective, assumptions, conventions, deliverables,
+<scientific_contract>Fix objective, assumptions, conventions, expected outputs,
 dependencies, evidence, and acceptance criteria; leave suggested methods
 adaptable unless authority or the user fixes them.</scientific_contract>
 
@@ -14,6 +14,11 @@ Resolve the requested or next unplanned phase with
 state, a non-authoritative project contract, roadmap/state conflict, convention
 conflict, or unresolved user decisions. Never overwrite, stash, reset, or hide
 user work.
+
+Treat `project_contract` as approved scope only when
+`project_contract_gate.authoritative` is true. Otherwise stop before planning,
+surface `project_contract_load_info` and `project_contract_validation`, and ask
+for contract repair.
 
 Read the ROADMAP entry, approved CONTEXT.md, required prior outputs, active
 conventions, relevant prior SUMMARY/VERIFICATION, benchmark/reference anchors,
@@ -28,7 +33,7 @@ scientific acceptance contract.
 Do not spawn a planner. Draft the smallest sufficient plan and separate:
 
 1. **Fixed requirements**: decisions, assumptions, conventions, inputs,
-   deliverables, exclusions, decisive comparisons, acceptance criteria, and
+   expected outputs, exclusions, decisive comparisons, acceptance criteria, and
    validation evidence.
 2. **Suggested approach**: methods, order, tools, numerical strategy, and
    optional child boundaries; leave these adaptable.
@@ -48,7 +53,7 @@ Plan checking is not automatic. Ask:
 
 ```text
 Question 1
-Topic: Plan review route
+Topic: Plan review choice
 Description & target: Decide whether the draft needs an independent check.
 Options:
 A. Review and decide now without a checker (Recommended for routine work)

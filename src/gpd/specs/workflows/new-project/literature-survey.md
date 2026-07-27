@@ -233,7 +233,7 @@ shared_state_policy: return_only
 **Scout child gate:**
 
 ```yaml
-child_gate:
+child_output_check:
   id: "literature_scouts"
   role: "gpd-project-researcher"
   return_profile: "researcher"
@@ -250,11 +250,11 @@ child_gate:
     - "gpd validate handoff-artifacts - --expected GPD/literature/{FILE} --allowed-root GPD/literature --require-status completed --require-files-written --fresh-after \"$SCOUT_HANDOFF_STARTED_AT\""
     - "readable artifact check for GPD/literature/{FILE}"
   applicator: none
-  failure_route: "retry missing scout once | repair prompt once | stop this scout path | repair path once | fail closed | stop survey path | ..."
+  on_failure: "retry missing scout once | repair prompt once | stop this scout path | repair path once | stop without acceptance | stop survey path | ..."
 ```
 
 Route non-completed returns through
-`references/orchestration/child-artifact-gate.md` and
+`references/orchestration/child-output-validation.md` and
 `references/orchestration/continuation-boundary.md`: `checkpoint` -> fresh
 continuation, `blocked` -> surface blocker and stop this scout path, `failed`
 -> retry once then stop. Do not proceed with a partial literature survey,

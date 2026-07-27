@@ -11,14 +11,14 @@ from typing import get_args
 from typer.testing import CliRunner
 
 from gpd.cli import app
-from gpd.core.child_handoff import (
+from gpd.core.child_output import (
     AcceptanceState,
-    ChildGateApplicator,
-    ChildGateArtifact,
-    ChildGateFreshness,
-    ChildGateTuple,
-    render_child_gate_markdown,
-    validate_child_handoff,
+    ChildOutputApplicator,
+    ChildOutputArtifact,
+    ChildOutputFreshness,
+    ChildOutputCheck,
+    render_child_output_check_markdown,
+    validate_child_output,
 )
 from gpd.core.handoff_artifacts import HandoffFailureClass
 from tests.return_skeleton_support import render_gpd_return_block as _return_block
@@ -35,15 +35,15 @@ def _files_only_return_block(files_written: list[str]) -> str:
 
 def _gate(
     *,
-    expected_artifacts: tuple[ChildGateArtifact, ...] = (),
+    expected_artifacts: tuple[ChildOutputArtifact, ...] = (),
     allowed_roots: tuple[str, ...] = (".",),
-    freshness: ChildGateFreshness | None = None,
+    freshness: ChildOutputFreshness | None = None,
     validators: tuple[str, ...] = (),
-    applicator: ChildGateApplicator | None = None,
-    status_route: dict[str, str] | None = None,
+    applicator: ChildOutputApplicator | None = None,
+    on_status: dict[str, str] | None = None,
     write_allowlist: tuple[str, ...] = (),
-) -> ChildGateTuple:
-    return ChildGateTuple(
+) -> ChildOutputCheck:
+    return ChildOutputCheck(
         id="planner_initial_plan",
         role="gpd-planner",
         required_status="completed",
@@ -51,10 +51,10 @@ def _gate(
         allowed_roots=allowed_roots,
         freshness=freshness,
         validators=validators,
-        applicator=applicator or ChildGateApplicator(command="none"),
-        status_route=status_route or {"completed": "accept_success"},
+        applicator=applicator or ChildOutputApplicator(command="none"),
+        on_status=on_status or {"completed": "accept_success"},
         write_allowlist=write_allowlist,
-        failure_route={
+        on_failure={
             "return_missing": "retry_once",
             "return_malformed_repairable": "repair_prompt_once",
             "return_malformed_blocking": "fail_closed",
@@ -69,14 +69,14 @@ def _gate(
     )
 
 
-def _gate_markdown(gate: ChildGateTuple) -> str:
-    return render_child_gate_markdown(gate)
+def _gate_markdown(gate: ChildOutputCheck) -> str:
+    return render_child_output_check_markdown(gate)
 
 
 def test_child_handoff_acceptance_state_values_are_explicit_contract() -> None:
     assert get_args(AcceptanceState) == (
         "failed",
-        "status_routed",
+        "on_statusd",
         "read_only_passed_needs_applicator",
         "accepted",
     )
@@ -87,11 +87,11 @@ def test_child_handoff_accepts_valid_readable_artifact(tmp_path: Path) -> None:
     plan_path.parent.mkdir(parents=True)
     plan_path.write_text("plan\n", encoding="utf-8")
 
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block(["GPD/phases/01-test/01-01-PLAN.md"]),
         _gate(
-            expected_artifacts=(ChildGateArtifact(path="GPD/phases/01-test/01-01-PLAN.md"),),
+            expected_artifacts=(ChildOutputArtifact(path="GPD/phases/01-test/01-01-PLAN.md"),),
             allowed_roots=("GPD/phases/01-test",),
             validators=("readable",),
         ),
@@ -113,7 +113,7 @@ def test_child_handoff_accepts_valid_readable_artifact(tmp_path: Path) -> None:
 
 
 def test_child_handoff_classifies_missing_return_without_mutation(tmp_path: Path) -> None:
-    result = validate_child_handoff(tmp_path, "no return here\n", _gate())
+    result = validate_child_output(tmp_path, "no return here\n", _gate())
 
     assert result.passed is False
     assert result.mutated is False
@@ -128,7 +128,7 @@ def test_child_handoff_classifies_missing_return_without_mutation(tmp_path: Path
 
 
 def test_child_handoff_classifies_malformed_return_without_mutation(tmp_path: Path) -> None:
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _files_only_return_block(["GPD/phases/01-test/01-01-PLAN.md"]),
         _gate(),
@@ -144,11 +144,11 @@ def test_child_handoff_classifies_malformed_return_without_mutation(tmp_path: Pa
 
 
 def test_child_handoff_classifies_missing_artifact_without_mutation(tmp_path: Path) -> None:
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block(["GPD/phases/01-test/01-01-PLAN.md"]),
         _gate(
-            expected_artifacts=(ChildGateArtifact(path="GPD/phases/01-test/01-01-PLAN.md"),),
+            expected_artifacts=(ChildOutputArtifact(path="GPD/phases/01-test/01-01-PLAN.md"),),
             allowed_roots=("GPD/phases/01-test",),
         ),
     )
@@ -169,7 +169,7 @@ def test_child_handoff_classifies_stale_artifact_without_mutation(tmp_path: Path
     stale_time = datetime.now(tz=UTC) - timedelta(hours=2)
     os.utime(plan_path, (stale_time.timestamp(), stale_time.timestamp()))
 
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block(["GPD/phases/01-test/01-01-PLAN.md"]),
         _gate(allowed_roots=("GPD/phases/01-test",)),
@@ -191,13 +191,13 @@ def test_child_handoff_fails_closed_when_tuple_freshness_requires_missing_cutoff
     plan_path.parent.mkdir(parents=True)
     plan_path.write_text("plan\n", encoding="utf-8")
 
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block(["GPD/phases/01-test/01-01-PLAN.md"]),
         _gate(
-            expected_artifacts=(ChildGateArtifact(path="GPD/phases/01-test/01-01-PLAN.md"),),
+            expected_artifacts=(ChildOutputArtifact(path="GPD/phases/01-test/01-01-PLAN.md"),),
             allowed_roots=("GPD/phases/01-test",),
-            freshness=ChildGateFreshness(
+            freshness=ChildOutputFreshness(
                 marker="$PLANNER_HANDOFF_STARTED_AT",
                 require_mtime_at_or_after_marker=True,
             ),
@@ -220,7 +220,7 @@ def test_child_handoff_classifies_outside_root_artifact_without_mutation(tmp_pat
     outside_path.parent.mkdir(parents=True)
     outside_path.write_text("plan\n", encoding="utf-8")
 
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block(["GPD/other/01-01-PLAN.md"]),
         _gate(allowed_roots=("GPD/phases/01-test",)),
@@ -241,11 +241,11 @@ def test_child_handoff_rejects_files_written_outside_write_allowlist(tmp_path: P
     artifact_path.write_text("artifact\n", encoding="utf-8")
     extra_path.write_text("extra\n", encoding="utf-8")
 
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block(["GPD/artifact.md", "GPD/extra.md"]),
         _gate(
-            expected_artifacts=(ChildGateArtifact(path="GPD/artifact.md"),),
+            expected_artifacts=(ChildOutputArtifact(path="GPD/artifact.md"),),
             allowed_roots=("GPD",),
             write_allowlist=("GPD/artifact.md",),
         ),
@@ -266,7 +266,7 @@ def test_child_handoff_classifies_absolute_project_path_as_repairable_without_mu
     plan_path.parent.mkdir(parents=True)
     plan_path.write_text("plan\n", encoding="utf-8")
 
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block([plan_path.as_posix()]),
         _gate(allowed_roots=("GPD/phases/01-test",)),
@@ -286,7 +286,7 @@ def test_child_handoff_classifies_validator_failure_without_mutation(tmp_path: P
     section_path.parent.mkdir(parents=True)
     section_path.write_text("", encoding="utf-8")
 
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block(["paper/intro.tex"]),
         _gate(allowed_roots=("paper",), validators=("paper-section-readable",)),
@@ -308,7 +308,7 @@ def test_child_handoff_rejects_unknown_validator_text_without_execution(tmp_path
     artifact_path.write_text("artifact\n", encoding="utf-8")
     marker = tmp_path / "SHOULD_NOT_EXIST"
 
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block(["GPD/artifact.md"]),
         _gate(validators=(f"sh -c 'touch {marker.as_posix()}'",)),
@@ -325,9 +325,9 @@ def test_child_handoff_rejects_unknown_validator_text_without_execution(tmp_path
 
 def test_child_handoff_routes_valid_non_required_statuses_without_artifact_acceptance(tmp_path: Path) -> None:
     gate = _gate(
-        expected_artifacts=(ChildGateArtifact(path="GPD/phases/01-test/01-01-PLAN.md"),),
+        expected_artifacts=(ChildOutputArtifact(path="GPD/phases/01-test/01-01-PLAN.md"),),
         allowed_roots=("GPD/phases/01-test",),
-        status_route={
+        on_status={
             "completed": "accept_success",
             "checkpoint": "present_checkpoint",
             "blocked": "surface_blocker",
@@ -340,7 +340,7 @@ def test_child_handoff_routes_valid_non_required_statuses_without_artifact_accep
         ("blocked", "surface_blocker"),
         ("failed", "surface_failure"),
     ):
-        result = validate_child_handoff(
+        result = validate_child_output(
             tmp_path,
             _return_block(["GPD/phases/01-test/01-01-PLAN.md"], status=status),
             gate,
@@ -356,18 +356,18 @@ def test_child_handoff_routes_valid_non_required_statuses_without_artifact_accep
         assert result.failures == []
         assert result.checked_files == []
         assert result.status == status
-        assert result.acceptance_state == "status_routed"
-        assert result.status_route_used is True
-        assert result.status_route_reason is not None
-        assert "valid but does not satisfy required success status 'completed'" in result.status_route_reason
-        assert "Artifact, validator, and applicator acceptance were not run" in result.status_route_reason
+        assert result.acceptance_state == "on_statusd"
+        assert result.on_status_used is True
+        assert result.on_status_reason is not None
+        assert "valid but does not satisfy required success status 'completed'" in result.on_status_reason
+        assert "Artifact, validator, and applicator acceptance were not run" in result.on_status_reason
         assert result.selected_route == route
         assert result.next_action_class == route
 
 
 def test_child_handoff_profile_payload_routes_checkpoint_before_artifact_or_applicator(tmp_path: Path) -> None:
     gate_payload = {
-        "child_gate": {
+        "child_output_check": {
             "id": "wave_executor_plan_result",
             "profile": "execute.executor_summary.v1",
             "artifact": "GPD/phases/01-test/01-01-SUMMARY.md",
@@ -376,15 +376,15 @@ def test_child_handoff_profile_payload_routes_checkpoint_before_artifact_or_appl
         }
     }
 
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block(["GPD/phases/01-test/01-01-SUMMARY.md"], status="checkpoint"),
         gate_payload,
     )
 
     assert result.passed is False
-    assert result.acceptance_state == "status_routed"
-    assert result.status_route_used is True
+    assert result.acceptance_state == "on_statusd"
+    assert result.on_status_used is True
     assert result.selected_route == "checkpoint_resume"
     assert result.checked_files == []
     assert result.validator_results == []
@@ -398,13 +398,13 @@ def test_child_handoff_reports_applicator_required_read_only_acceptance_gap(tmp_
     summary_path.parent.mkdir(parents=True)
     summary_path.write_text("summary\n", encoding="utf-8")
 
-    result = validate_child_handoff(
+    result = validate_child_output(
         tmp_path,
         _return_block(["GPD/phases/01-test/01-01-SUMMARY.md"]),
         _gate(
-            expected_artifacts=(ChildGateArtifact(path="GPD/phases/01-test/01-01-SUMMARY.md"),),
+            expected_artifacts=(ChildOutputArtifact(path="GPD/phases/01-test/01-01-SUMMARY.md"),),
             allowed_roots=("GPD/phases/01-test",),
-            applicator=ChildGateApplicator(
+            applicator=ChildOutputApplicator(
                 command="gpd --raw apply-return-updates GPD/phases/01-test/01-01-SUMMARY.md",
                 require_passed_true=True,
             ),
@@ -425,15 +425,15 @@ def test_child_handoff_reports_applicator_required_read_only_acceptance_gap(tmp_
     assert result.failure_classes == [HandoffFailureClass.APPLICATOR_FAILED]
     assert result.failures[0].code == "applicator_required_unrun"
     assert result.selected_route == "fail_closed"
-    assert any("child-handoff validation is read-only; applicator" in warning for warning in result.warnings)
+    assert any("child-output validation is read-only; applicator" in warning for warning in result.warnings)
 
 
-def test_validate_child_handoff_cli_accepts_combined_stdin(tmp_path: Path) -> None:
+def test_validate_child_output_cli_accepts_combined_stdin(tmp_path: Path) -> None:
     artifact_path = tmp_path / "GPD" / "artifact.md"
     artifact_path.parent.mkdir(parents=True)
     artifact_path.write_text("artifact\n", encoding="utf-8")
     gate = _gate(
-        expected_artifacts=(ChildGateArtifact(path="GPD/artifact.md"),),
+        expected_artifacts=(ChildOutputArtifact(path="GPD/artifact.md"),),
         allowed_roots=("GPD",),
         validators=("readable",),
     )
@@ -445,8 +445,8 @@ def test_validate_child_handoff_cli_accepts_combined_stdin(tmp_path: Path) -> No
             "--cwd",
             str(tmp_path),
             "validate",
-            "child-handoff",
-            "--gate",
+            "child-output",
+            "--check",
             "-",
             "--return-file",
             "-",
@@ -467,14 +467,14 @@ def test_validate_child_handoff_cli_accepts_combined_stdin(tmp_path: Path) -> No
     assert payload["selected_route"] == "accept_success"
 
 
-def test_validate_child_handoff_cli_exits_nonzero_when_applicator_required(tmp_path: Path) -> None:
+def test_validate_child_output_cli_exits_nonzero_when_applicator_required(tmp_path: Path) -> None:
     artifact_path = tmp_path / "GPD" / "artifact.md"
     artifact_path.parent.mkdir(parents=True)
     artifact_path.write_text("artifact\n", encoding="utf-8")
     gate = _gate(
-        expected_artifacts=(ChildGateArtifact(path="GPD/artifact.md"),),
+        expected_artifacts=(ChildOutputArtifact(path="GPD/artifact.md"),),
         allowed_roots=("GPD",),
-        applicator=ChildGateApplicator(
+        applicator=ChildOutputApplicator(
             command="gpd --raw apply-return-updates GPD/artifact.md",
             require_passed_true=True,
         ),
@@ -487,8 +487,8 @@ def test_validate_child_handoff_cli_exits_nonzero_when_applicator_required(tmp_p
             "--cwd",
             str(tmp_path),
             "validate",
-            "child-handoff",
-            "--gate",
+            "child-output",
+            "--check",
             "-",
             "--return-file",
             "-",

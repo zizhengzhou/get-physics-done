@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from gpd.core.child_handoff import ChildGateTuple, child_gate_tuple_from_payload
+from gpd.core.child_output import ChildOutputCheck, child_output_check_from_payload
 from tests import new_project_stage_contract_support as stage_contract_module
 from tests.assertion_taxonomy_support import (
     FragmentMode,
@@ -70,19 +70,19 @@ def _tagged_blocks(text: str, tag: str) -> list[str]:
         cursor = end + len(f"</{tag}>")
 
 
-def _child_gate(source: str, gate_id: str) -> ChildGateTuple:
+def _child_output_check(source: str, check_id: str) -> ChildOutputCheck:
     for block in source.split("```yaml")[1:]:
         yaml_text = block.split("```", 1)[0]
         payload = yaml.safe_load(yaml_text)
         if not isinstance(payload, dict):
             continue
-        child_gate = payload.get("child_gate")
-        if isinstance(child_gate, dict) and child_gate.get("id") == gate_id:
-            return child_gate_tuple_from_payload(payload)
-    raise AssertionError(f"missing child gate {gate_id}")
+        child_output_check = payload.get("child_output_check")
+        if isinstance(child_output_check, dict) and child_output_check.get("id") == check_id:
+            return child_output_check_from_payload(payload)
+    raise AssertionError(f"missing child gate {check_id}")
 
 
-def _artifact_paths(gate: ChildGateTuple) -> tuple[str, ...]:
+def _artifact_paths(gate: ChildOutputCheck) -> tuple[str, ...]:
     return tuple(artifact.path for artifact in gate.expected_artifacts)
 
 
@@ -386,11 +386,11 @@ def test_new_project_minimal_roadmap_contract_is_direct_not_staged_handoff() -> 
     assert "gpd-roadmapper" not in workflow_text
 
 
-def test_new_project_post_scope_child_gates_preserve_artifact_contracts() -> None:
+def test_new_project_post_scope_child_output_checks_preserve_artifact_contracts() -> None:
     workflow_text = _read_new_project_authority()
-    scouts = _child_gate(workflow_text, "literature_scouts")
-    roadmapper = _child_gate(workflow_text, "project_roadmapper")
-    notation = _child_gate(workflow_text, "notation_conventions")
+    scouts = _child_output_check(workflow_text, "literature_scouts")
+    roadmapper = _child_output_check(workflow_text, "project_roadmapper")
+    notation = _child_output_check(workflow_text, "notation_conventions")
 
     assert _artifact_paths(scouts) == (
         "GPD/literature/PRIOR-WORK.md",
@@ -474,11 +474,11 @@ def test_new_project_notation_spawn_model_and_recovery_contract_are_conditional(
     assert_prompt_contracts(
         workflow_text,
         semantic_anchor(
-            "notation recovery respawns coordinator and fails closed",
+            "notation recovery respawns coordinator and rejects an incomplete result",
             (
                 "spawn one fresh `gpd-notation-coordinator`",
                 "continuation that writes `GPD/CONVENTIONS.md`",
-                "fail closed",
+                "stop without acceptance",
             ),
         ),
         semantic_anchor(

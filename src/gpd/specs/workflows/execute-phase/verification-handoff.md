@@ -3,7 +3,7 @@ Route post-execution verification through a fresh verifier child, report bridges
 </purpose>
 
 <stage_boundary>
-This stage owns verifier spawn, verification_report_skeleton_bridge / verification_report_finalizer_bridge handoff, verification report validation, the verifier child_gate, and canonical verification_status routing. It does not aggregate summaries, close gaps, run the consistency checker, or close the phase.
+This stage owns verifier spawn, verification_report_skeleton_bridge / verification_report_finalizer_bridge handoff, verification report validation, the verifier child_output_check, and canonical verification_status routing. It does not aggregate summaries, close gaps, run the consistency checker, or close the phase.
 </stage_boundary>
 
 <handoff_verification>
@@ -45,7 +45,7 @@ Keep `{GPD_INSTALL_DIR}/workflows/verify-phase.md` child-readable. Do not eagerl
 </step>
 
 <step name="verifier_eligibility">
-If `verifier_enabled` is false, skip only the generic post-execution verifier for non-proof phases. Proof-bearing work still needs fresh passing proof-redteam artifacts; missing, stale, malformed, or non-passing artifacts fail closed.
+If `verifier_enabled` is false, skip only the generic post-execution verifier for non-proof phases. Proof-bearing work still needs fresh passing proof-redteam artifacts; do not accept missing, stale, malformed, or non-passing artifacts.
 
 Do not treat a disabled generic verifier as permission to close the phase. Closeout still requires the structured readiness gate and any proof/consistency gates that apply.
 </step>
@@ -106,11 +106,11 @@ Write to {phase_dir}/{phase_number}-VERIFICATION.md through the verification-rep
 ```
 </step>
 
-<step name="verifier_child_gate">
-Run the local child_gate before accepting the verifier result. Shared gate/status/continuation rules live in the loaded child-artifact, status-authority, and continuation-boundary references.
+<step name="verifier_child_output_check">
+Run the local child_output_check before accepting the verifier result. Shared gate/status/continuation rules live in the loaded child-artifact, status-authority, and continuation-boundary references.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "post_execution_verifier"
   profile: "execute.verification_report.v1"
   artifact:
@@ -119,11 +119,11 @@ child_gate:
   freshness_marker: "$VERIFIER_HANDOFF_STARTED_AT"
 ```
 
-Spawn errors, tuple failures, validator failures, malformed returns, stale or missing `files_written`, and proof-redteam blockers fail closed. The profile-expanded gate requires the verification contract and `verification-status-authority.md` status rules. Verifier returns and frontmatter stay child/helper-owned; this stage cannot mark the phase complete.
+Spawn errors, tuple failures, validator failures, malformed returns, stale or missing `files_written`, and unresolved proof-audit findings prevent acceptance. The profile-expanded check requires the verification contract and `verification-status-authority.md` status rules. Verifier returns and frontmatter stay child/helper-owned; this stage cannot mark the phase complete.
 </step>
 
-<step name="canonical_status_route">
-Read status only after child_gate passes. Route from typed return plus validated top-level `status` / `verification_status`, not headings, marker strings, `session_status`, or prose.
+<step name="canonical_on_status">
+Read status only after child_output_check passes. Route from typed return plus validated top-level `status` / `verification_status`, not headings, marker strings, `session_status`, or prose.
 
 `session_status: validating|completed|diagnosed` is conversational progress only. If the prior report carries `session_status: diagnosed`, use it as context but continue to route from canonical verification status.
 

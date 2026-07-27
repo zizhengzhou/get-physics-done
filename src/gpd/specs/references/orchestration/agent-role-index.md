@@ -9,7 +9,7 @@ full logs or duplicate file contents.
 | --- | --- | --- |
 | `gpd-executor` | Implement an approved plan or bounded quick task | Assigned artifacts only |
 | `gpd-debugger` | Diagnose a reproducible physics/code failure | `GPD/debug/` session |
-| `gpd-check-proof` | Red-team a theorem or proof-bearing claim | Proof audit artifact |
+| `gpd-check-proof` | Independently examine a theorem or proof-bearing claim | Proof audit report |
 | `gpd-verifier` | Produce phase verification from completed artifacts | One `VERIFICATION.md` |
 | `gpd-consistency-checker` | Check cross-phase conventions and state | Consistency report |
 | `gpd-notation-coordinator` | Resolve notation/convention conflicts | Convention proposal only |

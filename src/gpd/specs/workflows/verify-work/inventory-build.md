@@ -2,11 +2,11 @@
 Delegate phase verification to one fresh `gpd-verifier` and gate the produced report.
 </purpose>
 <first_route>
-First fail closed if project, roadmap, contract, proof, or anchor readiness is
+First stop without accepting the inputs if project, roadmap, contract, proof, or anchor readiness is
 unusable; only then delegate one fresh verifier and gate its report.
 </first_route>
 <philosophy>
-Do not duplicate verifier policy. Fail closed before delegation if project, roadmap, contract, or proof readiness is unusable. The wrapper gates artifacts and routes; the verifier owns scientific status. Every child handoff is one-shot and file-producing success requires fresh expected artifacts.
+Do not duplicate verifier policy. Stop before delegation if project, roadmap, contract, or proof readiness is unusable. The wrapper validates outputs and selects the next action; the verifier owns scientific status. Every delegation is one-shot and file-producing success requires fresh expected outputs.
 </philosophy>
 <shared_contract_floor>
 **Project Contract Gate:** {project_contract_gate}
@@ -95,10 +95,10 @@ expected_artifacts:
 shared_state_policy: return_only
 </spawn_contract>
 
-Run this `child_gate`; shared gate/continuation rules live in `references/orchestration/child-artifact-gate.md` and `references/orchestration/continuation-boundary.md`; scientific routing lives in `references/verification/verification-status-authority.md`.
+Run this `child_output_check`; shared gate/continuation rules live in `references/orchestration/child-output-validation.md` and `references/orchestration/continuation-boundary.md`; scientific routing lives in `references/verification/verification-status-authority.md`.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "verify_work_verifier_report"
   role: "gpd-verifier"
   return_profile: "verifier"
@@ -116,8 +116,8 @@ child_gate:
   applicator:
     command: "sync_verifier_output only after tuple passes"
     require_passed_true: false
-  failure_route: "fail_closed -> gpd:verify-work ${phase_number} | repair_prompt_once | fresh_verifier_continuation_or_non_green_stop | non_green_stop_with_validator_errors"
-  status_route:
+  on_failure: "fail_closed -> gpd:verify-work ${phase_number} | repair_prompt_once | fresh_verifier_continuation_or_non_green_stop | non_green_stop_with_validator_errors"
+  on_status:
     checkpoint: "fresh verifier continuation after user response"
     blocked: "non-green stop with validator errors"
     failed: "non-green stop with validator errors"
@@ -129,7 +129,7 @@ If runtime delegation is unavailable, fallback execution is still `gpd-verifier`
 <step name="sync_verifier_output">
 Read the verifier-produced verification file or report path.
 
-Apply the `verify_work_verifier_report` child_gate before downstream routing.
+Apply the `verify_work_verifier_report` child_output_check before downstream routing.
 Route only on canonical verification frontmatter plus `gpd_return.status`;
 headings, marker strings, runtime success, and preexisting reports are not
 authority. Every verifier-written canonical `VERIFICATION.md`, including gap or

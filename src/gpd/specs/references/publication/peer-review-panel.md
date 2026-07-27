@@ -64,7 +64,7 @@ stale-output rejection, and parallel-wave cleanup.
 
 Stage 6 may write only its adjudication artifacts for the active round. Treat `${REVIEW_ROOT}/CLAIMS{round_suffix}.json`, every `${REVIEW_ROOT}/STAGE-*.json`, and `${REVIEW_ROOT}/PROOF-REDTEAM{round_suffix}.md` as read-only upstream evidence. Do not repair, rewrite, replace, or backfill them inside Stage 6.
 
-If any upstream artifact is missing, malformed, stale, wrong-root, wrong-round, or mutually inconsistent, Stage 6 must fail closed with `gpd_return.status: blocked` and route the inconsistency back to the earliest failing upstream stage.
+If any earlier artifact is missing, malformed, stale, from the wrong root or round, or mutually inconsistent, Stage 6 must return `gpd_return.status: blocked` and assign the inconsistency to the earliest stage that did not satisfy its requirements.
 Never repair upstream stage artifacts in final adjudication or list them in
 fresh `gpd_return.files_written`.
 

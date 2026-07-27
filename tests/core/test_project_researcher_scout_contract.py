@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from gpd.core.child_handoff import ChildGateTuple, child_gate_tuple_from_payload
+from gpd.core.child_output import ChildOutputCheck, child_output_check_from_payload
 from tests.workflow_authority_support import workflow_authority_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -24,18 +24,18 @@ def _read_agent(name: str) -> str:
     return (AGENTS_DIR / name).read_text(encoding="utf-8")
 
 
-def _child_gate(source: str, gate_id: str) -> ChildGateTuple:
+def _child_output_check(source: str, check_id: str) -> ChildOutputCheck:
     for match in _YAML_BLOCK_RE.finditer(source):
         payload = yaml.safe_load(match.group("body"))
         if not isinstance(payload, dict):
             continue
-        child_gate = payload.get("child_gate")
-        if isinstance(child_gate, dict) and child_gate.get("id") == gate_id:
-            return child_gate_tuple_from_payload(payload)
-    raise AssertionError(f"missing child gate {gate_id}")
+        child_output_check = payload.get("child_output_check")
+        if isinstance(child_output_check, dict) and child_output_check.get("id") == check_id:
+            return child_output_check_from_payload(payload)
+    raise AssertionError(f"missing child gate {check_id}")
 
 
-def _artifact_paths(gate: ChildGateTuple) -> tuple[str, ...]:
+def _artifact_paths(gate: ChildOutputCheck) -> tuple[str, ...]:
     return tuple(artifact.path for artifact in gate.expected_artifacts)
 
 
@@ -56,7 +56,7 @@ def test_project_researcher_uses_staged_mode_and_one_shot_checkpoint_language() 
 
 def test_new_project_scout_returns_route_on_typed_status_and_files_written() -> None:
     workflow = _read_workflow("new-project")
-    gate = _child_gate(workflow, "literature_scouts")
+    gate = _child_output_check(workflow, "literature_scouts")
 
     assert "Use the staged `research_mode` from `LITERATURE_SURVEY_INIT`" in workflow
     assert "@{GPD_INSTALL_DIR}/references/orchestration/runtime-delegation-note.md" in workflow
@@ -75,7 +75,7 @@ def test_new_project_scout_returns_route_on_typed_status_and_files_written() -> 
     assert gate.freshness.require_mtime_at_or_after_marker is True
     assert any("GPD/literature/{FILE}" in validator for validator in gate.validators)
     assert any("--require-status completed --require-files-written" in validator for validator in gate.validators)
-    assert "references/orchestration/child-artifact-gate.md" in workflow
+    assert "references/orchestration/child-output-validation.md" in workflow
     assert "references/orchestration/continuation-boundary.md" in workflow
     assert "Do not proceed with a partial literature survey" in workflow
     assert "synthesize from incomplete scout output" in workflow

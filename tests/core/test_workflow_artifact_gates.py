@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from tests.lifecycle_contract_test_support import assert_semantic_contract as _assert_semantic
-from tests.lifecycle_contract_test_support import child_gate_from_text
+from tests.lifecycle_contract_test_support import child_output_check_from_text
 from tests.workflow_authority_support import workflow_authority_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -18,39 +18,21 @@ def _read(name: str) -> str:
     return (WORKFLOWS_DIR / name).read_text(encoding="utf-8")
 
 
-def _child_gate(text: str, gate_id: str):
-    return child_gate_from_text(text, gate_id)
+def _child_output_check(text: str, check_id: str):
+    return child_output_check_from_text(text, check_id)
 
 
-def test_plan_phase_requires_plan_artifacts_before_accepting_success() -> None:
+def test_plan_phase_requires_user_approval_and_validation_before_commit() -> None:
     plan_phase = _read("plan-phase.md")
-    gate = _child_gate(plan_phase, "planner_initial_plan")
 
-    assert [(artifact.path, artifact.kind) for artifact in gate.expected_artifacts] == [
-        ("${PHASE_DIR}/*-PLAN.md", "glob")
-    ]
-    assert gate.allowed_roots == ("${PHASE_DIR}",)
-    assert gate.freshness is not None
-    assert gate.freshness.marker == "$PLANNER_HANDOFF_STARTED_AT"
-    assert any(
-        "gpd validate handoff-artifacts - --expected-glob '${PHASE_DIR}/*-PLAN.md'" in validator
-        for validator in gate.validators
-    )
-    assert "gpd validate plan-contract <each fresh plan>" in gate.validators
-    assert "gpd validate plan-preflight <each fresh plan>" in gate.validators
-    assert gate.applicator.command == "none"
-    assert gate.status_route["checkpoint"] == "fresh planner continuation after user response"
-    _assert_semantic(
-        plan_phase,
-        "plan-phase orchestrator return handoff",
-        "MAIN_CONTEXT_PLAN_RETURN",
-        "fenced YAML",
-    )
+    _assert_semantic(plan_phase, "plan current-thread authoring", "Do not spawn a planner", "Draft the smallest sufficient plan")
+    _assert_semantic(plan_phase, "plan approval", "The user, not a checker", "Do not commit before A", "run focused plan validation")
+    assert plan_phase.index("Do not commit before A") < plan_phase.index("run focused plan validation") < plan_phase.index("gpd commit")
 
 
 def test_execute_phase_wave_return_artifacts_surface_only_after_executor_gate() -> None:
     wave_return = _read("execute-phase/wave-return-checkpoint.md")
-    gate = _child_gate(wave_return, "wave_executor_plan_result")
+    gate = _child_output_check(wave_return, "wave_executor_plan_result")
 
     assert gate.expected_artifacts[0].path == "${SUMMARY_FILE}"
     assert gate.allowed_roots == ("{phase_dir}",)
@@ -65,9 +47,9 @@ def test_execute_phase_wave_return_artifacts_surface_only_after_executor_gate() 
     assert gate.applicator.command == "gpd --raw apply-return-updates ${SUMMARY_FILE}"
     assert gate.applicator.require_passed_true is True
 
-    gate_idx = wave_return.index('id: "wave_executor_plan_result"')
+    check_idx = wave_return.index('id: "wave_executor_plan_result"')
     artifact_idx = wave_return.index("## Artifacts: Wave {N}")
-    assert gate_idx < artifact_idx
+    assert check_idx < artifact_idx
     _assert_semantic(
         wave_return,
         "execute-phase artifact surfacing order",
@@ -91,27 +73,13 @@ def test_execute_phase_wave_return_artifacts_surface_only_after_executor_gate() 
     )
 
 
-def test_verify_work_rechecks_proof_redteam_artifact_after_repair() -> None:
+def test_verify_work_runs_only_user_confirmed_proof_checks() -> None:
     verify_work = _read("verify-work.md")
-    gate = _child_gate(verify_work, "verify_work_proof_critic")
 
-    assert gate.expected_artifacts[0].path == "${PHASE_DIR_ABS}/${phase_number}-PROOF-REDTEAM.md"
-    assert gate.freshness is not None
-    assert gate.freshness.marker == "$PROOF_HANDOFF_STARTED_AT"
-    assert gate.status_route["blocked"] == "fresh proof continuation or fail closed"
-    assert {
-        "gpd proof-redteam finalize ... when producing passed audits",
-        "gpd validate proof-redteam ${PHASE_DIR_ABS}/${phase_number}-PROOF-REDTEAM.md",
-        "frontmatter status: passed before finalizing the gap ledger",
-    }.issubset(set(gate.validators))
-    _assert_semantic(
-        verify_work,
-        "verify-work proof artifact reopening",
-        "${PHASE_DIR_ABS}/${phase_number}-PROOF-REDTEAM.md",
-        "gpd proof-redteam finalize",
-        "gpd validate proof-redteam",
-    )
-    _assert_semantic(verify_work, "verify-work fresh proof continuation", "fresh proof continuation")
+    _assert_semantic(verify_work, "verify-work proof selection", "C. Mathematics or proof audit", "Confirm verification run")
+    _assert_semantic(verify_work, "verify-work proof evidence", "theorem statement", "hypotheses", "domains/quantifiers", "derivation", "conclusion")
+    assert "Do not execute or delegate checks until the user selects A" in verify_work
+    assert "Do not invoke a planner, checker repair\nloop" in verify_work
 
 
 def test_validate_conventions_requires_artifact_and_lock_before_success() -> None:

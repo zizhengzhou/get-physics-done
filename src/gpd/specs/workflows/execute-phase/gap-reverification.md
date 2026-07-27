@@ -3,7 +3,7 @@ Close verifier-reported gaps with the smallest safe execution loop, then run a g
 </purpose>
 
 <stage_boundary>
-This stage owns verification gap closure, localized re-execution, debugger diagnosis for persistent gaps, the automated circuit breaker, and the gap-only re-verifier child_gate. It does not run the first verifier handoff, run the rapid consistency checker, or close the phase.
+This stage owns verification gap closure, localized re-execution, debugger diagnosis for persistent gaps, the automated circuit breaker, and the gap-only re-verifier child_output_check. It does not run the first verifier handoff, run the rapid consistency checker, or close the phase.
 </stage_boundary>
 
 <process>
@@ -147,7 +147,7 @@ Do not attempt a third automated cycle.
 </step>
 
 <step name="gap_only_reverification">
-Only after `current_gap` exists and gap-only execution or localized re-execution succeeds, automatically re-verify only the previously unresolved targets. The verification report bridge and verifier child_gate are branch-local to this success path.
+Only after `current_gap` exists and gap-only execution or localized re-execution succeeds, automatically re-verify only the previously unresolved targets. The verification report bridge and verifier child_output_check are branch-local to this success path.
 
 ```bash
 REVERIFY_HANDOFF_STARTED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
@@ -177,10 +177,10 @@ Update {phase_dir}/{phase_number}-VERIFICATION.md through the verification-repor
 )
 ```
 
-Run the local child_gate before accepting re-verification:
+Run the local child_output_check before accepting re-verification:
 
 ```yaml
-child_gate:
+child_output_check:
   id: "gap_closure_reverification"
   profile: "execute.gap_reverification_report.v1"
   artifact:
@@ -195,7 +195,7 @@ Apply `gap_closure_reverification`, then route on canonical verification_status:
 - `completed` + non-passing verification_status: stop without auto-looping
 - `checkpoint`: stop and route to `gpd:resume-work`
 - `blocked` / `failed`: stop and route to `gpd:verify-work {PHASE_NUMBER}`
-- malformed, missing files_written, stale report, or failed validators: fail closed and route to `gpd:verify-work {PHASE_NUMBER}`
+- malformed, missing files_written, stale report, or failed validators: do not accept the result; return to `gpd:verify-work {PHASE_NUMBER}`
 
 Do not infer success from prose headings or untyped routing. Do not mark the phase complete on any non-passing or malformed path.
 Every spawn error, malformed output, failed tuple, and non-passing verifier verdict keeps gap-closure state intact.

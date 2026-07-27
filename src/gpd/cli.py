@@ -10506,24 +10506,24 @@ def validate_handoff_artifacts_cmd(
         raise typer.Exit(code=1)
 
 
-def _load_child_handoff_documents(
+def _load_child_output_documents(
     *,
-    gate_path: str,
+    check_path: str,
     return_file: str,
     launch_cwd: Path,
     project_root: Path,
 ) -> tuple[str, str]:
-    """Load child gate and return content, supporting one combined stdin stream."""
+    """Load child output check and return content, supporting one combined stdin stream."""
 
-    if gate_path == "-" and return_file == "-":
+    if check_path == "-" and return_file == "-":
         content = sys.stdin.read()
         return content, content
 
-    if gate_path == "-":
-        gate_content = sys.stdin.read()
+    if check_path == "-":
+        check_content = sys.stdin.read()
     else:
-        resolved_gate = _resolve_return_file_path(gate_path, launch_cwd=launch_cwd, project_root=project_root)
-        _, gate_content = _load_text_document_or_error(str(resolved_gate))
+        resolved_check = _resolve_return_file_path(check_path, launch_cwd=launch_cwd, project_root=project_root)
+        _, check_content = _load_text_document_or_error(str(resolved_check))
 
     if return_file == "-":
         return_content = sys.stdin.read()
@@ -10531,15 +10531,15 @@ def _load_child_handoff_documents(
         resolved_return = _resolve_return_file_path(return_file, launch_cwd=launch_cwd, project_root=project_root)
         _, return_content = _load_text_document_or_error(str(resolved_return))
 
-    return gate_content, return_content
+    return check_content, return_content
 
 
-@validate_app.command("child-handoff")
-def validate_child_handoff_cmd(
-    gate_path: str = typer.Option(
+@validate_app.command("child-output")
+def validate_child_output_cmd(
+    check_path: str = typer.Option(
         ...,
-        "--gate",
-        help="Path to a child_gate YAML block, or '-' for stdin.",
+        "--check",
+        help="Path to a child_output_check YAML block, or '-' for stdin.",
     ),
     return_file: str = typer.Option(
         ...,
@@ -10552,23 +10552,23 @@ def validate_child_handoff_cmd(
         help="ISO 8601 timestamp; checked artifacts must be modified at or after this time.",
     ),
 ) -> None:
-    """Validate a child_gate tuple and child return without running applicators."""
+    """Validate a child_output_check tuple and child return without running applicators."""
 
-    from gpd.core.child_handoff import parse_child_gate_markdown, validate_child_handoff
+    from gpd.core.child_output import parse_child_output_check_markdown, validate_child_output
     from gpd.core.handoff_artifacts import parse_fresh_after
 
     launch_cwd = _get_cwd()
     project_root = _read_only_project_scoped_cwd(launch_cwd)
-    gate_content, return_content = _load_child_handoff_documents(
-        gate_path=gate_path,
+    check_content, return_content = _load_child_output_documents(
+        check_path=check_path,
         return_file=return_file,
         launch_cwd=launch_cwd,
         project_root=project_root,
     )
     try:
-        gate = parse_child_gate_markdown(gate_content)
+        gate = parse_child_output_check_markdown(check_content)
         freshness_cutoff = parse_fresh_after(fresh_after)
-        result = validate_child_handoff(
+        result = validate_child_output(
             project_root,
             return_content,
             gate,

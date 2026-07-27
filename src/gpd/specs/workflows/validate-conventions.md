@@ -58,7 +58,7 @@ Resolve scope immediately after preflight:
 
 - If `$PHASE_ARG` is set, require `phase_found: true` from `init phase-op` and derive a single-phase scope from `phase_dir`.
 - If `$PHASE_ARG` is empty, scan all completed phases from `gpd --raw roadmap analyze`.
-- If the requested phase cannot be resolved, fail closed with `ERROR: Phase not found: ${PHASE_ARG}`.
+- If the requested phase cannot be resolved, stop with `ERROR: Phase not found: ${PHASE_ARG}`.
 
 Capture the selected phase directory and roadmap view for the downstream scan:
 
@@ -169,7 +169,7 @@ Other status literals for this route map: `gpd_return.status: checkpoint`, `gpd_
 
 - `completed`: the checker finished for the selected scope; verify the expected artifact and `files_written`, then surface advisory items from `gpd_return.issues` without reinterpreting the status text.
 - `checkpoint`: the checker needs user input; present options, checkpoint, and return. End with `## > Next Up`: primary `gpd:resume-work`, plus `gpd:validate-conventions` and `gpd:suggest-next`.
-- `blocked` / `failed`: the checker could not complete; surface `gpd_return.issues`, keep the run fail-closed, and end with `## > Next Up`: primary `gpd:validate-conventions`, plus `gpd:resume-work`, `gpd convention set <key> <value>` when a lock repair is known, and `gpd:suggest-next`.
+- `blocked` / `failed`: the checker could not complete; surface `gpd_return.issues`, do not claim convention validation, and end with `## > Next Up`: primary `gpd:validate-conventions`, plus `gpd:resume-work`, `gpd convention set <key> <value>` when a lock repair is known, and `gpd:suggest-next`.
 
 Do not route on checker-local text markers or headings. Those are presentation only; use the typed return route above.
 

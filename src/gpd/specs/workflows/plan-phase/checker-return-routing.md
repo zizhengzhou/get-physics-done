@@ -40,7 +40,7 @@ STOP and report that proof-obligation planning could not be cleared safely.
   5. the checker's `files_written` value does not claim unrelated artifacts
 
   If any check fails, reject the success state and send the checker output to
-  `blocked_plan_revision_branch` as a fail-closed mismatch. If reconciliation
+  `blocked_plan_revision_branch` as a mismatch that prevents acceptance. If reconciliation
   passes, display:
 
   ```

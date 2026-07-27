@@ -42,16 +42,16 @@ def _conditional_authorities_by_when(stage: object) -> dict[str, tuple[str, ...]
     return {conditional.when: conditional.authorities for conditional in stage.conditional_authorities}
 
 
-def _yaml_gate_payload(source: str, key: str, gate_id: str) -> dict:
+def _yaml_gate_payload(source: str, key: str, check_id: str) -> dict:
     for block in source.split("```yaml")[1:]:
         yaml_text = block.split("```", 1)[0]
         payload = yaml.safe_load(yaml_text)
         if not isinstance(payload, dict):
             continue
         gate = payload.get(key)
-        if isinstance(gate, dict) and gate.get("id") == gate_id:
+        if isinstance(gate, dict) and gate.get("id") == check_id:
             return gate
-    raise AssertionError(f"missing {key} {gate_id}")
+    raise AssertionError(f"missing {key} {check_id}")
 
 
 def test_respond_to_referees_command_uses_first_stage_authority_boundary() -> None:
@@ -90,7 +90,7 @@ def test_respond_to_referees_command_uses_first_stage_authority_boundary() -> No
         "gpd-paper-writer",
         'subagent_type="gpd-paper-writer"',
         "respond_to_referees_revision_section",
-        "aggregate_child_gate",
+        "combined_child_output_check",
         "docs: referee response and manuscript revisions",
         '<step name="commit_and_present">',
     ):
@@ -205,7 +205,7 @@ def test_respond_to_referees_triage_stage_blocks_before_response_authoring_and_f
     for forbidden in (
         'subagent_type="gpd-paper-writer"',
         "respond_to_referees_revision_section",
-        "aggregate_child_gate",
+        "combined_child_output_check",
         "docs: referee response and manuscript revisions",
         '<step name="commit_and_present">',
     ):
@@ -219,9 +219,9 @@ def test_respond_to_referees_response_authoring_stage_retains_response_pair_and_
         manifest.stage("response_authoring"),
         selected_conditions=("writer_spawn_needed",),
     )
-    revision_gate = _yaml_gate_payload(response_surface, "child_gate", "respond_to_referees_revision_section")
+    revision_gate = _yaml_gate_payload(response_surface, "child_output_check", "respond_to_referees_revision_section")
     aggregate_gate = _yaml_gate_payload(
-        response_surface, "aggregate_child_gate", "respond_to_referees_response_pair_current"
+        response_surface, "combined_child_output_check", "respond_to_referees_response_pair_current"
     )
 
     assert "{GPD_INSTALL_DIR}/templates/paper/author-response.md" in response_surface

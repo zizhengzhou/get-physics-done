@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from gpd.core.child_handoff import ChildGateTuple, child_gate_tuple_from_payload
+from gpd.core.child_output import ChildOutputCheck, child_output_check_from_payload
 from tests.assertion_taxonomy_support import MatchMode, assert_prompt_contracts, semantic_anchor
 from tests.workflow_authority_support import workflow_authority_text
 
@@ -28,23 +28,23 @@ def _yaml_blocks(source: str) -> list[dict]:
     return blocks
 
 
-def _child_gate(source: str, gate_id: str) -> ChildGateTuple:
+def _child_output_check(source: str, check_id: str) -> ChildOutputCheck:
     for payload in _yaml_blocks(source):
-        child_gate = payload.get("child_gate")
-        if isinstance(child_gate, dict) and child_gate.get("id") == gate_id:
-            return child_gate_tuple_from_payload(payload)
-    raise AssertionError(f"missing child gate {gate_id}")
+        child_output_check = payload.get("child_output_check")
+        if isinstance(child_output_check, dict) and child_output_check.get("id") == check_id:
+            return child_output_check_from_payload(payload)
+    raise AssertionError(f"missing child gate {check_id}")
 
 
-def _aggregate_gate(source: str, gate_id: str) -> dict:
+def _aggregate_gate(source: str, check_id: str) -> dict:
     for payload in _yaml_blocks(source):
-        aggregate_gate = payload.get("aggregate_child_gate")
-        if isinstance(aggregate_gate, dict) and aggregate_gate.get("id") == gate_id:
+        aggregate_gate = payload.get("combined_child_output_check")
+        if isinstance(aggregate_gate, dict) and aggregate_gate.get("id") == check_id:
             return aggregate_gate
-    raise AssertionError(f"missing aggregate child gate {gate_id}")
+    raise AssertionError(f"missing aggregate child gate {check_id}")
 
 
-def _artifact_paths(gate: ChildGateTuple) -> tuple[str, ...]:
+def _artifact_paths(gate: ChildOutputCheck) -> tuple[str, ...]:
     return tuple(artifact.path for artifact in gate.expected_artifacts)
 
 
@@ -57,13 +57,13 @@ def _assert_semantic(source: str, label: str, *fragments: str) -> None:
 
 def test_respond_to_referees_group_b_completion_requires_fresh_child_files_written_and_rejects_stale_edits() -> None:
     source = _workflow()
-    gate = _child_gate(source, "respond_to_referees_revision_section")
+    gate = _child_output_check(source, "respond_to_referees_revision_section")
 
     _assert_semantic(
         source,
         "respond-to-referees revision section return gate",
         "respond_to_referees_revision_section",
-        "child_gate",
+        "child_output_check",
         "revised section",
         "RESPONSE_AUTHOR_PATH",
         "RESPONSE_REFEREE_PATH",
@@ -107,7 +107,7 @@ def test_respond_to_referees_response_letter_generation_stays_file_backed_and_fr
     source = _workflow()
     gate = _aggregate_gate(source, "respond_to_referees_response_pair_current")
 
-    assert gate["required_child_gates"] == ["respond_to_referees_revision_section for every launched Group B section"]
+    assert gate["required_child_checks"] == ["respond_to_referees_revision_section for every launched Group B section"]
     assert gate["expected_artifacts"] == [
         "every required revised section under ${PAPER_DIR}",
         "${RESPONSE_AUTHOR_PATH}",

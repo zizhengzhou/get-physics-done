@@ -84,7 +84,7 @@ def test_write_paper_balanced_mode_keeps_outline_as_working_draft_and_threads_mo
     _assert_all_present(
         workflow,
         (
-            "Treat the emitted `.tex` file as the success artifact gate\nfor each section only after the tuple passes.",
+            "Treat the emitted `.tex` file as the expected-output check\nfor each section only after the tuple passes.",
             'id: "write_paper_bibliographer"',
             "Always list `${PAPER_DIR}/CITATION-AUDIT.md` and `GPD/references-status.json` in `gpd_return.files_written`; list `{ACTIVE_BIBLIOGRAPHY_PATH}` only when the bibliography file changed.",
             "Confirm `${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json`",
@@ -117,7 +117,7 @@ def test_respond_to_referees_balanced_mode_does_not_force_parse_confirmation() -
             "Treat `${RESPONSE_AUTHOR_PATH}` and `${RESPONSE_REFEREE_PATH}` as the response\nsuccess gate.",
             "Use `selected_publication_root` / `selected_review_root`.",
             'id: "respond_to_referees_revision_section"',
-            "aggregate_child_gate:",
+            "combined_child_output_check:",
             "Confirm the refreshed\nJSON artifact exists before treating the round as complete.",
             "canonical GPD-authored response artifacts live under the selected publication/review roots",
         ),
@@ -172,10 +172,10 @@ def test_peer_review_finalize_uses_latest_payload_artifacts_before_path_fallback
     )
 
 
-def test_peer_review_panel_child_gates_are_tuple_shaped_and_stage_owned() -> None:
+def test_peer_review_panel_child_output_checks_are_tuple_shaped_and_stage_owned() -> None:
     workflow = workflow_authority_text(WORKFLOWS_DIR, "peer-review")
 
-    for gate_id in (
+    for check_id in (
         "peer_review_stage1_reader",
         "peer_review_stage2_literature",
         "peer_review_stage3_math",
@@ -184,7 +184,7 @@ def test_peer_review_panel_child_gates_are_tuple_shaped_and_stage_owned() -> Non
         "peer_review_stage5_significance",
         "peer_review_stage6_referee",
     ):
-        assert f"{gate_id}" in workflow
+        assert f"{check_id}" in workflow
     assert re.search(r"Stage identity comes from tuple role", workflow)
     assert re.search(r"never trust a stage\s+label inside `gpd_return`", workflow)
     _assert_all_present(
@@ -205,7 +205,7 @@ def test_paper_writer_prompt_supports_bounded_external_authoring_without_workspa
         (
             "for bounded external authoring, an explicit intake-manifest handoff",
             "When the orchestrator says this is `external_authoring_intake`",
-            "the only supported non-project intake is explicit `--intake path/to/write-paper-authoring-input.json`",
+            "the only supported non-project input is explicit `--intake path/to/write-paper-authoring-input.json`",
             "Do not scan `GPD/phases/*`, `GPD/milestones/*`, `GPD/STATE.md`, or unrelated folders to fill gaps.",
             "missing evidence bindings are hard blocks",
         ),
@@ -274,7 +274,7 @@ def test_peer_review_stage_six_fails_back_to_earliest_upstream_stage_on_inconsis
     _assert_all_present(
         workflow,
         (
-            "STOP fail-closed and rerun the earliest failing\nupstream stage.",
+            "STOP without issuing a favorable decision and rerun the earliest failing\nupstream stage.",
             "Upstream fail-back table:",
             "`CLAIMS{round_suffix}.json` or `STAGE-reader{round_suffix}.json` -> rerun Stage 1",
             "`STAGE-math{round_suffix}.json` or `PROOF-REDTEAM{round_suffix}.md` -> rerun Stage 3",

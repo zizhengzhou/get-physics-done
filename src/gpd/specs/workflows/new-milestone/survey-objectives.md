@@ -172,7 +172,7 @@ Dimension mapping:
 **Scout child gate:**
 
 ```yaml
-child_gate:
+child_output_check:
   id: "milestone_literature_scouts"
   role: "gpd-project-researcher"
   return_profile: "researcher"
@@ -189,11 +189,11 @@ child_gate:
     - "gpd validate handoff-artifacts - --expected GPD/literature/{FILE} --allowed-root GPD/literature --require-status completed --require-files-written --fresh-after \"$SCOUT_HANDOFF_STARTED_AT\""
     - "readable artifact check for GPD/literature/{FILE}"
   applicator: none
-  failure_route: "retry missing scout once | repair prompt once | stop survey path | retry missing scout once in the same task-local write scope | repair path once | fail closed | ..."
+  on_failure: "retry missing scout once | repair prompt once | stop survey path | retry missing scout once in the same task-local write scope | repair path once | stop without acceptance | ..."
 ```
 
 Route `checkpoint`, `blocked`, or final `failed` through
-`references/orchestration/child-artifact-gate.md` and
+`references/orchestration/child-output-validation.md` and
 `references/orchestration/continuation-boundary.md` to `## > Next Up` primary
 `gpd:new-milestone [milestone name]`, also `gpd:suggest-next`. Do not count a
 scout as complete until the tuple passes.

@@ -127,7 +127,7 @@ The state engine maintains a recovery chain:
 state.json (including canonical continuation)  >  state.json.bak  >  STATE.md
 ```
 
-`state.json.bak` is written after every successful state save. State writes fail closed if the backup cannot be refreshed. If `state.json` is corrupt or missing, `load_state_json()` automatically tries the backup. If both are lost, the system falls back to parsing `STATE.md` and reconstructing the JSON state.
+`state.json.bak` is written after every successful state save. Reject a state write if the backup cannot be refreshed. If `state.json` is corrupt or missing, `load_state_json()` automatically tries the backup. If both are lost, the system falls back to parsing `STATE.md` and reconstructing the JSON state.
 
 This means the last-known-good checkpoint is always available as long as at least one of `state.json`, `state.json.bak`, or `STATE.md` survives. The intent-marker protocol (`.state-write-intent`) further protects against partial writes by detecting interrupted save operations on the next load.
 

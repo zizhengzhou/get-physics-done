@@ -44,7 +44,7 @@ def test_plan_phase_keeps_planner_handoffs_out_of_the_active_route() -> None:
 def test_research_phase_routes_on_typed_status_and_expected_artifacts() -> None:
     workflow = workflow_authority_text(WORKFLOWS_DIR, "research-phase")
 
-    assert "Child artifact gate: apply `references/orchestration/child-artifact-gate.md`" in workflow
+    assert "Child output validation: apply `references/orchestration/child-output-validation.md`" in workflow
     assert "role=`gpd-phase-researcher`" in workflow
     assert "expected=`{phase_dir}/{phase_number}-RESEARCH.md`" in workflow
     assert "references/orchestration/continuation-boundary.md" in workflow
@@ -52,7 +52,7 @@ def test_research_phase_routes_on_typed_status_and_expected_artifacts() -> None:
     assert "gpd_return.status: checkpoint" in workflow
     assert "gpd_return.status: blocked` or `failed" in workflow
     assert "gpd_return.files_written" in workflow
-    assert "If the artifact is missing, unreadable, or absent from `gpd_return.files_written`" in workflow
+    assert "If the file is missing, unreadable, or absent from `gpd_return.files_written`" in workflow
 
 
 def test_map_research_routes_on_typed_status_and_expected_artifacts() -> None:

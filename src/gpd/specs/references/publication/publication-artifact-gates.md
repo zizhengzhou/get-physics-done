@@ -15,4 +15,4 @@ Canonical sources:
 - `{GPD_INSTALL_DIR}/references/publication/publication-review-round-artifacts.md`
 - `{GPD_INSTALL_DIR}/references/publication/publication-response-artifacts.md`
 
-The manuscript-root contract owns root resolution, manuscript-local artifact rooting, and `gpd paper-build` authority. The round and response contracts own latest-round gating, paired response completion, and fail-closed child-return semantics. For the publication-lane boundary itself, rely on `publication-pipeline-modes.md`; this pointer file does not expand intake policy or manuscript-local artifact scope.
+The manuscript-root contract owns root resolution, manuscript-local artifact rooting, and `gpd paper-build` authority. The round and response contracts own latest-round checks, paired response completion, and rejection of incomplete child results. For the publication workflow boundary itself, rely on `publication-pipeline-modes.md`; this pointer file does not expand input policy or manuscript-local artifact scope.

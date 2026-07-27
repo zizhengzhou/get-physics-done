@@ -116,7 +116,7 @@ _SEMANTIC_DUPLICATE_CATEGORIES: tuple[_SemanticDuplicateCategory, ...] = (
         category="stale_artifact_rejection",
         label="Reject stale artifact and runtime-success evidence",
         canonical_references=(
-            "src/gpd/specs/references/orchestration/child-artifact-gate.md",
+            "src/gpd/specs/references/orchestration/child-output-validation.md",
             "src/gpd/specs/references/orchestration/continuation-boundary.md",
             "src/gpd/specs/references/publication/stage-recovery-gate.md",
         ),
@@ -128,18 +128,18 @@ _SEMANTIC_DUPLICATE_CATEGORIES: tuple[_SemanticDuplicateCategory, ...] = (
         category="files_written_freshness",
         label="Fresh artifact proof via gpd_return.files_written",
         canonical_references=(
-            "src/gpd/specs/references/orchestration/child-artifact-gate.md",
+            "src/gpd/specs/references/orchestration/child-output-validation.md",
             "src/gpd/specs/references/orchestration/continuation-boundary.md",
         ),
         suggested_action=(
-            "Keep callsite-specific expected artifacts, but replace generic freshness prose with child-artifact-gate.md."
+            "Keep callsite-specific expected artifacts, but replace generic freshness prose with child-output-validation.md."
         ),
     ),
     _SemanticDuplicateCategory(
         category="heading_prose_non_authority",
         label="Headings and prose are presentation, not routing authority",
         canonical_references=(
-            "src/gpd/specs/references/orchestration/child-artifact-gate.md",
+            "src/gpd/specs/references/orchestration/child-output-validation.md",
             "src/gpd/specs/references/verification/verification-status-authority.md",
             "src/gpd/specs/references/verification/core/verification-child-return-contract.md",
         ),
@@ -150,10 +150,10 @@ _SEMANTIC_DUPLICATE_CATEGORIES: tuple[_SemanticDuplicateCategory, ...] = (
         label="Do not synthesize child gpd_return envelopes",
         canonical_references=(
             "src/gpd/specs/references/orchestration/agent-delegation.md",
-            "src/gpd/specs/references/orchestration/child-artifact-gate.md",
+            "src/gpd/specs/references/orchestration/child-output-validation.md",
         ),
         suggested_action=(
-            "Keep main-context fallback returns distinct from child returns; retry or fail closed on malformed child envelopes."
+            "Keep main-context fallback returns distinct from child returns; retry or reject malformed child envelopes."
         ),
     ),
 )

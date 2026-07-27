@@ -28,7 +28,7 @@ The executor consumes selected bundle context; it does not select bundles. Selec
 - `subfield_guides`: clarify standard methods, pitfalls, and benchmark language.
 - `protocols`: control method-specific execution discipline.
 - `verification_domains`: define final checks before a result is believable.
-- `execution_guides`: provide selected method/domain guardrails during implementation.
+- `execution_guides`: provide selected method and domain requirements during implementation.
 - `estimator_policies`: specify acceptable error, uncertainty, or comparison policy.
 - `decisive_artifacts`: identify outputs that must appear for contract-backed success.
 

@@ -63,38 +63,38 @@ peer_review_stage1_reader:
   validators:
     - "gpd validate review-claim-index ${REVIEW_ROOT}/CLAIMS{round_suffix}.json"
     - "gpd validate review-stage-report ${REVIEW_ROOT}/STAGE-reader{round_suffix}.json with stage_id=reader and stage_kind=reader"
-  failure_route: retry_stage_once_then_stop
+  on_failure: retry_stage_once_then_stop
 
 peer_review_stage2_literature:
   role: gpd-review-literature
   expected_artifacts: ["${REVIEW_ROOT}/STAGE-literature{round_suffix}.json"]
   validators: ["gpd validate review-stage-report ${REVIEW_ROOT}/STAGE-literature{round_suffix}.json with stage_id=literature and stage_kind=literature"]
-  failure_route: retry_stage_once_then_stop
+  on_failure: retry_stage_once_then_stop
 
 peer_review_stage3_math:
   role: gpd-review-math
   expected_artifacts: ["${REVIEW_ROOT}/STAGE-math{round_suffix}.json"]
   validators: ["gpd validate review-stage-report ${REVIEW_ROOT}/STAGE-math{round_suffix}.json with stage_id=math and stage_kind=math"]
-  failure_route: retry_stage_once_then_stop
+  on_failure: retry_stage_once_then_stop
 
 peer_review_proof_redteam:
   role: gpd-check-proof
   return_profile: proof_redteam
   expected_artifacts: ["${REVIEW_ROOT}/PROOF-REDTEAM{round_suffix}.md"]
   validators: ["gpd validate proof-redteam ${REVIEW_ROOT}/PROOF-REDTEAM{round_suffix}.md", "required frontmatter, sections, same-round theorem binding, and reviewer=gpd-check-proof"]
-  failure_route: retry_proof_redteam_once_then_stop; favorable_decisions_require_same_round_status_passed
+  on_failure: retry_proof_redteam_once_then_stop; favorable_decisions_require_same_round_status_passed
 
 peer_review_stage4_physics:
   role: gpd-review-physics
   expected_artifacts: ["${REVIEW_ROOT}/STAGE-physics{round_suffix}.json"]
   validators: ["gpd validate review-stage-report ${REVIEW_ROOT}/STAGE-physics{round_suffix}.json with stage_id=physics and stage_kind=physics"]
-  failure_route: retry_stage_once_then_stop
+  on_failure: retry_stage_once_then_stop
 
 peer_review_stage5_significance:
   role: gpd-review-significance
   expected_artifacts: ["${REVIEW_ROOT}/STAGE-interestingness{round_suffix}.json"]
   validators: ["gpd validate review-stage-report ${REVIEW_ROOT}/STAGE-interestingness{round_suffix}.json with stage_id=interestingness and stage_kind=interestingness"]
-  failure_route: retry_stage_once_then_stop
+  on_failure: retry_stage_once_then_stop
 ```
 </child_return_contract>
 

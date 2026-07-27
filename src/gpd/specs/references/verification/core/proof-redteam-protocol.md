@@ -12,7 +12,7 @@ context_cost: medium
 
 # Proof Redteam Protocol
 
-Use this protocol when a workflow needs a fail-closed adversarial proof audit. The goal is to catch scope narrowing, dropped hypotheses, missing parameter coverage, hidden assumptions, and unsupported conclusion clauses before any target is treated as established.
+Use this protocol when a workflow needs an independent critical proof audit. The goal is to identify scope narrowing, dropped hypotheses, missing parameter coverage, hidden assumptions, and unsupported conclusion clauses before any target is treated as established.
 
 ## Operating Rules
 
@@ -21,7 +21,7 @@ Use this protocol when a workflow needs a fail-closed adversarial proof audit. T
 3. Reconstruct the proof inventory before judging correctness.
 4. Audit the proof against the inventory line by line.
 5. Run at least one adversarial probe.
-6. Fail closed when coverage is incomplete, the claim narrows, or the artifact is malformed.
+6. Do not accept the proof when coverage is incomplete, the claim narrows, or the artifact is malformed.
 7. Write only the canonical proof-redteam artifact requested by the orchestrator.
 
 ## Supported Audit Modes
@@ -42,7 +42,7 @@ Rules:
 - `manuscript` mode adds workflow-owned manuscript binding fields such as the active manuscript snapshot and review round.
 - `derivation` mode audits derivation-scoped theorem claims and their sibling proof artifact.
 
-## Fail-Closed Semantics
+## Acceptance Conditions
 
 The proof critic must not certify a result unless all required proof obligations are visible and covered.
 

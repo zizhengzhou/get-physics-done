@@ -103,12 +103,12 @@ INTERNAL_HELPER_LABEL_STEMS = (
     "phase",
     "validate",
     "return",
-    "child-handoff",
+    "child-output",
     "apply-return-updates",
 )
 LOCAL_HELPER_TERM_RE = re.compile(
     r"\b(?:stage\s+field-access|phase\s+(?:checkpoint|closeout-readiness)|"
-    r"validate\s+child-handoff|return\s+skeleton|apply-return-updates)\b"
+    r"validate\s+child-output|return\s+skeleton|apply-return-updates)\b"
 )
 GEMINI_RUNTIME_NOTE_BLOCK_RE = re.compile(
     r"<gemini_runtime_notes>\n.*?</gemini_runtime_notes>\n*",
@@ -1304,7 +1304,7 @@ def test_help_like_skills_keep_canonical_local_cli_language(tmp_path: Path) -> N
     assert "`gpd resume` is the normal-terminal recovery step for reopening the right" in tour_reference
     assert "use `gpd --help` when you need the broader local CLI entrypoint" in settings_reference
     assert (
-        "use `gpd cost` after runs for advisory local usage / cost, optional USD budget guardrails, and the current profile tier mix"
+        "use `gpd cost` after runs for advisory local usage / cost, optional USD budget thresholds, and the current profile tier mix"
         in settings_reference
     )
     assert re.search(r"`[^`\n]*gpd\.runtime_cli[^`\n]*(?:--help|resume|cost)[^`\n]*`", help_skill) is None

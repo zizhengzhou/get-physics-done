@@ -103,4 +103,4 @@ def test_publication_review_prompt_preserves_lane_routing_boundaries() -> None:
     assert "do not recommend `gpd:arxiv-submission` directly from this lane." in prompt
     assert "bounded external-authoring lane did not widen into generic folder" in prompt
     assert "Response-pair child gate:" in prompt
-    assert "child_gate:" in prompt
+    assert "child_output_check:" in prompt

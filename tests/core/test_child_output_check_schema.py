@@ -9,23 +9,23 @@ from pathlib import Path
 import pytest
 import yaml
 
-from gpd.core.child_gate_snippets import (
-    AggregateChildGateTuple,
-    aggregate_child_gate_tuple_from_payload,
-    expand_child_gate_profile_payload,
-    list_child_gate_profiles,
-    normalize_child_gate_profile_id,
-    parse_aggregate_child_gate_markdown,
-    render_child_gate_inline_summary,
-    render_child_gate_markdown,
+from gpd.core.child_output_check_snippets import (
+    CombinedChildOutputCheck,
+    combined_child_output_check_from_payload,
+    expand_child_output_check_profile_payload,
+    list_child_output_check_profiles,
+    normalize_child_output_check_profile_id,
+    parse_combined_child_output_check_markdown,
+    render_child_output_check_inline_summary,
+    render_child_output_check_markdown,
 )
-from gpd.core.child_handoff import (
-    ChildGateApplicator,
-    ChildGateArtifact,
-    ChildGateFreshness,
-    ChildGateTuple,
-    child_gate_tuple_from_payload,
-    parse_child_gate_markdown,
+from gpd.core.child_output import (
+    ChildOutputApplicator,
+    ChildOutputArtifact,
+    ChildOutputFreshness,
+    ChildOutputCheck,
+    child_output_check_from_payload,
+    parse_child_output_check_markdown,
 )
 from gpd.core.handoff_artifacts import HandoffFailureClass
 
@@ -35,32 +35,32 @@ _YAML_BLOCK_RE = re.compile(r"```ya?ml\n(?P<body>.*?)\n```", re.DOTALL)
 
 
 @dataclass(frozen=True)
-class WorkflowChildGate:
+class WorkflowChildOutputCheck:
     source: str
     line: int
-    gate: ChildGateTuple
+    gate: ChildOutputCheck
 
 
 @dataclass(frozen=True)
-class WorkflowAggregateChildGate:
+class WorkflowCombinedChildOutputCheck:
     source: str
     line: int
-    gate: AggregateChildGateTuple
+    gate: CombinedChildOutputCheck
 
 
-def _planner_gate() -> ChildGateTuple:
-    return ChildGateTuple(
+def _planner_gate() -> ChildOutputCheck:
+    return ChildOutputCheck(
         id="planner_initial_plan",
         role="gpd-planner",
         required_status="completed",
         expected_artifacts=(
-            ChildGateArtifact(
+            ChildOutputArtifact(
                 path="${PHASE_DIR}/*-PLAN.md",
                 kind="glob",
             ),
         ),
         allowed_roots=("${PHASE_DIR}",),
-        freshness=ChildGateFreshness(
+        freshness=ChildOutputFreshness(
             marker="$PLANNER_HANDOFF_STARTED_AT",
             require_mtime_at_or_after_marker=True,
         ),
@@ -69,60 +69,60 @@ def _planner_gate() -> ChildGateTuple:
             "gpd validate plan-contract <each fresh plan>",
             "gpd validate plan-preflight <each fresh plan>",
         ),
-        applicator=ChildGateApplicator(command="none", require_passed_true=False),
+        applicator=ChildOutputApplicator(command="none", require_passed_true=False),
     )
 
 
-def _gate_markdown(gate: ChildGateTuple) -> str:
-    return render_child_gate_markdown(gate)
+def _gate_markdown(gate: ChildOutputCheck) -> str:
+    return render_child_output_check_markdown(gate)
 
 
-def _workflow_child_gate(relative_path: str, gate_id: str) -> ChildGateTuple:
-    for item in _workflow_child_gates():
-        if item.source == relative_path and item.gate.id == gate_id:
+def _workflow_child_output_check(relative_path: str, check_id: str) -> ChildOutputCheck:
+    for item in _workflow_child_output_checks():
+        if item.source == relative_path and item.gate.id == check_id:
             return item.gate
-    raise AssertionError(f"missing child_gate {gate_id} in {relative_path}")
+    raise AssertionError(f"missing child_output_check {check_id} in {relative_path}")
 
 
-def _workflow_child_gates() -> tuple[WorkflowChildGate, ...]:
-    gates: list[WorkflowChildGate] = []
+def _workflow_child_output_checks() -> tuple[WorkflowChildOutputCheck, ...]:
+    gates: list[WorkflowChildOutputCheck] = []
     errors: list[str] = []
 
     for path in sorted(WORKFLOWS_DIR.rglob("*.md")):
         text = path.read_text(encoding="utf-8")
         for match in _YAML_BLOCK_RE.finditer(text):
             body = match.group("body")
-            if "child_gate" not in body:
+            if "child_output_check" not in body:
                 continue
             line = text[: match.start()].count("\n") + 1
             source = path.relative_to(WORKFLOWS_DIR).as_posix()
             try:
                 payload = yaml.safe_load(body)
             except Exception as exc:
-                if re.search(r"(?m)^child_gates?\s*:", body):
+                if re.search(r"(?m)^child_output_checks?\s*:", body):
                     errors.append(f"{path.relative_to(REPO_ROOT)}:{line}: {exc}")
                 continue
             if not isinstance(payload, dict):
-                if re.search(r"(?m)^child_gates?\s*:", body):
-                    errors.append(f"{path.relative_to(REPO_ROOT)}:{line}: child_gate payload must be a mapping")
+                if re.search(r"(?m)^child_output_checks?\s*:", body):
+                    errors.append(f"{path.relative_to(REPO_ROOT)}:{line}: child_output_check payload must be a mapping")
                 continue
 
             try:
-                if "child_gate" in payload:
+                if "child_output_check" in payload:
                     gates.append(
-                        WorkflowChildGate(
+                        WorkflowChildOutputCheck(
                             source=source,
                             line=line,
-                            gate=parse_child_gate_markdown(f"```yaml\n{body}\n```"),
+                            gate=parse_child_output_check_markdown(f"```yaml\n{body}\n```"),
                         )
                     )
-                if isinstance(payload.get("child_gates"), list):
-                    for gate_payload in payload["child_gates"]:
+                if isinstance(payload.get("child_output_checks"), list):
+                    for gate_payload in payload["child_output_checks"]:
                         gates.append(
-                            WorkflowChildGate(
+                            WorkflowChildOutputCheck(
                                 source=source,
                                 line=line,
-                                gate=child_gate_tuple_from_payload(gate_payload),
+                                gate=child_output_check_from_payload(gate_payload),
                             )
                         )
             except Exception as exc:  # pragma: no cover - assertion reports exact prompt location
@@ -132,24 +132,24 @@ def _workflow_child_gates() -> tuple[WorkflowChildGate, ...]:
     return tuple(gates)
 
 
-def _workflow_aggregate_child_gates() -> tuple[WorkflowAggregateChildGate, ...]:
-    gates: list[WorkflowAggregateChildGate] = []
+def _workflow_combined_child_output_checks() -> tuple[WorkflowCombinedChildOutputCheck, ...]:
+    gates: list[WorkflowCombinedChildOutputCheck] = []
     errors: list[str] = []
 
     for path in sorted(WORKFLOWS_DIR.rglob("*.md")):
         text = path.read_text(encoding="utf-8")
         for match in _YAML_BLOCK_RE.finditer(text):
             body = match.group("body")
-            if "aggregate_child_gate" not in body:
+            if "combined_child_output_check" not in body:
                 continue
             line = text[: match.start()].count("\n") + 1
             source = path.relative_to(WORKFLOWS_DIR).as_posix()
             try:
                 gates.append(
-                    WorkflowAggregateChildGate(
+                    WorkflowCombinedChildOutputCheck(
                         source=source,
                         line=line,
-                        gate=parse_aggregate_child_gate_markdown(f"```yaml\n{body}\n```"),
+                        gate=parse_combined_child_output_check_markdown(f"```yaml\n{body}\n```"),
                     )
                 )
             except Exception as exc:  # pragma: no cover - assertion reports exact prompt location
@@ -159,14 +159,14 @@ def _workflow_aggregate_child_gates() -> tuple[WorkflowAggregateChildGate, ...]:
     return tuple(gates)
 
 
-def _renderer_gate() -> ChildGateTuple:
-    return ChildGateTuple(
+def _renderer_gate() -> ChildOutputCheck:
+    return ChildOutputCheck(
         id="renderer_gate",
         role="gpd-planner",
         required_status="completed",
         expected_artifacts=(
-            ChildGateArtifact(path="GPD/plan.md"),
-            ChildGateArtifact(
+            ChildOutputArtifact(path="GPD/plan.md"),
+            ChildOutputArtifact(
                 path="GPD/reports/*.md",
                 kind="glob",
                 required=False,
@@ -174,17 +174,17 @@ def _renderer_gate() -> ChildGateTuple:
             ),
         ),
         allowed_roots=("GPD",),
-        freshness=ChildGateFreshness(
+        freshness=ChildOutputFreshness(
             marker="$HANDOFF_STARTED_AT",
             require_mtime_at_or_after_marker=True,
         ),
         validators=("readable", "plan-contract"),
-        applicator=ChildGateApplicator(
+        applicator=ChildOutputApplicator(
             command="gpd --raw apply-return-updates GPD/plan.md",
             require_passed_true=True,
         ),
         write_allowlist=("GPD/plan.md", "GPD/reports/*.md"),
-        status_route={
+        on_status={
             "checkpoint": "present_checkpoint",
             "blocked": "surface_blocker",
         },
@@ -220,18 +220,18 @@ _EXPECTED_WORKFLOW_CHILD_GATE_SOURCES = {
 }
 
 
-def _expected_sources_for_gate(gate_id: str) -> tuple[str, ...]:
-    sources = _EXPECTED_WORKFLOW_CHILD_GATE_SOURCES[gate_id]
+def _expected_sources_for_gate(check_id: str) -> tuple[str, ...]:
+    sources = _EXPECTED_WORKFLOW_CHILD_GATE_SOURCES[check_id]
     if isinstance(sources, str):
         return (sources,)
     return sources
 
 
-def _expected_workflow_child_gate_keys() -> tuple[tuple[str, str], ...]:
+def _expected_workflow_child_output_check_keys() -> tuple[tuple[str, str], ...]:
     return tuple(
-        (source, gate_id)
-        for gate_id in sorted(_EXPECTED_WORKFLOW_CHILD_GATE_SOURCES)
-        for source in sorted(_expected_sources_for_gate(gate_id))
+        (source, check_id)
+        for check_id in sorted(_EXPECTED_WORKFLOW_CHILD_GATE_SOURCES)
+        for source in sorted(_expected_sources_for_gate(check_id))
     )
 
 
@@ -409,7 +409,7 @@ _EXPECTED_WORKFLOW_CHILD_GATE_VALIDATOR_COUNTS = {
 
 _EXPECTED_WORKFLOW_CHILD_GATE_APPLICATORS = {
     "gap_closure_reverification": (
-        "none; closeout/update_roadmap is allowed only after re-verifier and consistency gates pass",
+        "none; closeout/update_roadmap is allowed only after re-verifier and consistency required checks pass",
         False,
     ),
     "literature_scouts": ("none", False),
@@ -425,7 +425,7 @@ _EXPECTED_WORKFLOW_CHILD_GATE_APPLICATORS = {
     "planner_initial_plan": ("none", False),
     "planner_revision": ("none", False),
     "post_execution_verifier": (
-        "none; closeout/update_roadmap is allowed only after verifier and consistency gates pass",
+        "none; closeout/update_roadmap is allowed only after verifier and consistency required checks pass",
         False,
     ),
     "project_roadmapper": ("shared_state_policy=direct for this legacy init handoff", False),
@@ -467,14 +467,14 @@ _EXPECTED_WORKFLOW_CHILD_GATE_STATUS_ROUTE_KEYS = {
 _EXPECTED_WORKFLOW_AGGREGATE_CHILD_GATE = {
     "respond_to_referees_response_pair_current": {
         "source": "respond-to-referees/response-authoring.md",
-        "required_child_gates": ("respond_to_referees_revision_section for every launched Group B section",),
+        "required_child_checks": ("respond_to_referees_revision_section for every launched Group B section",),
         "expected_artifacts": (
             "every required revised section under ${PAPER_DIR}",
             "${RESPONSE_AUTHOR_PATH}",
             "${RESPONSE_REFEREE_PATH}",
         ),
         "validator_count": 3,
-        "failure_route": "retry failed sections | main-context targeted revision | leave response pair incomplete",
+        "on_failure": "retry failed sections | main-context targeted revision | leave response pair incomplete",
     },
 }
 
@@ -537,17 +537,17 @@ _EXECUTE_PHASE_PROFILE_CASES = (
 )
 
 
-def test_child_gate_tuple_renders_compact_yaml_with_inferred_return_profile() -> None:
+def test_child_output_check_tuple_renders_compact_yaml_with_inferred_return_profile() -> None:
     rendered = _gate_markdown(_planner_gate())
 
     payload = yaml.safe_load(rendered.removeprefix("```yaml\n").removesuffix("```\n"))
-    child_gate = payload["child_gate"]
+    child_output_check = payload["child_output_check"]
 
-    assert child_gate["id"] == "planner_initial_plan"
-    assert child_gate["role"] == "gpd-planner"
-    assert child_gate["return_profile"] == "planner"
-    assert child_gate["required_status"] == "completed"
-    assert child_gate["expected_artifacts"] == [
+    assert child_output_check["id"] == "planner_initial_plan"
+    assert child_output_check["role"] == "gpd-planner"
+    assert child_output_check["return_profile"] == "planner"
+    assert child_output_check["required_status"] == "completed"
+    assert child_output_check["expected_artifacts"] == [
         {
             "path": "${PHASE_DIR}/*-PLAN.md",
             "kind": "glob",
@@ -555,25 +555,25 @@ def test_child_gate_tuple_renders_compact_yaml_with_inferred_return_profile() ->
             "must_be_named_in_files_written": True,
         }
     ]
-    assert child_gate["allowed_roots"] == ["${PHASE_DIR}"]
-    assert child_gate["freshness"] == {
+    assert child_output_check["allowed_roots"] == ["${PHASE_DIR}"]
+    assert child_output_check["freshness"] == {
         "marker": "$PLANNER_HANDOFF_STARTED_AT",
         "require_mtime_at_or_after_marker": True,
         "preexisting_artifacts": "recovery_evidence_only",
     }
-    assert child_gate["applicator"] == {"command": "none", "require_passed_true": False}
-    assert list(child_gate["failure_route"]) == [failure_class.value for failure_class in HandoffFailureClass]
+    assert child_output_check["applicator"] == {"command": "none", "require_passed_true": False}
+    assert list(child_output_check["on_failure"]) == [failure_class.value for failure_class in HandoffFailureClass]
 
 
-def test_render_child_gate_markdown_round_trips_full_tuple_payload() -> None:
+def test_render_child_output_check_markdown_round_trips_full_tuple_payload() -> None:
     gate = _renderer_gate()
 
-    rendered = render_child_gate_markdown(gate)
+    rendered = render_child_output_check_markdown(gate)
     payload = yaml.safe_load(rendered.removeprefix("```yaml\n").removesuffix("```\n"))
 
-    assert payload == {"child_gate": gate.to_payload()}
-    assert parse_child_gate_markdown(rendered) == gate
-    assert render_child_gate_markdown(payload) == rendered
+    assert payload == {"child_output_check": gate.to_payload()}
+    assert parse_child_output_check_markdown(rendered) == gate
+    assert render_child_output_check_markdown(payload) == rendered
     for key in (
         "expected_artifacts",
         "allowed_roots",
@@ -581,16 +581,16 @@ def test_render_child_gate_markdown_round_trips_full_tuple_payload() -> None:
         "validators",
         "applicator",
         "write_allowlist",
-        "status_route",
-        "failure_route",
+        "on_status",
+        "on_failure",
     ):
-        assert key in payload["child_gate"]
+        assert key in payload["child_output_check"]
 
 
-def test_render_child_gate_inline_summary_names_gate_anchors() -> None:
-    summary = render_child_gate_inline_summary(_renderer_gate())
+def test_render_child_output_check_inline_summary_names_gate_anchors() -> None:
+    summary = render_child_output_check_inline_summary(_renderer_gate())
 
-    assert "child_gate=renderer_gate" in summary
+    assert "child_output_check=renderer_gate" in summary
     assert "role=gpd-planner" in summary
     assert "required_status=completed" in summary
     assert "artifacts=GPD/plan.md[kind=path, required=true, files_written=true]" in summary
@@ -603,19 +603,19 @@ def test_render_child_gate_inline_summary_names_gate_anchors() -> None:
     assert "validators=readable, plan-contract" in summary
     assert "applicator=gpd --raw apply-return-updates GPD/plan.md require_passed_true=true" in summary
     assert "write_allowlist=GPD/plan.md, GPD/reports/*.md" in summary
-    assert "status_route=checkpoint->present_checkpoint, blocked->surface_blocker" in summary
-    assert "failure_route=return_missing->retry_once" in summary
+    assert "on_status=checkpoint->present_checkpoint, blocked->surface_blocker" in summary
+    assert "on_failure=return_missing->retry_once" in summary
 
 
-def test_child_gate_tuple_from_payload_accepts_wrapped_payload_and_failure_class_strings() -> None:
-    gate = child_gate_tuple_from_payload(
+def test_child_output_check_from_payload_accepts_wrapped_payload_and_failure_class_strings() -> None:
+    gate = child_output_check_from_payload(
         {
-            "child_gate": {
+            "child_output_check": {
                 "id": "verifier_gate",
                 "role": "gpd-verifier",
                 "return_profile": "verifier",
                 "required_status": "completed",
-                "failure_route": {
+                "on_failure": {
                     "return_missing": "retry_once",
                     "validator_failed": "revision_loop",
                 },
@@ -624,16 +624,16 @@ def test_child_gate_tuple_from_payload_accepts_wrapped_payload_and_failure_class
     )
 
     assert gate.return_profile == "verifier"
-    assert gate.failure_route == {
+    assert gate.on_failure == {
         HandoffFailureClass.RETURN_MISSING: "retry_once",
         HandoffFailureClass.VALIDATOR_FAILED: "revision_loop",
     }
 
 
-def test_child_gate_tuple_accepts_compact_prompt_tuple_shape() -> None:
-    gate = child_gate_tuple_from_payload(
+def test_child_output_check_tuple_accepts_compact_prompt_tuple_shape() -> None:
+    gate = child_output_check_from_payload(
         {
-            "child_gate": {
+            "child_output_check": {
                 "id": "paper_section",
                 "role": "gpd-paper-writer",
                 "return_profile": "paper_writer",
@@ -643,7 +643,7 @@ def test_child_gate_tuple_accepts_compact_prompt_tuple_shape() -> None:
                 "freshness_marker": "after $SECTION_HANDOFF_STARTED_AT",
                 "validators": ["gpd validate handoff-artifacts ..."],
                 "applicator": "none",
-                "failure_route": "stage-recovery-gate -> retry writer | stop",
+                "on_failure": "stage-recovery-gate -> retry writer | stop",
                 "allowed_write_paths": ["${PAPER_DIR}/intro.tex"],
             }
         }
@@ -655,31 +655,31 @@ def test_child_gate_tuple_accepts_compact_prompt_tuple_shape() -> None:
     assert gate.freshness.marker == "$SECTION_HANDOFF_STARTED_AT"
     assert gate.applicator.command == "none"
     assert gate.write_allowlist == ("${PAPER_DIR}/intro.tex",)
-    assert set(gate.failure_route) == set(HandoffFailureClass)
+    assert set(gate.on_failure) == set(HandoffFailureClass)
 
 
-def test_child_gate_tuple_from_payload_preserves_raw_tuple_when_profiles_exist() -> None:
-    expected = _workflow_child_gate("execute-phase/wave-return-checkpoint.md", "wave_executor_plan_result")
+def test_child_output_check_from_payload_preserves_raw_tuple_when_profiles_exist() -> None:
+    expected = _workflow_child_output_check("execute-phase/wave-return-checkpoint.md", "wave_executor_plan_result")
     raw_payload = expected.to_payload()
 
     assert "profile" not in raw_payload
-    assert child_gate_tuple_from_payload(raw_payload) == expected
-    assert child_gate_tuple_from_payload({"child_gate": raw_payload}) == expected
+    assert child_output_check_from_payload(raw_payload) == expected
+    assert child_output_check_from_payload({"child_output_check": raw_payload}) == expected
 
 
-@pytest.mark.parametrize(("source", "gate_id", "profile_payload"), _EXECUTE_PHASE_PROFILE_CASES)
-def test_execute_phase_child_gate_profiles_expand_to_current_effective_tuples(
+@pytest.mark.parametrize(("source", "check_id", "profile_payload"), _EXECUTE_PHASE_PROFILE_CASES)
+def test_execute_phase_child_output_check_profiles_expand_to_current_effective_tuples(
     source: str,
-    gate_id: str,
+    check_id: str,
     profile_payload: dict[str, object],
 ) -> None:
-    expected = _workflow_child_gate(source, gate_id)
+    expected = _workflow_child_output_check(source, check_id)
 
-    assert child_gate_tuple_from_payload(profile_payload) == expected
-    assert child_gate_tuple_from_payload({"child_gate": profile_payload}) == expected
+    assert child_output_check_from_payload(profile_payload) == expected
+    assert child_output_check_from_payload({"child_output_check": profile_payload}) == expected
 
 
-def test_execute_phase_child_gate_profile_aliases_expand_to_current_effective_tuples() -> None:
+def test_execute_phase_child_output_check_profile_aliases_expand_to_current_effective_tuples() -> None:
     aliases = {
         "wave_executor_plan_result": "execute_phase_executor_summary_v1",
         "proof_critic_wave_audit": "execute_phase_proof_critic_report_v1",
@@ -688,16 +688,16 @@ def test_execute_phase_child_gate_profile_aliases_expand_to_current_effective_tu
         "rapid_consistency_check": "execute_phase_consistency_report_v1",
     }
 
-    for source, gate_id, profile_payload in _EXECUTE_PHASE_PROFILE_CASES:
+    for source, check_id, profile_payload in _EXECUTE_PHASE_PROFILE_CASES:
         payload = dict(profile_payload)
-        payload["profile"] = aliases[gate_id]
-        assert normalize_child_gate_profile_id(payload["profile"]) == normalize_child_gate_profile_id(
+        payload["profile"] = aliases[check_id]
+        assert normalize_child_output_check_profile_id(payload["profile"]) == normalize_child_output_check_profile_id(
             profile_payload["profile"]
         )
-        assert child_gate_tuple_from_payload(payload) == _workflow_child_gate(source, gate_id)
+        assert child_output_check_from_payload(payload) == _workflow_child_output_check(source, check_id)
 
 
-def test_child_gate_profile_payload_rejects_unknown_profile_and_owned_field_drift() -> None:
+def test_child_output_check_profile_payload_rejects_unknown_profile_and_owned_field_drift() -> None:
     payload = {
         "id": "post_execution_verifier",
         "profile": "execute.verification_report.v1",
@@ -706,33 +706,33 @@ def test_child_gate_profile_payload_rejects_unknown_profile_and_owned_field_drif
         "freshness_marker": "$VERIFIER_HANDOFF_STARTED_AT",
     }
 
-    with pytest.raises(ValueError, match="unknown child_gate profile"):
-        child_gate_tuple_from_payload({**payload, "profile": "execute.unknown_report.v1"})
+    with pytest.raises(ValueError, match="unknown child_output_check profile"):
+        child_output_check_from_payload({**payload, "profile": "execute.unknown_report.v1"})
 
     with pytest.raises(ValueError, match="requires return_profile"):
-        child_gate_tuple_from_payload({**payload, "return_profile": "executor"})
+        child_output_check_from_payload({**payload, "return_profile": "executor"})
 
-    with pytest.raises(ValueError, match="owns status_route"):
-        child_gate_tuple_from_payload({**payload, "status_route": {"checkpoint": "checkpoint_resume"}})
+    with pytest.raises(ValueError, match="owns on_status"):
+        child_output_check_from_payload({**payload, "on_status": {"checkpoint": "checkpoint_resume"}})
 
     invalid_roots_payload = dict(payload)
     invalid_roots_payload.pop("allowed_root")
     invalid_roots_payload["allowed_roots"] = ["{phase_dir}", "GPD"]
     with pytest.raises(ValueError, match="allowed_roots must contain exactly one root"):
-        child_gate_tuple_from_payload(invalid_roots_payload)
+        child_output_check_from_payload(invalid_roots_payload)
 
 
-def test_execute_phase_child_gate_profiles_preserve_status_route_applicator_and_write_policy() -> None:
+def test_execute_phase_child_output_check_profiles_preserve_on_status_applicator_and_write_policy() -> None:
     gates = {
-        gate_id: child_gate_tuple_from_payload(profile_payload)
-        for _, gate_id, profile_payload in _EXECUTE_PHASE_PROFILE_CASES
+        check_id: child_output_check_from_payload(profile_payload)
+        for _, check_id, profile_payload in _EXECUTE_PHASE_PROFILE_CASES
     }
 
-    assert tuple(gates["wave_executor_plan_result"].status_route) == ("checkpoint", "blocked", "failed")
-    assert tuple(gates["proof_critic_wave_audit"].status_route) == ("checkpoint", "blocked", "failed")
-    assert gates["post_execution_verifier"].status_route == {}
-    assert gates["gap_closure_reverification"].status_route == {}
-    assert gates["rapid_consistency_check"].status_route == {}
+    assert tuple(gates["wave_executor_plan_result"].on_status) == ("checkpoint", "blocked", "failed")
+    assert tuple(gates["proof_critic_wave_audit"].on_status) == ("checkpoint", "blocked", "failed")
+    assert gates["post_execution_verifier"].on_status == {}
+    assert gates["gap_closure_reverification"].on_status == {}
+    assert gates["rapid_consistency_check"].on_status == {}
 
     assert gates["wave_executor_plan_result"].applicator.command == "gpd --raw apply-return-updates ${SUMMARY_FILE}"
     assert gates["wave_executor_plan_result"].applicator.require_passed_true is True
@@ -748,8 +748,8 @@ def test_execute_phase_child_gate_profiles_preserve_status_route_applicator_and_
     assert gates["rapid_consistency_check"].write_allowlist == ()
 
 
-def test_child_gate_profile_list_payload_is_detached_and_defaults_validate() -> None:
-    registry = list_child_gate_profiles()
+def test_child_output_check_profile_list_payload_is_detached_and_defaults_validate() -> None:
+    registry = list_child_output_check_profiles()
     assert sorted(registry["profiles"]) == [
         "execute.consistency_report.v1",
         "execute.executor_summary.v1",
@@ -758,47 +758,47 @@ def test_child_gate_profile_list_payload_is_detached_and_defaults_validate() -> 
         "execute.verification_report.v1",
     ]
     registry["profiles"]["execute.executor_summary.v1"]["role"] = "mutated"
-    assert list_child_gate_profiles()["profiles"]["execute.executor_summary.v1"]["role"] == "gpd-executor"
+    assert list_child_output_check_profiles()["profiles"]["execute.executor_summary.v1"]["role"] == "gpd-executor"
 
     for _, _, profile_payload in _EXECUTE_PHASE_PROFILE_CASES:
-        expanded = expand_child_gate_profile_payload(profile_payload)
-        gate = child_gate_tuple_from_payload(expanded)
+        expanded = expand_child_output_check_profile_payload(profile_payload)
+        gate = child_output_check_from_payload(expanded)
         assert gate.required_status == "completed"
         assert gate.expected_artifacts[0].must_be_named_in_files_written is True
         assert gate.freshness is not None
         assert gate.freshness.require_mtime_at_or_after_marker is True
 
 
-def test_aggregate_child_gate_tuple_accepts_wrapped_payload_and_round_trips_fields() -> None:
-    gate = aggregate_child_gate_tuple_from_payload(
+def test_combined_child_output_check_tuple_accepts_wrapped_payload_and_round_trips_fields() -> None:
+    gate = combined_child_output_check_from_payload(
         {
-            "aggregate_child_gate": {
+            "combined_child_output_check": {
                 "id": "response_pair_current",
-                "required_child_gates": ["revision_section for every launched section"],
+                "required_child_checks": ["revision_section for every launched section"],
                 "expected_artifacts": ["${RESPONSE_AUTHOR_PATH}", "${RESPONSE_REFEREE_PATH}"],
                 "validators": ["mirrored artifacts exist on disk"],
-                "failure_route": "retry failed sections | leave response pair incomplete",
+                "on_failure": "retry failed sections | leave response pair incomplete",
             }
         }
     )
 
-    assert gate.required_child_gates == ("revision_section for every launched section",)
+    assert gate.required_child_checks == ("revision_section for every launched section",)
     assert gate.expected_artifacts == ("${RESPONSE_AUTHOR_PATH}", "${RESPONSE_REFEREE_PATH}")
     assert gate.validators == ("mirrored artifacts exist on disk",)
     assert gate.to_payload() == {
         "id": "response_pair_current",
-        "required_child_gates": ["revision_section for every launched section"],
+        "required_child_checks": ["revision_section for every launched section"],
         "expected_artifacts": ["${RESPONSE_AUTHOR_PATH}", "${RESPONSE_REFEREE_PATH}"],
         "validators": ["mirrored artifacts exist on disk"],
-        "failure_route": "retry failed sections | leave response pair incomplete",
+        "on_failure": "retry failed sections | leave response pair incomplete",
     }
 
 
-def test_execute_phase_split_child_gates_use_canonical_tuple_fields() -> None:
+def test_execute_phase_split_child_output_checks_use_canonical_tuple_fields() -> None:
     proof_text = (WORKFLOWS_DIR / "execute-phase/proof-critic-dispatch.md").read_text(encoding="utf-8")
     return_text = (WORKFLOWS_DIR / "execute-phase/wave-return-checkpoint.md").read_text(encoding="utf-8")
-    proof_gate = _workflow_child_gate("execute-phase/proof-critic-dispatch.md", "proof_critic_wave_audit")
-    executor_gate = _workflow_child_gate("execute-phase/wave-return-checkpoint.md", "wave_executor_plan_result")
+    proof_gate = _workflow_child_output_check("execute-phase/proof-critic-dispatch.md", "proof_critic_wave_audit")
+    executor_gate = _workflow_child_output_check("execute-phase/wave-return-checkpoint.md", "wave_executor_plan_result")
 
     assert "freshness_marker" not in proof_text
     assert "freshness_marker" not in return_text
@@ -810,7 +810,7 @@ def test_execute_phase_split_child_gates_use_canonical_tuple_fields() -> None:
     assert proof_gate.freshness is not None
     assert proof_gate.freshness.marker == "$PROOF_HANDOFF_STARTED_AT"
     assert proof_gate.write_allowlist == ("{phase_dir}/{plan_id}-PROOF-REDTEAM.md",)
-    assert proof_gate.status_route["checkpoint"] == "checkpoint_resume"
+    assert proof_gate.on_status["checkpoint"] == "checkpoint_resume"
 
     assert executor_gate.expected_artifacts[0].path == "${SUMMARY_FILE}"
     assert executor_gate.expected_artifacts[0].must_be_named_in_files_written is True
@@ -818,98 +818,98 @@ def test_execute_phase_split_child_gates_use_canonical_tuple_fields() -> None:
     assert executor_gate.freshness.marker == "$EXECUTOR_HANDOFF_STARTED_AT"
     assert executor_gate.applicator.require_passed_true is True
     assert executor_gate.write_allowlist == ("${SUMMARY_FILE}", "{phase_dir}/**")
-    assert executor_gate.status_route["checkpoint"] == "checkpoint_resume"
+    assert executor_gate.on_status["checkpoint"] == "checkpoint_resume"
 
 
-def test_parse_child_gate_markdown_accepts_raw_and_fenced_payloads() -> None:
+def test_parse_child_output_check_markdown_accepts_raw_and_fenced_payloads() -> None:
     raw = """
 id: planner_initial_plan
 role: gpd-planner
 required_status: completed
 """
-    fenced = f"```yaml\nchild_gate:\n  {raw.strip().replace(chr(10), chr(10) + '  ')}\n```\n"
+    fenced = f"```yaml\nchild_output_check:\n  {raw.strip().replace(chr(10), chr(10) + '  ')}\n```\n"
 
-    assert parse_child_gate_markdown(raw).return_profile == "planner"
-    assert parse_child_gate_markdown(fenced).return_profile == "planner"
+    assert parse_child_output_check_markdown(raw).return_profile == "planner"
+    assert parse_child_output_check_markdown(fenced).return_profile == "planner"
 
 
-def test_parse_aggregate_child_gate_markdown_accepts_raw_and_fenced_payloads() -> None:
+def test_parse_combined_child_output_check_markdown_accepts_raw_and_fenced_payloads() -> None:
     raw = """
 id: response_pair_current
-required_child_gates:
+required_child_checks:
   - revision_section
 expected_artifacts:
   - ${RESPONSE_AUTHOR_PATH}
 validators:
   - mirrored artifacts exist
-failure_route: retry failed sections
+on_failure: retry failed sections
 """
-    fenced = f"```yaml\naggregate_child_gate:\n  {raw.strip().replace(chr(10), chr(10) + '  ')}\n```\n"
+    fenced = f"```yaml\ncombined_child_output_check:\n  {raw.strip().replace(chr(10), chr(10) + '  ')}\n```\n"
 
-    assert parse_aggregate_child_gate_markdown(raw).id == "response_pair_current"
-    assert parse_aggregate_child_gate_markdown(fenced).required_child_gates == ("revision_section",)
+    assert parse_combined_child_output_check_markdown(raw).id == "response_pair_current"
+    assert parse_combined_child_output_check_markdown(fenced).required_child_checks == ("revision_section",)
 
 
-def test_child_gate_tuple_rejects_unknown_profile_status_route_and_invalid_freshness() -> None:
+def test_child_output_check_tuple_rejects_unknown_profile_on_status_and_invalid_freshness() -> None:
     with pytest.raises(ValueError, match="unknown gpd_return role profile"):
-        ChildGateTuple(id="bad", role="gpd-unknown", required_status="completed")
+        ChildOutputCheck(id="bad", role="gpd-unknown", required_status="completed")
 
     with pytest.raises(ValueError, match="unknown gpd_return status"):
-        ChildGateTuple(id="bad", role="gpd-planner", required_status="done")
+        ChildOutputCheck(id="bad", role="gpd-planner", required_status="done")
 
     with pytest.raises(ValueError, match="unknown gpd_return status"):
-        ChildGateTuple(id="bad", role="gpd-planner", status_route={"waiting": "pause"})
+        ChildOutputCheck(id="bad", role="gpd-planner", on_status={"waiting": "pause"})
 
     with pytest.raises(ValueError, match="unknown handoff failure class"):
-        ChildGateTuple(
+        ChildOutputCheck(
             id="bad",
             role="gpd-planner",
-            failure_route={"not_a_failure": "retry"},
+            on_failure={"not_a_failure": "retry"},
         )
 
     with pytest.raises(ValueError, match="freshness marker is required"):
-        ChildGateFreshness(require_mtime_at_or_after_marker=True)
+        ChildOutputFreshness(require_mtime_at_or_after_marker=True)
 
 
-def test_aggregate_child_gate_tuple_rejects_empty_required_fields() -> None:
-    with pytest.raises(ValueError, match="required_child_gates must include at least one item"):
-        AggregateChildGateTuple(
+def test_combined_child_output_check_tuple_rejects_empty_required_fields() -> None:
+    with pytest.raises(ValueError, match="required_child_checks must include at least one item"):
+        CombinedChildOutputCheck(
             id="bad",
-            required_child_gates=[],
+            required_child_checks=[],
             expected_artifacts=["${RESPONSE_AUTHOR_PATH}"],
-            failure_route="retry",
+            on_failure="retry",
         )
 
     with pytest.raises(ValueError, match="expected_artifacts must include at least one item"):
-        AggregateChildGateTuple(
+        CombinedChildOutputCheck(
             id="bad",
-            required_child_gates=["revision_section"],
+            required_child_checks=["revision_section"],
             expected_artifacts=[],
-            failure_route="retry",
+            on_failure="retry",
         )
 
 
-def test_workflow_child_gate_yaml_blocks_parse_as_child_gate_tuples() -> None:
-    gates = _workflow_child_gates()
+def test_workflow_child_output_check_yaml_blocks_parse_as_child_output_check_tuples() -> None:
+    gates = _workflow_child_output_checks()
 
-    assert len(gates) == len(_expected_workflow_child_gate_keys())
-    assert sorted((item.source, item.gate.id) for item in gates) == sorted(_expected_workflow_child_gate_keys())
+    assert len(gates) == len(_expected_workflow_child_output_check_keys())
+    assert sorted((item.source, item.gate.id) for item in gates) == sorted(_expected_workflow_child_output_check_keys())
 
 
-def test_workflow_child_gate_inventory_preserves_tuple_contract_fields() -> None:
-    gates = _workflow_child_gates()
+def test_workflow_child_output_check_inventory_preserves_tuple_contract_fields() -> None:
+    gates = _workflow_child_output_checks()
     by_key = {(item.source, item.gate.id): item for item in gates}
 
     assert len(by_key) == len(gates)
-    assert sorted(by_key) == sorted(_expected_workflow_child_gate_keys())
+    assert sorted(by_key) == sorted(_expected_workflow_child_output_check_keys())
     for item in gates:
         gate = item.gate
-        gate_id = gate.id
-        expected_role, expected_profile = _EXPECTED_WORKFLOW_CHILD_GATE_ROLE_PROFILE[gate_id]
-        expected_marker = _EXPECTED_WORKFLOW_CHILD_GATE_FRESHNESS_MARKERS[gate_id]
-        expected_applicator = _EXPECTED_WORKFLOW_CHILD_GATE_APPLICATORS[gate_id]
+        check_id = gate.id
+        expected_role, expected_profile = _EXPECTED_WORKFLOW_CHILD_GATE_ROLE_PROFILE[check_id]
+        expected_marker = _EXPECTED_WORKFLOW_CHILD_GATE_FRESHNESS_MARKERS[check_id]
+        expected_applicator = _EXPECTED_WORKFLOW_CHILD_GATE_APPLICATORS[check_id]
 
-        assert item.source in _expected_sources_for_gate(gate_id)
+        assert item.source in _expected_sources_for_gate(check_id)
         assert gate.role == expected_role
         assert gate.return_profile == expected_profile
         assert gate.required_status == "completed"
@@ -918,9 +918,9 @@ def test_workflow_child_gate_inventory_preserves_tuple_contract_fields() -> None
                 (artifact.path, artifact.kind, artifact.required, artifact.must_be_named_in_files_written)
                 for artifact in gate.expected_artifacts
             )
-            == _EXPECTED_WORKFLOW_CHILD_GATE_ARTIFACTS[gate_id]
+            == _EXPECTED_WORKFLOW_CHILD_GATE_ARTIFACTS[check_id]
         )
-        assert gate.allowed_roots == _EXPECTED_WORKFLOW_CHILD_GATE_ROOTS[gate_id]
+        assert gate.allowed_roots == _EXPECTED_WORKFLOW_CHILD_GATE_ROOTS[check_id]
         if expected_marker is None:
             assert gate.freshness is None
         else:
@@ -928,33 +928,33 @@ def test_workflow_child_gate_inventory_preserves_tuple_contract_fields() -> None
             assert gate.freshness.marker == expected_marker
             assert gate.freshness.require_mtime_at_or_after_marker is True
             assert gate.freshness.preexisting_artifacts == "recovery_evidence_only"
-        assert len(gate.validators) == _EXPECTED_WORKFLOW_CHILD_GATE_VALIDATOR_COUNTS[gate_id]
+        assert len(gate.validators) == _EXPECTED_WORKFLOW_CHILD_GATE_VALIDATOR_COUNTS[check_id]
         assert all(validator.strip() for validator in gate.validators)
         assert (gate.applicator.command, gate.applicator.require_passed_true) == expected_applicator
-        assert gate.write_allowlist == _EXPECTED_WORKFLOW_CHILD_GATE_WRITE_ALLOWLIST.get(gate_id, ())
-        assert tuple(gate.status_route) == _EXPECTED_WORKFLOW_CHILD_GATE_STATUS_ROUTE_KEYS.get(gate_id, ())
-        assert set(gate.failure_route) == set(HandoffFailureClass)
-        assert all(route.strip() for route in gate.failure_route.values())
-        assert all(route.strip() for route in gate.status_route.values())
+        assert gate.write_allowlist == _EXPECTED_WORKFLOW_CHILD_GATE_WRITE_ALLOWLIST.get(check_id, ())
+        assert tuple(gate.on_status) == _EXPECTED_WORKFLOW_CHILD_GATE_STATUS_ROUTE_KEYS.get(check_id, ())
+        assert set(gate.on_failure) == set(HandoffFailureClass)
+        assert all(route.strip() for route in gate.on_failure.values())
+        assert all(route.strip() for route in gate.on_status.values())
 
 
-def test_workflow_aggregate_child_gate_yaml_blocks_parse_as_separate_aggregate_tuples() -> None:
-    gates = _workflow_aggregate_child_gates()
+def test_workflow_combined_child_output_check_yaml_blocks_parse_as_separate_aggregate_tuples() -> None:
+    gates = _workflow_combined_child_output_checks()
 
     assert len(gates) == len(_EXPECTED_WORKFLOW_AGGREGATE_CHILD_GATE)
     assert sorted(item.gate.id for item in gates) == sorted(_EXPECTED_WORKFLOW_AGGREGATE_CHILD_GATE)
 
 
-def test_workflow_aggregate_child_gate_inventory_preserves_tuple_contract_fields() -> None:
-    gates = _workflow_aggregate_child_gates()
+def test_workflow_combined_child_output_check_inventory_preserves_tuple_contract_fields() -> None:
+    gates = _workflow_combined_child_output_checks()
 
     for item in gates:
         gate = item.gate
         expected = _EXPECTED_WORKFLOW_AGGREGATE_CHILD_GATE[gate.id]
 
         assert item.source == expected["source"]
-        assert gate.required_child_gates == expected["required_child_gates"]
+        assert gate.required_child_checks == expected["required_child_checks"]
         assert gate.expected_artifacts == expected["expected_artifacts"]
         assert len(gate.validators) == expected["validator_count"]
         assert all(validator.strip() for validator in gate.validators)
-        assert gate.failure_route == expected["failure_route"]
+        assert gate.on_failure == expected["on_failure"]

@@ -21,7 +21,7 @@ from tests.lifecycle_contract_test_support import (
     assert_semantic_contract as _assert_semantic,
 )
 from tests.lifecycle_contract_test_support import (
-    child_gate_from_text,
+    child_output_check_from_text,
 )
 from tests.workflow_authority_support import STAGED_WORKFLOW_AUTHORITY_NAMES, workflow_authority_text
 
@@ -72,8 +72,8 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def _child_gate(text: str, gate_id: str):
-    return child_gate_from_text(text, gate_id)
+def _child_output_check(text: str, check_id: str):
+    return child_output_check_from_text(text, check_id)
 
 
 def _artifact_paths(gate) -> tuple[str, ...]:
@@ -255,14 +255,14 @@ def test_agent_delegation_reference_defines_canonical_task_contract() -> None:
     _assert_semantic(
         content,
         "agent-delegation lifecycle gates",
-        "Blocking completion semantics:",
-        "Success-path artifact gate:",
+        "Completion requirement:",
+        "Successful-result check:",
         "Return-envelope parity:",
     )
     _assert_machine(
         content,
         "agent delegation child artifact gate fields",
-        "child-artifact-gate.md",
+        "child-output-validation.md",
         "write_scope:",
         "expected_artifacts:",
         "shared_state_policy:",
@@ -277,7 +277,7 @@ def test_agent_delegation_reference_defines_canonical_task_contract() -> None:
         "main orchestrator context",
         "Do not synthesize, patch, or paste a child `gpd_return`",
         "missing or invalid `gpd_return` envelope",
-        "Re-run the child artifact gate before accepting success",
+        "Re-run child output validation before accepting success",
         "Never silently proceed",
     )
 
@@ -321,7 +321,7 @@ def test_every_workflow_task_block_carries_runtime_delegation_note_and_bootstrap
 def test_new_project_roadmapper_spawn_contract_uses_direct_shared_state_and_artifact_gate() -> None:
     content = _read(WORKFLOWS_DIR / "new-project.md")
     task = _find_single_task(WORKFLOWS_DIR / "new-project.md", "gpd-roadmapper")
-    gate = _child_gate(content, "project_roadmapper")
+    gate = _child_output_check(content, "project_roadmapper")
 
     _assert_spawn_contract(
         content,
@@ -369,7 +369,7 @@ def test_new_project_roadmapper_spawn_contract_uses_direct_shared_state_and_arti
 def test_new_milestone_roadmapper_spawn_contract_keeps_return_only_shared_state_and_explicit_contract_inputs() -> None:
     content = _read(WORKFLOWS_DIR / "new-milestone.md")
     task = _find_single_task(WORKFLOWS_DIR / "new-milestone.md", "gpd-roadmapper")
-    gate = _child_gate(content, "milestone_roadmapper")
+    gate = _child_output_check(content, "milestone_roadmapper")
 
     _assert_spawn_contract(
         content,
@@ -448,7 +448,7 @@ def test_debug_workflow_and_command_share_the_same_one_shot_debugger_contract() 
 
 def test_quick_and_write_paper_gate_handoffs_on_expected_artifacts() -> None:
     quick = _read(WORKFLOWS_DIR / "quick" / "task-bootstrap.md")
-    write_paper = _read(WORKFLOWS_DIR / "write-paper.md")
+    write_paper = workflow_authority_text(WORKFLOWS_DIR, "write-paper")
 
     _assert_semantic(
         quick,
@@ -459,7 +459,7 @@ def test_quick_and_write_paper_gate_handoffs_on_expected_artifacts() -> None:
     )
     _assert_semantic(
         quick,
-        "quick executor child artifact gate semantics",
+        "quick executor child output semantics",
         "compact `gpd_return`",
         "never writes shared state",
     )
@@ -471,8 +471,8 @@ def test_quick_and_write_paper_gate_handoffs_on_expected_artifacts() -> None:
     )
     _assert_semantic(
         write_paper,
-        "write-paper section writer artifact gate semantics",
-        "success artifact gate\nfor each section only after the tuple passes",
+        "write-paper section writer output validation semantics",
+        "expected-output check\nfor each section only after the tuple passes",
     )
 
 
@@ -544,12 +544,12 @@ def test_parameter_sweep_executor_uses_spawn_contract_and_return_only_state_upda
 
 
 def test_research_phase_verifies_research_artifact_before_accepting_handoff() -> None:
-    content = _read(WORKFLOWS_DIR / "research-phase.md")
+    content = workflow_authority_text(WORKFLOWS_DIR, "research-phase")
 
     _assert_machine(
         content,
-        "research-phase child artifact gate fields",
-        "Child artifact gate: apply `references/orchestration/child-artifact-gate.md`",
+        "research-phase child output validation fields",
+        "Child output validation: apply `references/orchestration/child-output-validation.md`",
         "role=`gpd-phase-researcher`",
         "expected=`{phase_dir}/{phase_number}-RESEARCH.md`",
         "allowed_root=`{phase_dir}`",
@@ -559,9 +559,9 @@ def test_research_phase_verifies_research_artifact_before_accepting_handoff() ->
     )
     _assert_semantic(
         content,
-        "research-phase artifact gate before accepting handoff",
-        "Artifact gate:",
-        "If the artifact is missing, unreadable, or absent from `gpd_return.files_written`",
+        "research-phase output validation before accepting result",
+        "Output validation:",
+        "If the file is missing, unreadable, or absent from `gpd_return.files_written`",
     )
 
 
@@ -590,7 +590,7 @@ def test_new_project_parallel_researchers_write_to_disjoint_artifacts() -> None:
     _assert_machine(
         content,
         "new-project literature scout gate and root synthesis",
-        'child_gate:\n  id: "literature_scouts"',
+        'child_output_check:\n  id: "literature_scouts"',
         "the root performs the synthesis in",
         "write `GPD/literature/SUMMARY.md`",
     )
@@ -649,7 +649,7 @@ def test_new_project_roadmapper_uses_spawn_contract_and_artifact_gate() -> None:
     path = WORKFLOWS_DIR / "new-project.md"
     content = _read(path)
     roadmapper = _find_single_task(path, "gpd-roadmapper")
-    gate = _child_gate(content, "project_roadmapper")
+    gate = _child_output_check(content, "project_roadmapper")
 
     _assert_spawn_contract(roadmapper, ("GPD/ROADMAP.md", "GPD/STATE.md"), shared_state_policy="direct")
     _assert_machine(
@@ -730,14 +730,14 @@ def test_validate_conventions_uses_one_shot_delegation_and_artifact_gating_for_r
 
 def test_new_milestone_research_and_roadmapper_gate_success_path_artifacts() -> None:
     content = _read(WORKFLOWS_DIR / "new-milestone.md")
-    gate = _child_gate(content, "milestone_roadmapper")
+    gate = _child_output_check(content, "milestone_roadmapper")
 
     assert content.count("<spawn_contract>") >= 2
     assert _artifact_paths(gate) == ("GPD/ROADMAP.md", "GPD/REQUIREMENTS.md")
     _assert_machine(
         content,
         "new-milestone literature and roadmapper gates",
-        'child_gate:\n  id: "milestone_literature_scouts"',
+        'child_output_check:\n  id: "milestone_literature_scouts"',
         "the root performs the\nbounded synthesis",
         "gpd validate handoff-artifacts - --expected GPD/ROADMAP.md --expected GPD/REQUIREMENTS.md",
         "GPD/REQUIREMENTS.md",

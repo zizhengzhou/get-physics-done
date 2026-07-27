@@ -123,7 +123,7 @@ echo "Archived previous research map at: $RESEARCH_MAP_ARCHIVE_DIR"
 For `update_selected`, spawn only slices owning selected documents; intersect
 each selected mapper's `allowed_paths`, `expected_artifacts`, and accepted
 `gpd_return.files_written` with `UPDATE_SELECTED_DOCS`. Keep unselected map
-documents byte-for-byte unchanged; fail closed on any unexpected write.
+documents byte-for-byte unchanged; stop and report any unexpected write.
 
 **If doesn't exist:**
 Continue to create_structure.

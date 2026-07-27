@@ -99,7 +99,7 @@ def test_plan_phase_checker_handoff_precedes_return_routing_and_late_events() ->
         initial_checker_event,
         "plan-phase initial checker event excludes late machinery",
         "CHECKER_RETURN=$(\ntask(",
-        'child_gate:\n  id: "plan_checker_review"',
+        'child_output_check:\n  id: "plan_checker_review"',
         "Stop this event after the checker call",
         "do not display revision planner prompts",
         "max-iteration choices",
@@ -159,7 +159,7 @@ def test_plan_phase_revision_planner_is_branch_local_after_blocked_plan_choice()
         "plan-phase blocked-plan revision branch omits planner machinery before choice",
         "Revision prompt:",
         "PLANNER_RETURN=$(\ntask(",
-        'child_gate:\n  id: "planner_revision"',
+        'child_output_check:\n  id: "planner_revision"',
     )
 
     _assert_semantic(
@@ -167,7 +167,7 @@ def test_plan_phase_revision_planner_is_branch_local_after_blocked_plan_choice()
         "plan-phase revision planner handoff owns planner machinery",
         "Revision prompt:",
         "PLANNER_RETURN=$(\ntask(",
-        'child_gate:\n  id: "planner_revision"',
+        'child_output_check:\n  id: "planner_revision"',
         "Load the `revision_template_rendering` conditional authority pack first",
     )
 
@@ -203,7 +203,7 @@ def test_plan_phase_fails_closed_on_plan_id_mismatch_before_accepting_checker_su
         "plan ID",
         "readable `*-PLAN.md` file",
         "FRESH_PLAN_FILES",
-        "fail-closed mismatch",
+        "mismatch that prevents acceptance",
     )
 
 
@@ -258,7 +258,7 @@ def test_plan_phase_does_not_synthesize_files_only_json_planner_return() -> None
     _assert_semantic(
         source,
         "plan-phase main-context return uses skeleton not synthetic child return",
-        "shared child artifact gate",
+        "Shared child output validation",
         "no-synthetic-child-return rule",
         "complete orchestrator-owned fenced YAML `MAIN_CONTEXT_PLAN_RETURN`",
         "gpd return skeleton --role planner --status completed",
@@ -322,7 +322,7 @@ def test_plan_phase_researcher_checkpoint_path_is_a_fresh_continuation_handoff()
         source,
         "plan-phase researcher continuation reruns child gate",
         "After the continuation returns",
-        "rerun the same researcher `child_gate`",
+        "rerun the same researcher `child_output_check`",
         "before advancing",
     )
 

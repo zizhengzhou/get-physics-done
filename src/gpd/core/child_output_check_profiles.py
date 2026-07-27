@@ -1,4 +1,4 @@
-"""Named source-format profiles for strict child gate tuple expansion."""
+"""Named source-format profiles for strict child output check tuple expansion."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from gpd.core.return_contract import normalize_return_status
 from gpd.core.return_skeleton import normalize_return_profile_id
 
 if TYPE_CHECKING:  # pragma: no cover - imported only for static typing.
-    from gpd.core.child_handoff import ChildGateTuple
+    from gpd.core.child_output import ChildOutputCheck
 
 
 def _normalize_text(value: object, *, field_name: str) -> str:
@@ -48,8 +48,8 @@ _PROFILE_PAYLOAD_KEYS = frozenset(
         "validators",
         "applicator",
         "applicator_target",
-        "failure_route",
-        "status_route",
+        "on_failure",
+        "on_status",
         "write_allowlist",
         "allowed_write_paths",
         "overrides",
@@ -65,8 +65,8 @@ _OVERRIDE_KEYS = frozenset(
 
 
 @dataclass(frozen=True)
-class ChildGateProfile:
-    """A compact prompt-local child gate source format."""
+class ChildOutputCheckProfile:
+    """A compact prompt-local child output check source format."""
 
     profile_id: str
     aliases: tuple[str, ...]
@@ -76,8 +76,8 @@ class ChildGateProfile:
     validators: tuple[str, ...]
     applicator_command: str = "none"
     applicator_require_passed_true: bool = False
-    failure_route: tuple[tuple[str, str], ...] | str = ()
-    status_route: tuple[tuple[str, str], ...] = ()
+    on_failure: tuple[tuple[str, str], ...] | str = ()
+    on_status: tuple[tuple[str, str], ...] = ()
     write_allowlist: tuple[str, ...] = ()
     artifact_kind: Literal["path", "glob"] = "path"
     artifact_required: bool = True
@@ -89,10 +89,10 @@ class ChildGateProfile:
         _normalize_text(self.role, field_name="role")
         normalized_profile = normalize_return_profile_id(self.return_profile)
         if normalized_profile != self.return_profile:
-            raise ValueError(f"child_gate profile {self.profile_id!r} uses non-canonical return_profile")
+            raise ValueError(f"child_output_check profile {self.profile_id!r} uses non-canonical return_profile")
         normalized_status = normalize_return_status(self.required_status, field_name="required_status")
         if normalized_status != self.required_status:
-            raise ValueError(f"child_gate profile {self.profile_id!r} uses non-canonical required_status")
+            raise ValueError(f"child_output_check profile {self.profile_id!r} uses non-canonical required_status")
         for alias in self.aliases:
             _normalize_text(alias, field_name=f"{self.profile_id}.aliases")
         for validator in self.validators:
@@ -126,48 +126,48 @@ class ChildGateProfile:
             },
             "write_allowlist": list(self.write_allowlist),
         }
-        payload["failure_route"] = (
-            dict(self.failure_route) if isinstance(self.failure_route, tuple) else self.failure_route
+        payload["on_failure"] = (
+            dict(self.on_failure) if isinstance(self.on_failure, tuple) else self.on_failure
         )
-        if self.status_route:
-            payload["status_route"] = dict(self.status_route)
+        if self.on_status:
+            payload["on_status"] = dict(self.on_status)
         return payload
 
 
 _WAVE_STATUS_ROUTE: tuple[tuple[str, str], ...] = (
     ("checkpoint", "checkpoint_resume"),
-    ("blocked", "wave_failure_menu"),
-    ("failed", "wave_failure_menu"),
+    ("blocked", "wave_issue_options"),
+    ("failed", "wave_issue_options"),
 )
 
 _EXECUTOR_FAILURE_ROUTE: tuple[tuple[str, str], ...] = (
     ("return_missing", "repair_prompt_once"),
     ("return_malformed_repairable", "repair_prompt_once"),
-    ("return_malformed_blocking", "wave_failure_menu"),
-    ("return_status_route", "status_route"),
+    ("return_malformed_blocking", "wave_issue_options"),
+    ("return_status_route", "on_status"),
     ("artifact_missing", "retry_once_or_main_context_fallback"),
     ("artifact_stale", "retry_once"),
     ("artifact_path_repairable", "repair_path_once"),
-    ("artifact_root_blocked", "wave_failure_menu"),
-    ("validator_failed", "wave_failure_menu"),
-    ("applicator_failed", "fail_closed_with_mutation_report"),
+    ("artifact_root_blocked", "wave_issue_options"),
+    ("validator_failed", "wave_issue_options"),
+    ("applicator_failed", "do_not_accept_with_mutation_report"),
 )
 
 _PROOF_CRITIC_FAILURE_ROUTE: tuple[tuple[str, str], ...] = (
     ("return_missing", "repair_prompt_once"),
     ("return_malformed_repairable", "repair_prompt_once"),
-    ("return_malformed_blocking", "wave_failure_menu"),
-    ("return_status_route", "status_route"),
-    ("artifact_missing", "retry_once_then_wave_failure_menu"),
-    ("artifact_stale", "retry_once_then_wave_failure_menu"),
+    ("return_malformed_blocking", "wave_issue_options"),
+    ("return_status_route", "on_status"),
+    ("artifact_missing", "retry_once_then_wave_issue_options"),
+    ("artifact_stale", "retry_once_then_wave_issue_options"),
     ("artifact_path_repairable", "repair_path_once"),
-    ("artifact_root_blocked", "wave_failure_menu"),
-    ("validator_failed", "wave_failure_menu"),
-    ("applicator_failed", "wave_failure_menu"),
+    ("artifact_root_blocked", "wave_issue_options"),
+    ("validator_failed", "wave_issue_options"),
+    ("applicator_failed", "wave_issue_options"),
 )
 
-CHILD_GATE_PROFILES: dict[str, ChildGateProfile] = {
-    "execute.executor_summary.v1": ChildGateProfile(
+CHILD_OUTPUT_CHECK_PROFILES: dict[str, ChildOutputCheckProfile] = {
+    "execute.executor_summary.v1": ChildOutputCheckProfile(
         profile_id="execute.executor_summary.v1",
         aliases=(
             "execute_phase_executor_summary_v1",
@@ -185,14 +185,14 @@ CHILD_GATE_PROFILES: dict[str, ChildGateProfile] = {
         ),
         applicator_command="gpd --raw apply-return-updates $APPLICATOR_TARGET",
         applicator_require_passed_true=True,
-        failure_route=_EXECUTOR_FAILURE_ROUTE,
-        status_route=_WAVE_STATUS_ROUTE,
+        on_failure=_EXECUTOR_FAILURE_ROUTE,
+        on_status=_WAVE_STATUS_ROUTE,
         write_allowlist=(
             "$ARTIFACT",
             "$ALLOWED_ROOT/**",
         ),
     ),
-    "execute.proof_critic_report.v1": ChildGateProfile(
+    "execute.proof_critic_report.v1": ChildOutputCheckProfile(
         profile_id="execute.proof_critic_report.v1",
         aliases=(
             "execute_phase_proof_critic_report_v1",
@@ -208,11 +208,11 @@ CHILD_GATE_PROFILES: dict[str, ChildGateProfile] = {
             "gpd validate proof-redteam $ARTIFACT",
             "frontmatter status: passed before executor wave success",
         ),
-        failure_route=_PROOF_CRITIC_FAILURE_ROUTE,
-        status_route=_WAVE_STATUS_ROUTE,
+        on_failure=_PROOF_CRITIC_FAILURE_ROUTE,
+        on_status=_WAVE_STATUS_ROUTE,
         write_allowlist=("$ARTIFACT",),
     ),
-    "execute.verification_report.v1": ChildGateProfile(
+    "execute.verification_report.v1": ChildOutputCheckProfile(
         profile_id="execute.verification_report.v1",
         aliases=(
             "execute_phase_verification_report_v1",
@@ -228,12 +228,12 @@ CHILD_GATE_PROFILES: dict[str, ChildGateProfile] = {
             "verification-status-authority.md status rules",
             "proof-redteam status: passed for proof-bearing work",
         ),
-        applicator_command="none; closeout/update_roadmap is allowed only after verifier and consistency gates pass",
-        failure_route=(
-            "fail_closed -> gpd:verify-work {PHASE_NUMBER} | repair_prompt_once | retry_once_then_gpd_verify_work"
+        applicator_command="none; closeout/update_roadmap is allowed only after verifier and consistency required checks pass",
+        on_failure=(
+            "do_not_accept -> gpd:verify-work {PHASE_NUMBER} | repair_prompt_once | retry_once_then_gpd_verify_work"
         ),
     ),
-    "execute.gap_reverification_report.v1": ChildGateProfile(
+    "execute.gap_reverification_report.v1": ChildOutputCheckProfile(
         profile_id="execute.gap_reverification_report.v1",
         aliases=(
             "execute_phase_gap_reverification_report_v1",
@@ -250,13 +250,13 @@ CHILD_GATE_PROFILES: dict[str, ChildGateProfile] = {
             "proof-redteam status: passed for proof-bearing work",
         ),
         applicator_command=(
-            "none; closeout/update_roadmap is allowed only after re-verifier and consistency gates pass"
+            "none; closeout/update_roadmap is allowed only after re-verifier and consistency required checks pass"
         ),
-        failure_route=(
-            "fail_closed -> gpd:verify-work {PHASE_NUMBER} | repair_prompt_once | retry_once_then_verify_work"
+        on_failure=(
+            "do_not_accept -> gpd:verify-work {PHASE_NUMBER} | repair_prompt_once | retry_once_then_verify_work"
         ),
     ),
-    "execute.consistency_report.v1": ChildGateProfile(
+    "execute.consistency_report.v1": ChildOutputCheckProfile(
         profile_id="execute.consistency_report.v1",
         aliases=(
             "execute_phase_consistency_report_v1",
@@ -270,33 +270,33 @@ CHILD_GATE_PROFILES: dict[str, ChildGateProfile] = {
             'gpd validate handoff-artifacts - --expected $ARTIFACT --allowed-root $ALLOWED_ROOT --required-suffix=CONSISTENCY-CHECK.md --require-status completed --require-files-written --fresh-after "$FRESHNESS_MARKER"',
             "readable artifact check",
         ),
-        failure_route="fail_closed -> gpd:validate-conventions | repair_prompt_once | retry_once",
+        on_failure="do_not_accept -> gpd:validate-conventions | repair_prompt_once | retry_once",
     ),
 }
 
-_PROFILE_ALIASES: dict[str, str] = {_profile_key(profile_id): profile_id for profile_id in CHILD_GATE_PROFILES}
-for _profile in CHILD_GATE_PROFILES.values():
+_PROFILE_ALIASES: dict[str, str] = {_profile_key(profile_id): profile_id for profile_id in CHILD_OUTPUT_CHECK_PROFILES}
+for _profile in CHILD_OUTPUT_CHECK_PROFILES.values():
     for _alias in _profile.aliases:
         _PROFILE_ALIASES[_profile_key(_alias)] = _profile.profile_id
 
 
-def normalize_child_gate_profile_id(value: object) -> str:
-    """Normalize a child gate profile id or alias to its canonical id."""
+def normalize_child_output_check_profile_id(value: object) -> str:
+    """Normalize a child output check profile id or alias to its canonical id."""
 
     raw = _normalize_text(value, field_name="profile")
     profile_id = _PROFILE_ALIASES.get(_profile_key(raw))
     if profile_id is None:
-        known = ", ".join(sorted(CHILD_GATE_PROFILES))
-        raise ValueError(f"unknown child_gate profile {raw!r}. Must be one of: {known}")
+        known = ", ".join(sorted(CHILD_OUTPUT_CHECK_PROFILES))
+        raise ValueError(f"unknown child_output_check profile {raw!r}. Must be one of: {known}")
     return profile_id
 
 
-def list_child_gate_profiles() -> dict[str, object]:
+def list_child_output_check_profiles() -> dict[str, object]:
     """Return registry metadata as detached plain data."""
 
     return {
         "profiles": {
-            profile_id: profile.registry_payload() for profile_id, profile in sorted(CHILD_GATE_PROFILES.items())
+            profile_id: profile.registry_payload() for profile_id, profile in sorted(CHILD_OUTPUT_CHECK_PROFILES.items())
         },
         "aliases": {
             alias: profile_id
@@ -306,27 +306,27 @@ def list_child_gate_profiles() -> dict[str, object]:
     }
 
 
-def expand_child_gate_profile_payload(payload: Mapping[str, object]) -> dict[str, object]:
-    """Expand a compact child gate profile payload to a full child gate tuple payload."""
+def expand_child_output_check_profile_payload(payload: Mapping[str, object]) -> dict[str, object]:
+    """Expand a compact child output check profile payload to a full child output check tuple payload."""
 
-    candidate = _unwrap_child_gate_payload(payload)
+    candidate = _unwrap_child_output_check_payload(payload)
     if "profile" not in candidate:
-        raise ValueError("child_gate profile payload requires a profile field")
+        raise ValueError("child_output_check profile payload requires a profile field")
 
     candidate = _merge_overrides(candidate)
     unknown = sorted(set(candidate) - _PROFILE_PAYLOAD_KEYS)
     if unknown:
-        raise ValueError(f"unknown child_gate profile field(s): {', '.join(unknown)}")
+        raise ValueError(f"unknown child_output_check profile field(s): {', '.join(unknown)}")
 
-    profile = CHILD_GATE_PROFILES[normalize_child_gate_profile_id(candidate["profile"])]
-    gate_id = _normalize_text(candidate.get("id"), field_name="id")
+    profile = CHILD_OUTPUT_CHECK_PROFILES[normalize_child_output_check_profile_id(candidate["profile"])]
+    check_id = _normalize_text(candidate.get("id"), field_name="id")
     artifact_path = _profile_artifact_path(candidate, profile)
     allowed_root = _profile_allowed_root(candidate)
     freshness_marker = _profile_freshness_marker(candidate, profile)
     applicator_target = _profile_applicator_target(candidate, artifact_path, profile)
 
     expanded: dict[str, object] = {
-        "id": gate_id,
+        "id": check_id,
         "role": profile.role,
         "return_profile": profile.return_profile,
         "required_status": profile.required_status,
@@ -376,30 +376,30 @@ def expand_child_gate_profile_payload(payload: Mapping[str, object]) -> dict[str
             )
             for pattern in profile.write_allowlist
         ]
-    expanded["failure_route"] = (
-        dict(profile.failure_route) if isinstance(profile.failure_route, tuple) else profile.failure_route
+    expanded["on_failure"] = (
+        dict(profile.on_failure) if isinstance(profile.on_failure, tuple) else profile.on_failure
     )
-    if profile.status_route:
-        expanded["status_route"] = dict(profile.status_route)
+    if profile.on_status:
+        expanded["on_status"] = dict(profile.on_status)
 
     _validate_profile_owned_passthrough(candidate, expanded, profile)
     return expanded
 
 
-def expand_child_gate_profile(payload: Mapping[str, object]) -> ChildGateTuple:
-    """Expand and validate a profile payload as a normal ``ChildGateTuple``."""
+def expand_child_output_check_profile(payload: Mapping[str, object]) -> ChildOutputCheck:
+    """Expand and validate a profile payload as a normal ``ChildOutputCheck``."""
 
-    from gpd.core.child_handoff import ChildGateTuple
+    from gpd.core.child_output import ChildOutputCheck
 
-    return ChildGateTuple.model_validate(expand_child_gate_profile_payload(payload))
+    return ChildOutputCheck.model_validate(expand_child_output_check_profile_payload(payload))
 
 
-def _unwrap_child_gate_payload(payload: Mapping[str, object]) -> Mapping[str, object]:
-    if "child_gate" not in payload:
+def _unwrap_child_output_check_payload(payload: Mapping[str, object]) -> Mapping[str, object]:
+    if "child_output_check" not in payload:
         return payload
-    candidate = payload["child_gate"]
+    candidate = payload["child_output_check"]
     if not isinstance(candidate, Mapping):
-        raise ValueError("child_gate payload must be a mapping")
+        raise ValueError("child_output_check payload must be a mapping")
     return candidate
 
 
@@ -409,23 +409,23 @@ def _merge_overrides(payload: Mapping[str, object]) -> dict[str, object]:
     if raw_overrides is None:
         return merged
     if not isinstance(raw_overrides, Mapping):
-        raise ValueError("child_gate profile overrides must be a mapping")
+        raise ValueError("child_output_check profile overrides must be a mapping")
     unknown = sorted(set(raw_overrides) - _OVERRIDE_KEYS)
     if unknown:
-        raise ValueError(f"unknown child_gate profile override field(s): {', '.join(unknown)}")
+        raise ValueError(f"unknown child_output_check profile override field(s): {', '.join(unknown)}")
     for key, value in raw_overrides.items():
         if key in merged:
-            raise ValueError(f"child_gate profile override {key!r} duplicates a top-level field")
+            raise ValueError(f"child_output_check profile override {key!r} duplicates a top-level field")
         merged[key] = value
     return merged
 
 
-def _profile_artifact_path(payload: Mapping[str, object], profile: ChildGateProfile) -> str:
+def _profile_artifact_path(payload: Mapping[str, object], profile: ChildOutputCheckProfile) -> str:
     artifact_sources = [key for key in ("artifact", "artifact_path", "expected_artifacts") if key in payload]
     if not artifact_sources:
-        raise ValueError("child_gate profile payload requires artifact or expected_artifacts")
+        raise ValueError("child_output_check profile payload requires artifact or expected_artifacts")
     if len(artifact_sources) > 1:
-        raise ValueError("child_gate profile payload must specify only one artifact source")
+        raise ValueError("child_output_check profile payload must specify only one artifact source")
 
     source = artifact_sources[0]
     raw_artifact = payload[source]
@@ -434,12 +434,12 @@ def _profile_artifact_path(payload: Mapping[str, object], profile: ChildGateProf
     if source == "expected_artifacts":
         artifacts = _normalize_sequence(raw_artifact, field_name="expected_artifacts")
         if len(artifacts) != 1:
-            raise ValueError("child_gate profile expected_artifacts must contain exactly one artifact")
+            raise ValueError("child_output_check profile expected_artifacts must contain exactly one artifact")
         raw_artifact = artifacts[0]
     return _artifact_path(raw_artifact, profile, field_name=source)
 
 
-def _artifact_path(raw_artifact: object, profile: ChildGateProfile, *, field_name: str) -> str:
+def _artifact_path(raw_artifact: object, profile: ChildOutputCheckProfile, *, field_name: str) -> str:
     if isinstance(raw_artifact, str):
         return _normalize_text(raw_artifact, field_name=field_name)
     if not isinstance(raw_artifact, Mapping):
@@ -469,24 +469,24 @@ def _artifact_path(raw_artifact: object, profile: ChildGateProfile, *, field_nam
 
 def _profile_allowed_root(payload: Mapping[str, object]) -> str:
     if "allowed_root" in payload and "allowed_roots" in payload:
-        raise ValueError("child_gate profile payload must specify only one allowed root source")
+        raise ValueError("child_output_check profile payload must specify only one allowed root source")
     if "allowed_root" in payload:
         return _normalize_text(payload["allowed_root"], field_name="allowed_root")
     if "allowed_roots" not in payload:
-        raise ValueError("child_gate profile payload requires allowed_root or allowed_roots")
+        raise ValueError("child_output_check profile payload requires allowed_root or allowed_roots")
     roots = _normalize_text_sequence(payload["allowed_roots"], field_name="allowed_roots")
     if len(roots) != 1:
-        raise ValueError("child_gate profile allowed_roots must contain exactly one root")
+        raise ValueError("child_output_check profile allowed_roots must contain exactly one root")
     return roots[0]
 
 
-def _profile_freshness_marker(payload: Mapping[str, object], profile: ChildGateProfile) -> str:
+def _profile_freshness_marker(payload: Mapping[str, object], profile: ChildOutputCheckProfile) -> str:
     if "freshness_marker" in payload and "freshness" in payload:
-        raise ValueError("child_gate profile payload must specify only one freshness source")
+        raise ValueError("child_output_check profile payload must specify only one freshness source")
     if "freshness_marker" in payload:
         return _normalize_freshness_marker(payload["freshness_marker"])
     if "freshness" not in payload:
-        raise ValueError("child_gate profile payload requires freshness_marker or freshness")
+        raise ValueError("child_output_check profile payload requires freshness_marker or freshness")
     raw_freshness = payload["freshness"]
     if not isinstance(raw_freshness, Mapping):
         raise ValueError("freshness must be a mapping")
@@ -519,7 +519,7 @@ def _profile_freshness_marker(payload: Mapping[str, object], profile: ChildGateP
 def _profile_applicator_target(
     payload: Mapping[str, object],
     artifact_path: str,
-    profile: ChildGateProfile,
+    profile: ChildOutputCheckProfile,
 ) -> str:
     if "applicator_target" not in payload:
         return artifact_path
@@ -531,7 +531,7 @@ def _profile_applicator_target(
 def _validate_profile_owned_passthrough(
     payload: Mapping[str, object],
     expanded: Mapping[str, object],
-    profile: ChildGateProfile,
+    profile: ChildOutputCheckProfile,
 ) -> None:
     _require_optional_text(payload, "role", profile.role)
     if "return_profile" in payload:
@@ -545,14 +545,14 @@ def _validate_profile_owned_passthrough(
     _require_optional_text_sequence(payload, "validators", expanded["validators"])
     if "applicator" in payload:
         _require_applicator(payload["applicator"], expanded["applicator"], profile)
-    if "failure_route" in payload:
-        if payload["failure_route"] != expanded["failure_route"]:
-            raise ValueError(f"profile {profile.profile_id!r} owns failure_route")
-    if "status_route" in payload:
-        if payload["status_route"] != expanded.get("status_route", {}):
-            raise ValueError(f"profile {profile.profile_id!r} owns status_route")
+    if "on_failure" in payload:
+        if payload["on_failure"] != expanded["on_failure"]:
+            raise ValueError(f"profile {profile.profile_id!r} owns on_failure")
+    if "on_status" in payload:
+        if payload["on_status"] != expanded.get("on_status", {}):
+            raise ValueError(f"profile {profile.profile_id!r} owns on_status")
     if "write_allowlist" in payload and "allowed_write_paths" in payload:
-        raise ValueError("child_gate profile payload must specify only one write allowlist source")
+        raise ValueError("child_output_check profile payload must specify only one write allowlist source")
     if "write_allowlist" in payload:
         _require_optional_text_sequence(payload, "write_allowlist", expanded.get("write_allowlist", ()))
     if "allowed_write_paths" in payload:
@@ -562,7 +562,7 @@ def _validate_profile_owned_passthrough(
 def _require_applicator(
     raw_applicator: object,
     expected_applicator: object,
-    profile: ChildGateProfile,
+    profile: ChildOutputCheckProfile,
 ) -> None:
     if not isinstance(expected_applicator, Mapping):  # pragma: no cover - internal invariant.
         raise ValueError("expected applicator must be a mapping")
@@ -650,10 +650,10 @@ def _normalize_freshness_marker(value: object) -> str:
 
 
 __all__ = [
-    "CHILD_GATE_PROFILES",
-    "ChildGateProfile",
-    "expand_child_gate_profile",
-    "expand_child_gate_profile_payload",
-    "list_child_gate_profiles",
-    "normalize_child_gate_profile_id",
+    "CHILD_OUTPUT_CHECK_PROFILES",
+    "ChildOutputCheckProfile",
+    "expand_child_output_check_profile",
+    "expand_child_output_check_profile_payload",
+    "list_child_output_check_profiles",
+    "normalize_child_output_check_profile_id",
 ]

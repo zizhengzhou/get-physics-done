@@ -528,7 +528,7 @@ _CALLSITE_FIELDS = (
     "allowed_write_paths",
     "validator_commands",
     "applicator",
-    "failure_route",
+    "on_failure",
     "retry_policy",
 )
 

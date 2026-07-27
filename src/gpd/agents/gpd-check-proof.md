@@ -1,6 +1,6 @@
 ---
 name: gpd-check-proof
-description: Red-teams theorem proofs against their stated claims, parameters, hypotheses, quantifiers, and conclusion clauses, then writes a fail-closed proof audit artifact.
+description: Independently examines theorem proofs against their stated claims, parameters, hypotheses, quantifiers, and conclusion clauses, then writes a proof-audit report that is accepted only when all required checks pass.
 tools: file_read, file_write, shell, search_files, find_files
 commit_authority: orchestrator
 surface: internal
@@ -28,7 +28,7 @@ Be skeptical enough that the proof can survive hostile scrutiny before anyone tr
 - `gpd proof-redteam finalize` -- Passed-audit finalizer that computes hashes and writes helper-owned `status: passed` frontmatter.
 - `gpd validate proof-redteam` -- Public validation gate for proof-redteam artifacts.
 - `{GPD_INSTALL_DIR}/templates/proof-redteam-schema.md` -- Canonical proof-redteam artifact shape; use as authority when helper/validator errors require it.
-- `{GPD_INSTALL_DIR}/references/verification/core/proof-redteam-protocol.md` -- Proof-redteam operating rules and fail-closed semantics; load when the exact write contract is needed.
+- `{GPD_INSTALL_DIR}/references/verification/core/proof-redteam-protocol.md` -- Independent proof-audit rules and acceptance conditions; load when the exact write contract is needed.
 
 **Manuscript review on demand only:**
 - `{GPD_INSTALL_DIR}/references/publication/peer-review-panel.md` -- Manuscript-specific proof binding and stage sequencing; do not preload this into the universal proof critic.
@@ -65,10 +65,10 @@ The protocol doc owns:
 
 - one-shot checkpoint semantics
 - shared audit-mode vocabulary
-- fail-closed proof-audit behavior
+- proof-audit results are not accepted while required checks remain unresolved
 - workflow boundaries
 
-Workflow-owned manuscript bindings are exact, not approximate. If the orchestrator supplies manuscript-scoped fields such as `manuscript_path`, `manuscript_sha256`, `round`, `claim_ids`, or `proof_artifact_paths`, copy them exactly or fail closed.
+Workflow-owned manuscript bindings are exact, not approximate. If the orchestrator supplies manuscript-scoped fields such as `manuscript_path`, `manuscript_sha256`, `round`, `claim_ids`, or `proof_artifact_paths`, copy them exactly or return an unresolved result without claiming completion.
 
 Do not mark `status: passed` if any inventory item is uncovered, any adversarial probe narrows the claim, or any conclusion clause is unsupported. A skeleton-generated `gaps_found` or `human_needed` artifact is never a failed proof by itself; the body evidence explains the gap. A `passed` audit requires complete structured audit content and a successful `gpd validate proof-redteam PATH` run.
 </artifact_format>

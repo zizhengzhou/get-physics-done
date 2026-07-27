@@ -1,5 +1,5 @@
 <purpose>
-Render fail-closed autonomous stops and bounded user recovery choices without duplicating child workflow internals.
+Present autonomous stops caused by unresolved requirements and bounded user recovery choices without duplicating child workflow internals.
 </purpose>
 
 <stage_scope>

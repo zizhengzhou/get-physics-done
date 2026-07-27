@@ -78,8 +78,8 @@ def test_verification_scaffolds_surface_closed_comparison_kind_enum_without_blan
     assert research_verification.count(paired_id_instruction) == 1
     _assert_semantic_contract(
         verify_workflow,
-        "verify-work owns only session overlay",
-        required=("session overlay", "verifier-produced evidence", "exactly once per check"),
+        "verify-work owns one user-confirmed report",
+        required=("user selects verification scope", "run only the confirmed checks", "write one report"),
     )
 
 
@@ -111,43 +111,36 @@ def test_verification_guidance_surfaces_the_same_canonical_suggestion_contract()
     assert expected_suggestion not in verify_workflow
     _assert_semantic_contract(
         verify_workflow,
-        "canonical report content is verifier-owned",
-        required=("canonical verifier report content", "owned", "gpd-verifier"),
+        "canonical report content is workflow-owned",
+        required=("one authoritative VERIFICATION.md", "claim-by-claim verdicts", "uncertainty"),
     )
 
 
-def test_verify_work_current_check_overlay_stays_separate_from_verifier_scaffold() -> None:
+def test_verify_work_runs_only_confirmed_checks_and_writes_one_report() -> None:
     verify_workflow = _read("src/gpd/specs/workflows/verify-work.md")
 
     _assert_semantic_contract(
         verify_workflow,
-        "current-check overlay stays separate from canonical scaffold",
+        "confirmed checks produce one report",
         required=(
-            "verifier-supplied current check",
-            "verification file",
-            "report state",
-            "verifier-produced evidence",
-            "exactly once per check",
-            "session overlay",
-            "canonical verifier verdict",
-            "verifier-owned",
-            "one-shot delegation",
+            "Do not execute or delegate checks until the user selects A",
+            "Run only the confirmed checks",
+            "Write one report",
+            "Do not create competing verifier, checker-repair, or session reports",
         ),
     )
     assert 'summary: "verification not started yet"' not in verify_workflow
 
 
-def test_verify_work_gap_repair_uses_explicit_stage_route_and_stays_fail_closed() -> None:
+def test_verify_work_reports_gaps_without_automatic_repair() -> None:
     verify_workflow = _read("src/gpd/specs/workflows/verify-work.md")
 
-    assert 'gpd --raw init verify-work "${PHASE_ARG}" --stage gap_repair' in verify_workflow
     _assert_semantic_contract(
         verify_workflow,
-        "gap repair stays fail closed",
-        required=("preexisting PLAN files", "success"),
-        forbidden=("skipping gap closure",),
+        "verification gaps require a separate next action",
+        required=("create a gap plan", "Do not invoke a planner", "no automatic repair"),
+        forbidden=("--stage gap_repair",),
     )
-    assert "skipping gap closure" not in verify_workflow
 
 
 def test_model_visible_worked_examples_keep_summary_and_verdict_shapes_copy_safe() -> None:

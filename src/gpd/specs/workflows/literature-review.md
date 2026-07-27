@@ -18,5 +18,5 @@ Do not load this index as a stage authority.
 
 <stage_loading_rule>
 The public command includes only `workflows/literature-review/review-bootstrap.md`; later stage loading is manifest-owned.
-Keep scoped reference artifacts, child handoffs, runtime delegation, citation audit, and completion-gate authority lazy until the matching stage.
+Keep scoped reference files, delegated results, runtime delegation, citation review, and completion-check authority lazy until the matching stage.
 </stage_loading_rule>

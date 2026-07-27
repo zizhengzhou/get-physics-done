@@ -493,7 +493,7 @@ Additional requirements:
 
 ### exploratory (full details)
 
-**Exploratory verification with full guardrails.** Keep the contract gate and every applicable decisive-anchor, forbidden-proxy, benchmark-reproduction, direct-vs-proxy, and formulation-critical check. Exploratory mode may compress optional depth; it does NOT waive the checks that would catch false progress.
+**Exploratory verification with full scientific checks.** Keep the contract check and every applicable decisive-anchor, forbidden-proxy, benchmark-reproduction, direct-vs-proxy, and formulation-critical check. Exploratory mode may compress optional depth; it does NOT waive the checks that would catch false progress.
 
 ### review (full details)
 

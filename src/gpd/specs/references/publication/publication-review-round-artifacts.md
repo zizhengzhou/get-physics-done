@@ -41,4 +41,4 @@ The selected-root paths below are canonical for review rounds and describe the d
 
 - `${selected_publication_root}/REFEREE-REPORT{round_suffix}.md` is the canonical source for round-scoped `REF-*` issue IDs.
 - Do not mix suffixes from different rounds in one workflow run, ledger pair, or response set.
-- Downstream response or packaging work stays fail-closed until the latest round's required artifact family is complete for the active manuscript.
+- Do not begin downstream response or packaging work until the latest round's required artifact family is complete for the active manuscript.

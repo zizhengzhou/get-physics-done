@@ -142,7 +142,7 @@ shared_state_policy: none
 **Notation-coordinator child gate:**
 
 ```yaml
-child_gate:
+child_output_check:
   id: "notation_conventions"
   role: "gpd-notation-coordinator"
   return_profile: "roadmapper"
@@ -159,7 +159,7 @@ child_gate:
   applicator:
     command: "child direct gpd convention set in auto/approved continuation"
     require_passed_true: false
-  failure_route: "spawn one fresh gpd-notation-coordinator continuation when usable content exists | repair prompt once | fail closed | fresh continuation persists GPD/CONVENTIONS.md and convention lock | repair path once | fail closed; surface incomplete handoff and stop | ..."
+  on_failure: "spawn one fresh gpd-notation-coordinator continuation when usable content exists | repair prompt once | stop without acceptance | fresh continuation persists GPD/CONVENTIONS.md and convention lock | repair path once | stop without acceptance; surface incomplete delegated result and stop | ..."
 ```
 
 No-write approval boundary: in `interactive` mode before user approval,

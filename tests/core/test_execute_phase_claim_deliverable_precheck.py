@@ -73,14 +73,14 @@ def test_precheck_step_exists_and_lives_after_current_wave_selection() -> None:
 
     discover_idx = EXECUTE_PHASE.index(discover_tag)
     wave_intent_idx = EXECUTE_PHASE.index(wave_intent_tag)
-    proof_gate_idx = EXECUTE_PHASE.index(proof_gate_tag)
+    proof_check_idx = EXECUTE_PHASE.index(proof_gate_tag)
     precheck_idx = EXECUTE_PHASE.index(_PRECHECK_OPEN_TAG)
 
-    assert discover_idx < wave_intent_idx < proof_gate_idx < precheck_idx, (
+    assert discover_idx < wave_intent_idx < proof_check_idx < precheck_idx, (
         "claim_deliverable_alignment_check must run after plan discovery, current-wave "
         "selection, and proof classification "
         f"(got offsets discover={discover_idx}, wave_intent={wave_intent_idx}, "
-        f"proof_gate={proof_gate_idx}, precheck={precheck_idx})"
+        f"proof_gate={proof_check_idx}, precheck={precheck_idx})"
     )
 
 
@@ -129,17 +129,17 @@ def test_precheck_proceed_does_not_reprompt_in_same_session() -> None:
     assert mentions_hash, "precheck suppression must reference a hash or fingerprint check"
 
 
-def test_precheck_fails_closed_when_fingerprints_are_missing() -> None:
+def test_precheck_stops_before_writes_when_fingerprints_are_missing() -> None:
     assert _PRECHECK_BODY, "precheck step body could not be extracted"
 
     assert_prompt_contracts(
         _PRECHECK_BODY,
         *fail_closed_before_writes(
-            "fail closed if either fingerprint command fails or resolves to an empty value",
+            "stop without recording confirmation if either fingerprint command fails or resolves to an empty value",
             "call `gpd contract record-alignment` on this path",
             safe_stop_anchor="STOP before writes, scripts, computations, dispatches, subagents, or artifacts",
             machine_fragments='if [ -z "$CONTRACT_HASH" ] || [ -z "$CONTEXT_HASH" ]; then',
-            context="claim/deliverable fingerprint gate",
+            context="claim/deliverable fingerprint check",
         ),
     )
 

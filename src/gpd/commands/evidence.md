@@ -28,6 +28,8 @@ records, screening decisions, claim-to-source links, and the generated
 </objective>
 
 <process>
+@{GPD_INSTALL_DIR}/workflows/evidence.md
+
 Use the local CLI for deterministic operations:
 
 ```bash

@@ -8,7 +8,7 @@ the blocked plan IDs.
 ## 12. Event: blocked_plan_revision_branch
 
 Enter this branch only after `checker_return_routing` has isolated blocked plan
-IDs or a fail-closed mismatch. Revision planner machinery is branch-local here;
+IDs or a mismatch that prevents acceptance. Revision planner machinery is branch-local here;
 do not build a revision prompt until the blocked subset and the user's
 exhaustion choice, if needed, are known.
 The branch invariant is that blocked plan IDs are reconciled before planner

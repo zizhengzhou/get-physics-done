@@ -71,7 +71,7 @@ def test_wave_dispatch_is_setup_router_without_executor_or_return_acceptance() -
         "task(",
         'subagent_type="gpd-executor"',
         'subagent_type="gpd-check-proof"',
-        "child_gate:",
+        "child_output_check:",
         "apply-return-updates",
         "artifact-surfacing.md",
         '<step name="wave_failure_handling">',
@@ -120,7 +120,7 @@ def test_executor_dispatch_constructs_executor_children_with_child_readable_exec
         assert required in executor_dispatch
 
     for forbidden in (
-        "child_gate:",
+        "child_output_check:",
         "apply-return-updates",
         'subagent_type="gpd-check-proof"',
         "overlay_body",

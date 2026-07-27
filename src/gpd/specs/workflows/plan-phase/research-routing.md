@@ -157,10 +157,10 @@ task(
 
 ### Handle Researcher Return
 
-Run this `child_gate`; shared gate and continuation rules live in `references/orchestration/child-artifact-gate.md` and `references/orchestration/continuation-boundary.md`.
+Run this `child_output_check`; shared gate and continuation rules live in `references/orchestration/child-output-validation.md` and `references/orchestration/continuation-boundary.md`.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "phase_researcher_context_refresh"
   role: "gpd-phase-researcher"
   return_profile: "researcher"
@@ -174,18 +174,18 @@ child_gate:
     - "gpd validate handoff-artifacts - --expected '${PHASE_DIR}/${PHASE_NUMBER}-RESEARCH.md' --allowed-root '${PHASE_DIR}' --require-files-written --require-status completed --fresh-after \"$RESEARCH_HANDOFF_STARTED_AT\""
     - "readable artifact check"
   applicator: none
-  failure_route: "retry_or_main_context_research_or_skip | repair_prompt_once | skip_or_abort | retry_once | repair_path_once | abort | ..."
-  status_route:
+  on_failure: "retry_or_main_context_research_or_skip | repair_prompt_once | skip_or_abort | retry_once | repair_path_once | abort | ..."
+  on_status:
     checkpoint: "fresh researcher continuation after user response"
     blocked: "ask for context, skip, or abort"
     failed: "ask for context, skip, or abort"
 ```
 
-Non-completed: use `status_route`; completed must pass the tuple before step 6.
+Non-completed: use `on_status`; completed must pass the tuple before step 6.
 
 **Verify RESEARCH.md was written (guard against silent researcher failure):**
 
-Use the `phase_researcher_context_refresh` child_gate tuple above as the only researcher success gate. After it passes, re-read the research file from disk: `${PHASE_DIR}/${PHASE_NUMBER}-RESEARCH.md`; the earlier init `research_content` is no longer current.
+Use the `phase_researcher_context_refresh` child_output_check tuple above as the only researcher success gate. After it passes, re-read the research file from disk: `${PHASE_DIR}/${PHASE_NUMBER}-RESEARCH.md`; the earlier init `research_content` is no longer current.
 
 ## 5.1 Handle Researcher Checkpoint
 
@@ -240,7 +240,7 @@ task(
 )
 ```
 
-After the continuation returns, rerun the same researcher `child_gate` before advancing.
+After the continuation returns, rerun the same researcher `child_output_check` before advancing.
 
 ## 5.5. Numerical/Computational Planning Guard
 

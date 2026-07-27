@@ -81,7 +81,7 @@ This roadmapper contract is task-local. Do not widen the write scope or reuse it
 **Roadmapper child gate:**
 
 ```yaml
-child_gate:
+child_output_check:
   id: "milestone_roadmapper"
   role: "gpd-roadmapper"
   return_profile: "roadmapper"
@@ -98,7 +98,7 @@ child_gate:
   applicator:
     command: "main workflow applies accepted state changes with gpd state patch / gpd state add-decision after the artifact gate"
     require_passed_true: false
-  failure_route: "ask retry or stop | repair prompt once | stop roadmapper path | request fresh continuation | repair path once | fail closed | ..."
+  on_failure: "ask retry or stop | repair prompt once | stop roadmapper path | request fresh continuation | repair path once | stop without acceptance | ..."
 ```
 
 Route `checkpoint` through `references/orchestration/continuation-boundary.md`,

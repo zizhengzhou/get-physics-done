@@ -1,6 +1,6 @@
 ---
 name: gpd:pause-work
-description: Create continuation handoff when pausing research mid-phase
+description: Record the information needed to continue research after pausing mid-phase
 context_mode: project-required
 allowed-tools:
   - file_read

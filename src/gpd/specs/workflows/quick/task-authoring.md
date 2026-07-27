@@ -85,10 +85,10 @@ Return the planner handoff; completed output is `${QUICK_DIR}/${next_num}-PLAN.m
 )
 ```
 
-Run this `child_gate`; shared gate and continuation rules live in `references/orchestration/child-artifact-gate.md` and `references/orchestration/continuation-boundary.md`.
+Run this `child_output_check`; shared gate and continuation rules live in `references/orchestration/child-output-validation.md` and `references/orchestration/continuation-boundary.md`.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "quick_planner_plan"
   role: "gpd-planner"
   return_profile: "planner"
@@ -102,8 +102,8 @@ child_gate:
     - "readable artifact check"
     - "gpd validate plan-preflight <PLAN.md> when tool_requirements is non-empty"
   applicator: none
-  failure_route: "retry planner | explicit main-context fallback with its own return | abort"
-  status_route:
+  on_failure: "retry planner | explicit main-context fallback with its own return | abort"
+  on_status:
     checkpoint: "fresh planner continuation after user response"
     blocked: "retry planner, main-context planning, or abort"
     failed: "retry planner, main-context planning, or abort"
@@ -116,7 +116,7 @@ Tuple summary: role=`gpd-planner`; expected=`${QUICK_DIR}/${next_num}-PLAN.md`.
 After planner returns:
 
 1. Apply `quick_planner_plan`: completed passes only through the tuple.
-2. For checkpoint, use `status_route` plus `references/orchestration/continuation-boundary.md`.
+2. For checkpoint, use `on_status` plus `references/orchestration/continuation-boundary.md`.
 3. For blocked or failed, offer retry, main-context planning, or abort.
 4. Extract plan count (typically 1 for quick tasks).
 5. Report: "Plan created: ${QUICK_DIR}/${next_num}-PLAN.md"
@@ -177,10 +177,10 @@ Reference runtime: not loaded for default `task_authoring`.
 )
 ```
 
-Run this `child_gate`; shared gate and continuation rules live in `references/orchestration/child-artifact-gate.md` and `references/orchestration/continuation-boundary.md`.
+Run this `child_output_check`; shared gate and continuation rules live in `references/orchestration/child-output-validation.md` and `references/orchestration/continuation-boundary.md`.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "quick_executor_summary"
   role: "gpd-executor"
   return_profile: "executor"
@@ -195,8 +195,8 @@ child_gate:
   applicator:
     command: "gpd apply-return-updates \"${QUICK_DIR}/${next_num}-SUMMARY.md\""
     require_passed_true: true
-  failure_route: "retry executor | explicit main-context fallback with its own return | abort"
-  status_route:
+  on_failure: "retry executor | explicit main-context fallback with its own return | abort"
+  on_status:
     checkpoint: "fresh executor continuation after user response"
     blocked: "retry executor, main-context execution, or abort"
     failed: "retry executor, main-context execution, or abort"
@@ -204,7 +204,7 @@ child_gate:
 
 Tuple summary: role=`gpd-executor`; expected=`${QUICK_DIR}/${next_num}-SUMMARY.md`.
 
-**If the executor agent fails to spawn or returns an error:** Check `git log --oneline -3` only for partial evidence. Commits or files do not prove success without the local child artifact gate above. Offer: 1) Retry executor, 2) Execute in explicit main-context fallback with its own return, 3) Abort.
+**If the executor agent fails to spawn or returns an error:** Check `git log --oneline -3` only for partial evidence. Commits or files do not prove success without the local child output validation above. Offer: 1) Retry executor, 2) Execute in explicit main-context fallback with its own return, 3) Abort.
 
 After executor returns:
 
@@ -212,7 +212,7 @@ After executor returns:
 2. Extract commit hash from executor output
 3. Report completion status
 
-> **Handoff verification:** Apply the executor child artifact gate before success; git commits are partial evidence only.
+> **Delegated-output verification:** Apply the executor child output validation before success; git commits are partial evidence only.
 
 If summary not found, error: "Executor failed to create ${next_num}-SUMMARY.md"
 
@@ -232,7 +232,7 @@ if [ $? -ne 0 ]; then
 fi
 ```
 
-Apply `quick_executor_summary`; the tuple and applicator decide completion, and non-completed statuses route through `status_route`.
+Apply `quick_executor_summary`; the tuple and applicator decide completion, and non-completed statuses route through `on_status`.
 
 Only proceed to the quick-task completion record after `apply-return-updates` succeeds and the summary file still exists on disk.
 

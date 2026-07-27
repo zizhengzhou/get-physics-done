@@ -78,7 +78,7 @@ Write the derivation objective before calculating:
 </step>
 
 <step name="proof_obligation_screen">
-Proof-bearing derivations fail closed. If the objective is theorem-style or
+Do not accept proof-bearing derivations while required proof checks remain unresolved. If the objective is theorem-style or
 contract-backed `proof_obligation` work, proof review is mandatory before the
 result can be treated as established.
 
@@ -240,7 +240,7 @@ expected_artifacts:
 shared_state_policy: return_only
 </spawn_contract>
 
-Read the derivation artifact, theorem inventory, relevant PLAN/contract context, and supporting verification artifacts. Audit the exact theorem text, not a paraphrase. Fail closed on missing parameter coverage, hidden assumptions, or narrower special-case proofs sold as general claims.",
+Read the derivation artifact, theorem inventory, relevant PLAN/contract context, and supporting verification artifacts. Audit the exact theorem text, not a paraphrase. Do not accept missing parameter coverage, hidden assumptions, or narrower special-case proofs presented as general claims.",
   description="Proof redteam for derivation {slug}"
 )
 ```

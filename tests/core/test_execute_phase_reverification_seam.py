@@ -12,7 +12,7 @@ from tests.lifecycle_contract_test_support import (
     assert_forbidden_lifecycle_prose,
     assert_machine_contract,
     assert_semantic_contract,
-    child_gate_from_text,
+    child_output_check_from_text,
 )
 from tests.markdown_test_support import extract_marker_range, parse_markdown_table
 from tests.return_skeleton_support import render_gpd_return_block
@@ -93,7 +93,7 @@ def test_execute_phase_reverification_routes_on_typed_status_not_legacy_verifier
 
 def test_execute_phase_reverification_requires_files_written_and_disk_artifact_gate() -> None:
     workflow = _read_execute_phase_stage("gap-reverification.md")
-    gate = child_gate_from_text(workflow, "gap_closure_reverification")
+    gate = child_output_check_from_text(workflow, "gap_closure_reverification")
 
     assert_machine_contract(
         workflow,
@@ -117,17 +117,17 @@ def test_execute_phase_reverification_requires_files_written_and_disk_artifact_g
     assert "gpd validate verification-contract {phase_dir}/{phase_number}-VERIFICATION.md" in gate.validators
 
 
-def test_execute_phase_reverification_keeps_fail_closed_on_spawn_errors_and_stale_reports() -> None:
+def test_execute_phase_reverification_rejects_spawn_errors_and_stale_reports() -> None:
     workflow = _read_execute_phase_stage("gap-reverification.md")
 
     assert_semantic_contract(
         workflow,
-        "gap reverification fail-closed artifact gate failures",
+        "gap reverification rejects invalid artifacts",
         "malformed",
         "files_written",
         "stale report",
         "failed validators",
-        "fail closed",
+        "do not accept the result",
     )
     assert_semantic_contract(
         workflow,
@@ -172,14 +172,14 @@ def test_execute_phase_gap_reverification_has_debugger_and_circuit_breaker() -> 
 
 def test_execute_phase_consistency_check_uses_typed_return_and_file_gate() -> None:
     workflow = _read_execute_phase_stage("consistency-check.md")
-    gate = child_gate_from_text(workflow, "rapid_consistency_check")
+    gate = child_output_check_from_text(workflow, "rapid_consistency_check")
 
     spawn_idx = workflow.index('<step name="spawn_rapid_checker">')
-    route_idx = workflow.index('<step name="checker_return_status_route">')
-    gate_idx = workflow.index("child_gate:")
+    route_idx = workflow.index('<step name="checker_on_status">')
+    check_idx = workflow.index("child_output_check:")
     repair_idx = workflow.index('<step name="convention_repair_route">')
 
-    assert spawn_idx < route_idx < gate_idx < repair_idx
+    assert spawn_idx < route_idx < check_idx < repair_idx
     assert gate.id == "rapid_consistency_check"
     assert gate.role == "gpd-consistency-checker"
     assert gate.return_profile == "checker"

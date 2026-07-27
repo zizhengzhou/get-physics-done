@@ -87,7 +87,7 @@ The review phase is complete when:
 1. **All six stages have run.** Stage artifacts exist for reader, literature, math, physics, interestingness, and the final referee decision.
 2. **Auxiliary proof critique is complete.** If theorem-bearing claims are present, `${selected_review_root}/PROOF-REDTEAM{round_suffix}.md` exists in the same selected review root as the round artifacts, is authored by `gpd-check-proof`, binds to the active manuscript snapshot, contains the canonical proof-audit sections, and reports `status: passed`.
 3. **Math proof-audit coverage is complete.** If `CLAIMS{round_suffix}.json` contains theorem-bearing claims in the claim record, the matching `STAGE-math{round_suffix}.json` contains one `proof_audits[]` entry per reviewed theorem-bearing claim, and central theorem-bearing claims are not left at `alignment_status: not_applicable`.
-4. **Referee decision is valid.** `${selected_review_root}/REFEREE-DECISION{round_suffix}.json` passes `gpd validate referee-decision ... --strict --ledger ...`, including non-empty `manuscript_path` alignment with the review ledger and stage artifacts. This strict final-decision validator is the favorable-decision guardrail for proof-bearing reviews; stage-review validation alone does not clear same-round proof-redteam policy.
+4. **Referee decision is valid.** `${selected_review_root}/REFEREE-DECISION{round_suffix}.json` passes `gpd validate referee-decision ... --strict --ledger ...`, including non-empty `manuscript_path` alignment with the review ledger and stage artifacts. A favorable decision for a proof-bearing review requires this strict final-decision validation; stage-review validation alone does not satisfy the same-round proof-audit requirement.
 5. **Review ledger is valid.** `${selected_review_root}/REVIEW-LEDGER{round_suffix}.json` passes `gpd validate review-ledger ...`, including a non-empty `manuscript_path`.
 6. **Findings are dispositioned.** Every blocking finding has either been addressed in a revision or explicitly acknowledged in an author response.
 
@@ -110,7 +110,7 @@ The workflow boundary and the referee-prompt boundary are the same for final adj
 
 ## Stage Failure Modes and Recovery
 
-Each of the six review stages can fail. The pipeline is **fail-closed**: a failed stage blocks all downstream stages that depend on it.
+Each of the six review stages can fail. A failed stage prevents every dependent later stage from being accepted.
 
 ### Runtime-Neutral Stage Cleanup
 

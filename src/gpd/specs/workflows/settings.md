@@ -111,7 +111,7 @@ For normal-terminal follow-up around these settings:
 - use `gpd --help` when you need the broader local CLI entrypoint
 - use `gpd validate unattended-readiness --runtime <runtime> --autonomy <mode>` for the unattended or overnight verdict after autonomy and permissions changes
 - use `gpd permissions sync --runtime <runtime> --autonomy <mode>` when runtime-owned permission settings need explicit alignment
-- use `gpd cost` after runs for advisory local usage / cost, optional USD budget guardrails, and the current profile tier mix
+- use `gpd cost` after runs for advisory local usage / cost, optional USD budget thresholds, and the current profile tier mix
 
 Broader local references stay outside this settings-specific list: `gpd doctor`,
 `wolframscript -version`, and `gpd validate plan-preflight <PLAN.md>`.
@@ -153,12 +153,12 @@ execution budgets and checkpoint controls using current values as defaults:
 - `execution.checkpoint_before_downstream_dependent_tasks`
 
 Then ask one compact inline follow-up for optional advisory USD budget
-guardrails using current values as defaults:
+thresholds using current values as defaults:
 
 - `execution.project_usd_budget`
 - `execution.session_usd_budget`
 
-These guardrails are advisory only, may stay partial or estimated when telemetry
+These thresholds are advisory only, may stay partial or estimated when telemetry
 is missing, and never stop work automatically. To clear a configured USD budget, use literal JSON `null`. Blank means preserve the current value. Do not advertise or pass `none` or an empty string as a clearing value.
 </step>
 
@@ -259,7 +259,7 @@ runtime-owned permission settings only, not install health or workflow/tool read
 <step name="confirm">
 Display a compact confirmation table for active runtime, research profile, model
 cost posture, tier models, workflow toggles, review cadence, USD budget
-guardrails, planning commits, parallelization, git branching, and runtime
+thresholds, planning commits, parallelization, git branching, and runtime
 permissions.
 
 | Runtime Permissions  | {aligned / changed / manual follow-up required} |
@@ -272,7 +272,7 @@ settings-owned follow-up list.
 
 Model-cost posture is qualitative guidance only. It maps onto existing
 `model_profile` and `model_overrides`, not a new persisted config key, pricing
-system, or billing promise. Optional USD budget guardrails are checked by
+system, or billing promise. Optional USD budget thresholds are checked by
 `gpd cost`; they stay advisory and never stop work automatically.
 
 Runtime sync:
@@ -314,7 +314,7 @@ and the `GPD/CONVENTIONS.md` projection, with the lock as source of truth.
 - [ ] Current config read.
 - [ ] Active runtime inferred or confirmed before model override guidance.
 - [ ] User presented with autonomy, unattended time budgets, optional advisory
-  USD guardrails, profile, model-cost posture, tier-model handling, workflow
+  USD thresholds, profile, model-cost posture, tier-model handling, workflow
   toggles, review cadence, git branching, and runtime permission sync.
 - [ ] Config updated with model_profile, optional model_overrides, workflow,
   execution, and git sections.

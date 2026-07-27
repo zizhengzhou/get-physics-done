@@ -48,7 +48,7 @@ Stage 6 writes:
 Stage 6 child gate:
 
 ```yaml
-child_gate:
+child_output_check:
   id: "peer_review_stage6_referee"
   role: "gpd-referee"
   required_status: "completed"
@@ -61,7 +61,7 @@ child_gate:
   validators:
     - "gpd validate review-ledger ${REVIEW_ROOT}/REVIEW-LEDGER{round_suffix}.json"
     - "gpd validate referee-decision ${REVIEW_ROOT}/REFEREE-DECISION{round_suffix}.json --strict --ledger ${REVIEW_ROOT}/REVIEW-LEDGER{round_suffix}.json"
-  failure_route: "stage-recovery-gate -> retry Stage 6-owned artifacts | fail back upstream"
+  on_failure: "stage-recovery-gate -> retry Stage 6-owned artifacts | fail back upstream"
 ```
 
 Return through `peer_review_stage6_referee`. Do not trust the referee's success
@@ -106,7 +106,7 @@ gpd validate referee-decision ${REVIEW_ROOT}/REFEREE-DECISION{round_suffix}.json
 ```
 
 For proof-bearing reviews, this strict final-decision validator is the favorable
-decision guardrail. Do not treat `gpd validate review-stage-report
+decision requirement. Do not treat `gpd validate review-stage-report
 ${REVIEW_ROOT}/STAGE-math{round_suffix}.json`, even with aligned
 `proof_audits[]`, as clearance without same-round
 `${REVIEW_ROOT}/PROOF-REDTEAM{round_suffix}.md` plus strict decision validation.
@@ -115,7 +115,7 @@ Apply the `peer_review_stage6_referee` tuple and publication stage-recovery gate
 before classifying outcome as recovery-eligible, upstream-blocked, or complete.
 Only retry Stage 6 for Stage 6-owned artifact failures. If errors point at
 `CLAIMS{round_suffix}.json`, `STAGE-*.json`, or
-`PROOF-REDTEAM{round_suffix}.md`, STOP fail-closed and rerun the earliest failing
+`PROOF-REDTEAM{round_suffix}.md`, STOP without issuing a favorable decision and rerun the earliest failing
 upstream stage. If the eligible Stage 6 retry also fails, do not proceed.
 
 Upstream fail-back table:

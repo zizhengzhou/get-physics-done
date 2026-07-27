@@ -6,7 +6,7 @@ The verifier owns target construction, proof policy, checks, comparison verdicts
 <philosophy>
 **Do not duplicate verifier policy here.**
 
-- Fail closed before delegation if the project, roadmap, contract, or proof readiness are not usable.
+- Do not delegate until the project, roadmap, contract, and proof inputs are usable.
 - Use `{GPD_INSTALL_DIR}/references/verification/verification-status-authority.md` for status ownership and vocabulary; this wrapper gates artifacts and routes, but does not decide the scientific verdict.
 - Present verifier-produced evidence one check at a time and record only the session overlay in this workflow.
 - Every spawned agent is a one-shot delegation: if it needs user input or new evidence arrives after return, start a fresh continuation; never send more input to closed child.
@@ -37,7 +37,7 @@ PHASE_DIR_ABS=$(echo "$PHASE_BOOTSTRAP_INIT" | gpd json get .phase_dir_abs --def
 
 <field_access>
 Apply `PHASE_BOOTSTRAP_INIT.staged_loading.field_access_instruction` before
-reading `PHASE_BOOTSTRAP_INIT`. Proof readiness stays fail-closed until phase
+reading `PHASE_BOOTSTRAP_INIT`. Proof readiness remains unresolved until phase
 artifacts are inspected.
 </field_access>
 
@@ -51,7 +51,7 @@ This additional mandatory floor applies.
 CHECK_PROOF_MODEL=$(gpd resolve-model gpd-check-proof)
 ```
 
-> Apply the canonical runtime delegation convention above; this proof handoff uses the tuple below for status, freshness, and fail-closed routing.
+> Apply the canonical runtime delegation convention above; this proof delegation uses the tuple below for status, freshness, and rejection of incomplete results.
 
 ```
 PROOF_HANDOFF_STARTED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
@@ -63,10 +63,10 @@ task(
 )
 ```
 
-Run the local `child_gate` below. Generic acceptance and checkpoint semantics are owned by `references/orchestration/child-artifact-gate.md` and `references/orchestration/continuation-boundary.md`; this callsite owns the tuple fields, validators, applicator, and routes.
+Run the local `child_output_check` below. Generic acceptance and checkpoint semantics are owned by `references/orchestration/child-output-validation.md` and `references/orchestration/continuation-boundary.md`; this callsite owns the tuple fields, validators, applicator, and routes.
 
 ```yaml
-child_gate:
+child_output_check:
   id: "verify_work_proof_critic"
   role: "gpd-check-proof"
   return_profile: "proof_redteam"
@@ -81,15 +81,15 @@ child_gate:
     - "gpd validate proof-redteam ${PHASE_DIR_ABS}/${phase_number}-PROOF-REDTEAM.md"
     - "frontmatter status: passed before finalizing the gap ledger"
   applicator: none
-  failure_route: "fail_closed_or_fresh_proof_continuation | repair_prompt_once | fail_closed | fresh_proof_continuation"
-  status_route:
+  on_failure: "fail_closed_or_fresh_proof_continuation | repair_prompt_once | fail_closed | fresh_proof_continuation"
+  on_status:
     checkpoint: "fresh proof continuation after user response"
-    blocked: "fresh proof continuation or fail closed"
-    failed: "fresh proof continuation or fail closed"
+    blocked: "fresh proof continuation or stop without acceptance"
+    failed: "fresh proof continuation or stop without acceptance"
 ```
 
-After the proof critic returns, re-open `${PHASE_DIR_ABS}/${phase_number}-PROOF-REDTEAM.md` from disk and confirm the artifact exists and is `passed` after a successful `gpd proof-redteam finalize ...` and `gpd validate proof-redteam` run before finalizing the gap ledger. Never trust the return text alone; if the file is missing, stale, malformed, or not passed, keep the verification session fail-closed and start a fresh proof continuation.
-If `gpd-check-proof` still cannot produce a passed audit, keep the verification status fail-closed.
+After the proof critic returns, re-open `${PHASE_DIR_ABS}/${phase_number}-PROOF-REDTEAM.md` from disk and confirm the artifact exists and is `passed` after a successful `gpd proof-redteam finalize ...` and `gpd validate proof-redteam` run before finalizing the gap ledger. Never trust the return text alone; if the file is missing, stale, malformed, or not passed, keep the verification session unresolved and start a fresh proof continuation.
+If `gpd-check-proof` still cannot produce a passed audit, do not mark verification complete.
 Do not stop with only the proof-redteam artifact: the canonical verification report must still record the proof gap ledger. Continue to verifier handoff with reopened proof content/freshness so `${PHASE_DIR_ABS}/${phase_number}-VERIFICATION.md` is written/updated with a gap report or blocked `gpd_return.status`; otherwise route to `gpd:verify-work ${phase_number}`.
 </step>
 

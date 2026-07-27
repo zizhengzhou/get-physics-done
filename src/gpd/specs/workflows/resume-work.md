@@ -13,7 +13,7 @@ Do not load this index as a stage authority.
 - `derivation_restore` -> `workflows/resume-work/derivation-restore.md`
   Derivation history restoration, continuity-anchor recovery, and convention status.
 - `resume_routing` -> `workflows/resume-work/resume-routing.md`
-  Incomplete-work detection, status presentation, next-action selection, optional reconstruction, quick-resume guardrails, and continuation update rules.
+  Incomplete-work detection, status presentation, next-action selection, optional reconstruction, quick-resume constraints, and continuation update rules.
 </stage_authorities>
 
 <stage_loading_rule>

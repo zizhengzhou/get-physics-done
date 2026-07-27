@@ -19,5 +19,5 @@ The public command includes only `workflows/research-phase/phase-bootstrap.md`; 
 - `references/orchestration/model-profile-resolution.md`
 - `references/orchestration/runtime-delegation-note.md`
 - `references/orchestration/continuation-boundary.md`
-- `references/orchestration/child-artifact-gate.md`
+- `references/orchestration/child-output-validation.md`
 </canonical_references>

@@ -15,7 +15,7 @@ Canonical workflow-facing bootstrap and preflight reference for publication task
 
 Use this pack when a workflow needs to establish the manuscript-root gate, the latest review-round context, or the submission preflight path before any packaging or response drafting begins.
 This pack standardizes manuscript-root resolution and publication gating. It does not decide whether a command may accept a standalone external manuscript/artifact; workflow-specific intake policy remains authoritative.
-When a workflow does expose a bounded external-authoring lane, that lane must stay explicit-intake only and fail closed without the required manifest.
+When a workflow does expose a bounded external-authoring lane, that lane must stay explicit-intake only and must not proceed without the required manifest.
 
 ## Canonical Sources
 
@@ -27,7 +27,7 @@ When a workflow does expose a bounded external-authoring lane, that lane must st
 
 - Load the manuscript-root preflight only when the workflow is about to resolve or package manuscript-owned artifacts.
 - Use the round-artifact contract for latest-round suffixing and sibling artifact naming.
-- Use the response-artifact contract for paired response completion and fail-closed child-return semantics.
+- Use the response-artifact contract to require paired response completion and to reject incomplete child results.
 - Keep the workflow explicit about on-disk verification. A completed child return is provisional until the required artifacts exist in the workspace.
 - Keep GPD-authored auxiliary publication outputs under `GPD/`, but do not imply the manuscript draft or manuscript-root manifests have moved out of the resolved manuscript directory.
 - When a workflow exposes the bounded external-authoring lane, accept one explicit intake manifest only. Do not mine arbitrary folders or infer claim/evidence bindings from loose notes.

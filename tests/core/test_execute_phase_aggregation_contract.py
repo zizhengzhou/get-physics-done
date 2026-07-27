@@ -45,7 +45,7 @@ def test_aggregate_stage_does_not_own_verification_gap_or_consistency_routing() 
         "VERIFIER_HANDOFF_STARTED_AT",
         "REVERIFY_HANDOFF_STARTED_AT",
         "CONSISTENCY_HANDOFF_STARTED_AT",
-        "child_gate:",
+        "child_output_check:",
         "verification_report_skeleton_bridge",
         "verification_report_finalizer_bridge",
         "gpd validate verification-contract",

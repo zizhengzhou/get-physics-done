@@ -40,7 +40,7 @@ RESEARCH_MODE=$(echo "$INIT" | gpd json get .research_mode --default balanced)
 Run `{GPD_INSTALL_DIR}/references/shared/reward-hacking-self-check.md` against
 the manuscript before `pre_submission_review`. Distinct from
 `critique_revision_loop` (polish); this step is content integrity. Always runs,
-fail-closed, both lanes. Never skip for a finalized manuscript.
+required for acceptance in both lanes. Never skip for a finalized manuscript.
 
 **Procedure.**
 
@@ -52,7 +52,7 @@ fail-closed, both lanes. Never skip for a finalized manuscript.
      `${bibliography_audit_path}`, plus the bound intake manifest and its
      claim/evidence ledger under `GPD/publication/{subject_slug}/intake/`.
      Project-backed artifacts (`state.json`, phase summaries/verifications) are
-     **not** required here; their absence must not block the gate. Fail-closed
+     **not** required here; their absence must not block the check. Incomplete
      still holds: at least one bound evidence source per audited claim.
 
 2. Spawn `gpd-paper-writer` (`readonly=false`) using the canonical runtime
@@ -63,7 +63,7 @@ fail-closed, both lanes. Never skip for a finalized manuscript.
      subagent_type="gpd-paper-writer",
      model="{writer_model}",
      readonly=false,
-     prompt="Read {GPD_AGENTS_DIR}/gpd-paper-writer.md and {GPD_INSTALL_DIR}/references/shared/reward-hacking-self-check.md. Apply items 1-5 plus S1-S4 to ${manuscript_entrypoint}, using ${gate_inputs}.\n\n<autonomy_mode>{AUTONOMY}</autonomy_mode>\n<research_mode>{RESEARCH_MODE}</research_mode>\n\nWrite ${PAPER_DIR}/INTEGRITY-GATE.json: items.{literal_vs_spirit,cheap_wins,adversarial_self_review,uncertainty_disclosure,revise_or_refuse} each {passed,notes}; scientific_writing_rules.{S1_speculative_pathways,S2_citation_confidence,S3_evidence_kind,S4_confidence_to_language} each {passed,violations}; overall_passed; required_revisions[] of {section,item,suggested_change}. S2/S4 fail-closed: any at_risk_citation or confidence mismatch sets overall_passed=false. suggested_change must be a concrete edit.",
+     prompt="Read {GPD_AGENTS_DIR}/gpd-paper-writer.md and {GPD_INSTALL_DIR}/references/shared/reward-hacking-self-check.md. Apply items 1-5 plus S1-S4 to ${manuscript_entrypoint}, using ${gate_inputs}.\n\n<autonomy_mode>{AUTONOMY}</autonomy_mode>\n<research_mode>{RESEARCH_MODE}</research_mode>\n\nWrite ${PAPER_DIR}/INTEGRITY-GATE.json: items.{literal_vs_spirit,cheap_wins,adversarial_self_review,uncertainty_disclosure,revise_or_refuse} each {passed,notes}; scientific_writing_rules.{S1_speculative_pathways,S2_citation_confidence,S3_evidence_kind,S4_confidence_to_language} each {passed,violations}; overall_passed; required_revisions[] of {section,item,suggested_change}. S2/S4 are required: any at_risk_citation or confidence mismatch sets overall_passed=false. suggested_change must be a concrete edit.",
      description="Reward-hacking integrity gate"
    )
    ```
@@ -186,7 +186,7 @@ this stage treats the response pair as complete.
 Response-pair child gate:
 
 ```yaml
-child_gate:
+child_output_check:
   id: "write_paper_response_pair"
   role: "gpd-paper-writer"
   return_profile: "paper_writer"
@@ -202,7 +202,7 @@ child_gate:
     - "gpd validate handoff-artifacts for both response paths"
     - "publication-response-writer-handoff.md frontmatter, round, and manuscript binding"
   applicator: "none"
-  failure_route: "stage-recovery-gate -> retry response writer | stop incomplete"
+  on_failure: "stage-recovery-gate -> retry response writer | stop incomplete"
 ```
 
 Response-pair completion requires this callsite tuple to pass for both paths.

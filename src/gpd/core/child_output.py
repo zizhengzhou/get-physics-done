@@ -21,7 +21,7 @@ from gpd.core.handoff_artifacts import (
 from gpd.core.return_contract import RETURN_STATUS_ORDER, normalize_return_status, validate_gpd_return_markdown
 from gpd.core.return_skeleton import list_gpd_return_profiles, normalize_return_profile_id
 
-SafeChildHandoffValidatorId = Literal[
+SafeChildOutputValidatorId = Literal[
     "readable",
     "plan-contract",
     "plan-preflight",
@@ -34,12 +34,12 @@ SafeChildHandoffValidatorId = Literal[
 
 AcceptanceState = Literal[
     "failed",
-    "status_routed",
+    "on_statusd",
     "read_only_passed_needs_applicator",
     "accepted",
 ]
 
-SAFE_CHILD_HANDOFF_VALIDATORS: frozenset[str] = frozenset(
+SAFE_CHILD_OUTPUT_VALIDATORS: frozenset[str] = frozenset(
     (
         "readable",
         "plan-contract",
@@ -56,7 +56,7 @@ SAFE_CHILD_HANDOFF_VALIDATORS: frozenset[str] = frozenset(
 _YAML_FENCE_RE = re.compile(r"```ya?ml\s*\n([\s\S]*?)```")
 
 
-class ChildGateArtifact(BaseModel):
+class ChildOutputArtifact(BaseModel):
     """One callsite-owned child artifact expectation."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -80,7 +80,7 @@ class ChildGateArtifact(BaseModel):
         }
 
 
-class ChildGateFreshness(BaseModel):
+class ChildOutputFreshness(BaseModel):
     """Tuple field for freshness checks owned by the callsite."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -112,7 +112,7 @@ class ChildGateFreshness(BaseModel):
         return payload
 
 
-class ChildGateApplicator(BaseModel):
+class ChildOutputApplicator(BaseModel):
     """Tuple field for callsite-owned durable effects."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -145,8 +145,8 @@ class ChildGateApplicator(BaseModel):
         }
 
 
-class ChildGateTuple(BaseModel):
-    """Callsite-owned child gate tuple consumed by the read-only handoff validator."""
+class ChildOutputCheck(BaseModel):
+    """Callsite-owned child output check tuple consumed by the read-only child-output validator."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -154,13 +154,13 @@ class ChildGateTuple(BaseModel):
     role: str
     return_profile: str
     required_status: str = "completed"
-    expected_artifacts: tuple[ChildGateArtifact, ...] = ()
+    expected_artifacts: tuple[ChildOutputArtifact, ...] = ()
     allowed_roots: tuple[str, ...] = ()
-    freshness: ChildGateFreshness | None = None
+    freshness: ChildOutputFreshness | None = None
     validators: tuple[str, ...] = ()
-    applicator: ChildGateApplicator = Field(default_factory=ChildGateApplicator)
-    failure_route: dict[HandoffFailureClass, str] = Field(default_factory=lambda: dict(_DEFAULT_FAILURE_ROUTE))
-    status_route: dict[str, str] = Field(default_factory=dict)
+    applicator: ChildOutputApplicator = Field(default_factory=ChildOutputApplicator)
+    on_failure: dict[HandoffFailureClass, str] = Field(default_factory=lambda: dict(_DEFAULT_FAILURE_ROUTE))
+    on_status: dict[str, str] = Field(default_factory=dict)
     write_allowlist: tuple[str, ...] = ()
 
     @model_validator(mode="before")
@@ -177,23 +177,23 @@ class ChildGateTuple(BaseModel):
             }
         if "write_allowlist" not in payload and "allowed_write_paths" in payload:
             payload["write_allowlist"] = payload.pop("allowed_write_paths")
-        raw_failure_route = payload.get("failure_route")
-        if isinstance(raw_failure_route, Mapping):
-            failure_route: dict[str, object] = {}
-            status_route = (
-                dict(payload.get("status_route", {})) if isinstance(payload.get("status_route"), Mapping) else {}
+        raw_on_failure = payload.get("on_failure")
+        if isinstance(raw_on_failure, Mapping):
+            on_failure: dict[str, object] = {}
+            on_status = (
+                dict(payload.get("on_status", {})) if isinstance(payload.get("on_status"), Mapping) else {}
             )
-            for key, route in raw_failure_route.items():
+            for key, route in raw_on_failure.items():
                 key_text = str(key)
                 if key_text in {failure_class.value for failure_class in HandoffFailureClass}:
-                    failure_route[key_text] = route
+                    on_failure[key_text] = route
                 elif key_text.strip().lower() in RETURN_STATUS_ORDER:
-                    status_route[key_text] = route
+                    on_status[key_text] = route
                 else:
-                    failure_route[key_text] = route
-            payload["failure_route"] = failure_route
-            if status_route:
-                payload["status_route"] = status_route
+                    on_failure[key_text] = route
+            payload["on_failure"] = on_failure
+            if on_status:
+                payload["on_status"] = on_status
         raw_profile = payload.get("return_profile")
         if isinstance(raw_profile, str) and raw_profile.strip():
             payload["return_profile"] = _profile_id_for_role_or_profile(raw_profile)
@@ -238,16 +238,16 @@ class ChildGateTuple(BaseModel):
     def _normalize_write_allowlist(cls, value: object) -> tuple[str, ...]:
         return _normalize_text_sequence(value, field_name="write_allowlist")
 
-    @field_validator("failure_route", mode="before")
+    @field_validator("on_failure", mode="before")
     @classmethod
-    def _normalize_failure_route(cls, value: object) -> dict[HandoffFailureClass, str]:
+    def _normalize_on_failure(cls, value: object) -> dict[HandoffFailureClass, str]:
         if value is None:
             return dict(_DEFAULT_FAILURE_ROUTE)
         if isinstance(value, str):
-            route = _normalize_text(value, field_name="failure_route")
+            route = _normalize_text(value, field_name="on_failure")
             return dict.fromkeys(HandoffFailureClass, route)
         if not isinstance(value, Mapping):
-            raise ValueError("failure_route must be a mapping")
+            raise ValueError("on_failure must be a mapping")
         normalized: dict[HandoffFailureClass, str] = {}
         for raw_failure_class, raw_action in value.items():
             try:
@@ -257,20 +257,20 @@ class ChildGateTuple(BaseModel):
                 raise ValueError(
                     f"unknown handoff failure class '{raw_failure_class}'. Must be one of: {known}"
                 ) from exc
-            normalized[failure_class] = _normalize_text(raw_action, field_name=f"failure_route.{failure_class.value}")
+            normalized[failure_class] = _normalize_text(raw_action, field_name=f"on_failure.{failure_class.value}")
         return normalized or dict(_DEFAULT_FAILURE_ROUTE)
 
-    @field_validator("status_route", mode="before")
+    @field_validator("on_status", mode="before")
     @classmethod
-    def _normalize_status_route(cls, value: object) -> dict[str, str]:
+    def _normalize_on_status(cls, value: object) -> dict[str, str]:
         if value is None:
             return {}
         if not isinstance(value, Mapping):
-            raise ValueError("status_route must be a mapping")
+            raise ValueError("on_status must be a mapping")
         normalized: dict[str, str] = {}
         for raw_key, raw_value in value.items():
-            status = normalize_return_status(raw_key, field_name="status_route key")
-            normalized[status] = _normalize_text(raw_value, field_name=f"status_route.{raw_key}")
+            status = normalize_return_status(raw_key, field_name="on_status key")
+            normalized[status] = _normalize_text(raw_value, field_name=f"on_status.{raw_key}")
         return normalized
 
     @model_validator(mode="after")
@@ -300,33 +300,33 @@ class ChildGateTuple(BaseModel):
         if self.write_allowlist:
             payload["write_allowlist"] = list(self.write_allowlist)
         payload["applicator"] = self.applicator.to_payload()
-        payload["failure_route"] = {
-            failure_class.value: self.failure_route[failure_class]
+        payload["on_failure"] = {
+            failure_class.value: self.on_failure[failure_class]
             for failure_class in HandoffFailureClass
-            if failure_class in self.failure_route
+            if failure_class in self.on_failure
         }
-        if self.status_route:
-            payload["status_route"] = dict(self.status_route)
+        if self.on_status:
+            payload["on_status"] = dict(self.on_status)
         return payload
 
 
-class AggregateChildGateTuple(BaseModel):
-    """Callsite-owned aggregate gate that reconciles multiple child gate results."""
+class CombinedChildOutputCheck(BaseModel):
+    """Callsite-owned aggregate gate that reconciles multiple child output check results."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     id: str
-    required_child_gates: tuple[str, ...]
+    required_child_checks: tuple[str, ...]
     expected_artifacts: tuple[str, ...]
     validators: tuple[str, ...] = ()
-    failure_route: str
+    on_failure: str
 
-    @field_validator("id", "failure_route", mode="before")
+    @field_validator("id", "on_failure", mode="before")
     @classmethod
     def _normalize_required_text(cls, value: object, info) -> str:
         return _normalize_text(value, field_name=info.field_name)
 
-    @field_validator("required_child_gates", "expected_artifacts", mode="before")
+    @field_validator("required_child_checks", "expected_artifacts", mode="before")
     @classmethod
     def _normalize_required_text_tuple(cls, value: object, info) -> tuple[str, ...]:
         return _normalize_non_empty_text_sequence(value, field_name=info.field_name)
@@ -339,10 +339,10 @@ class AggregateChildGateTuple(BaseModel):
     def to_payload(self) -> dict[str, object]:
         return {
             "id": self.id,
-            "required_child_gates": list(self.required_child_gates),
+            "required_child_checks": list(self.required_child_checks),
             "expected_artifacts": list(self.expected_artifacts),
             "validators": list(self.validators),
-            "failure_route": self.failure_route,
+            "on_failure": self.on_failure,
         }
 
 
@@ -360,8 +360,8 @@ _DEFAULT_FAILURE_ROUTE: dict[HandoffFailureClass, str] = {
 }
 
 
-class ChildHandoffValidatorResult(BaseModel):
-    """Result for one whitelisted child-handoff validator."""
+class ChildOutputValidatorResult(BaseModel):
+    """Result for one whitelisted child-output validator."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -372,19 +372,19 @@ class ChildHandoffValidatorResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
-class ChildHandoffValidationRequest(BaseModel):
-    """Typed input for read-only child handoff validation."""
+class ChildOutputValidationRequest(BaseModel):
+    """Typed input for read-only child output validation."""
 
     model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True, extra="forbid")
 
     project_root: Path
     return_markdown: str
-    gate: ChildGateTuple
+    gate: ChildOutputCheck
     fresh_after: datetime | None = None
 
 
-class ChildHandoffValidationResult(BaseModel):
-    """Tuple-aware child handoff validation result."""
+class ChildOutputValidationResult(BaseModel):
+    """Tuple-aware child output validation result."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -396,7 +396,7 @@ class ChildHandoffValidationResult(BaseModel):
     acceptance_complete: bool = False
     acceptance_state: AcceptanceState
     applicator_required_unrun: bool = False
-    gate_id: str
+    check_id: str
     return_profile: str
     required_status: str
     status: str | None = None
@@ -409,11 +409,11 @@ class ChildHandoffValidationResult(BaseModel):
     expected_artifacts: list[str] = Field(default_factory=list)
     expected_globs: list[str] = Field(default_factory=list)
     allowed_roots: list[str] = Field(default_factory=list)
-    validator_results: list[ChildHandoffValidatorResult] = Field(default_factory=list)
-    status_route: dict[str, str] = Field(default_factory=dict)
-    failure_route: dict[str, str] = Field(default_factory=dict)
-    status_route_used: bool = False
-    status_route_reason: str | None = None
+    validator_results: list[ChildOutputValidatorResult] = Field(default_factory=list)
+    on_status: dict[str, str] = Field(default_factory=dict)
+    on_failure: dict[str, str] = Field(default_factory=dict)
+    on_status_used: bool = False
+    on_status_reason: str | None = None
     selected_route: str
     next_action_class: str
     applicator_command: str = "none"
@@ -423,49 +423,49 @@ class ChildHandoffValidationResult(BaseModel):
 
 __all__ = [
     "AcceptanceState",
-    "AggregateChildGateTuple",
-    "SAFE_CHILD_HANDOFF_VALIDATORS",
-    "ChildGateApplicator",
-    "ChildGateArtifact",
-    "ChildGateFreshness",
-    "ChildGateTuple",
-    "ChildHandoffValidationRequest",
-    "ChildHandoffValidationResult",
-    "ChildHandoffValidatorResult",
-    "aggregate_child_gate_tuple_from_payload",
-    "child_gate_tuple_from_payload",
-    "parse_aggregate_child_gate_markdown",
-    "parse_child_gate_markdown",
-    "render_child_gate_inline_summary",
-    "render_child_gate_markdown",
-    "validate_child_handoff",
+    "CombinedChildOutputCheck",
+    "SAFE_CHILD_OUTPUT_VALIDATORS",
+    "ChildOutputApplicator",
+    "ChildOutputArtifact",
+    "ChildOutputFreshness",
+    "ChildOutputCheck",
+    "ChildOutputValidationRequest",
+    "ChildOutputValidationResult",
+    "ChildOutputValidatorResult",
+    "combined_child_output_check_from_payload",
+    "child_output_check_from_payload",
+    "parse_combined_child_output_check_markdown",
+    "parse_child_output_check_markdown",
+    "render_child_output_check_inline_summary",
+    "render_child_output_check_markdown",
+    "validate_child_output",
 ]
 
 
-def child_gate_tuple_from_payload(payload: Mapping[str, object]) -> ChildGateTuple:
-    """Build a tuple from either a raw tuple payload or ``{"child_gate": ...}``."""
+def child_output_check_from_payload(payload: Mapping[str, object]) -> ChildOutputCheck:
+    """Build a tuple from either a raw tuple payload or ``{"child_output_check": ...}``."""
 
-    candidate = payload.get("child_gate") if "child_gate" in payload else payload
+    candidate = payload.get("child_output_check") if "child_output_check" in payload else payload
     if not isinstance(candidate, Mapping):
-        raise ValueError("child_gate payload must be a mapping")
+        raise ValueError("child_output_check payload must be a mapping")
     if "profile" in candidate:
-        from gpd.core.child_gate_profiles import expand_child_gate_profile_payload
+        from gpd.core.child_output_check_profiles import expand_child_output_check_profile_payload
 
-        candidate = expand_child_gate_profile_payload(candidate)
-    return ChildGateTuple.model_validate(candidate)
+        candidate = expand_child_output_check_profile_payload(candidate)
+    return ChildOutputCheck.model_validate(candidate)
 
 
-def aggregate_child_gate_tuple_from_payload(payload: Mapping[str, object]) -> AggregateChildGateTuple:
-    """Build an aggregate tuple from raw fields or ``{"aggregate_child_gate": ...}``."""
+def combined_child_output_check_from_payload(payload: Mapping[str, object]) -> CombinedChildOutputCheck:
+    """Build an aggregate tuple from raw fields or ``{"combined_child_output_check": ...}``."""
 
-    candidate = payload.get("aggregate_child_gate") if "aggregate_child_gate" in payload else payload
+    candidate = payload.get("combined_child_output_check") if "combined_child_output_check" in payload else payload
     if not isinstance(candidate, Mapping):
-        raise ValueError("aggregate_child_gate payload must be a mapping")
-    return AggregateChildGateTuple.model_validate(candidate)
+        raise ValueError("combined_child_output_check payload must be a mapping")
+    return CombinedChildOutputCheck.model_validate(candidate)
 
 
-def parse_child_gate_markdown(content: str) -> ChildGateTuple:
-    """Parse a raw or fenced YAML ``child_gate`` tuple."""
+def parse_child_output_check_markdown(content: str) -> ChildOutputCheck:
+    """Parse a raw or fenced YAML ``child_output_check`` tuple."""
 
     for yaml_text in _candidate_yaml_payloads(content):
         try:
@@ -474,15 +474,15 @@ def parse_child_gate_markdown(content: str) -> ChildGateTuple:
             continue
         if not isinstance(payload, Mapping):
             continue
-        if "child_gate" in payload or {"id", "role"} <= set(payload) or {"id", "profile"} <= set(payload):
-            return child_gate_tuple_from_payload(payload)
-    raise ValueError("No child_gate YAML block found")
+        if "child_output_check" in payload or {"id", "role"} <= set(payload) or {"id", "profile"} <= set(payload):
+            return child_output_check_from_payload(payload)
+    raise ValueError("No child_output_check YAML block found")
 
 
-def parse_aggregate_child_gate_markdown(content: str) -> AggregateChildGateTuple:
-    """Parse a raw or fenced YAML ``aggregate_child_gate`` tuple."""
+def parse_combined_child_output_check_markdown(content: str) -> CombinedChildOutputCheck:
+    """Parse a raw or fenced YAML ``combined_child_output_check`` tuple."""
 
-    required_raw_fields = {"id", "required_child_gates", "expected_artifacts"}
+    required_raw_fields = {"id", "required_child_checks", "expected_artifacts"}
     for yaml_text in _candidate_yaml_payloads(content):
         try:
             payload = yaml.safe_load(yaml_text)
@@ -490,17 +490,17 @@ def parse_aggregate_child_gate_markdown(content: str) -> AggregateChildGateTuple
             continue
         if not isinstance(payload, Mapping):
             continue
-        if "aggregate_child_gate" in payload or required_raw_fields <= set(payload):
-            return aggregate_child_gate_tuple_from_payload(payload)
-    raise ValueError("No aggregate_child_gate YAML block found")
+        if "combined_child_output_check" in payload or required_raw_fields <= set(payload):
+            return combined_child_output_check_from_payload(payload)
+    raise ValueError("No combined_child_output_check YAML block found")
 
 
-def render_child_gate_markdown(gate: ChildGateTuple | Mapping[str, object] | str) -> str:
-    """Render a deterministic fenced YAML ``child_gate`` tuple."""
+def render_child_output_check_markdown(gate: ChildOutputCheck | Mapping[str, object] | str) -> str:
+    """Render a deterministic fenced YAML ``child_output_check`` tuple."""
 
     gate_tuple = _coerce_gate(gate)
     rendered = yaml.safe_dump(
-        {"child_gate": gate_tuple.to_payload()},
+        {"child_output_check": gate_tuple.to_payload()},
         default_flow_style=False,
         sort_keys=False,
         allow_unicode=False,
@@ -509,13 +509,13 @@ def render_child_gate_markdown(gate: ChildGateTuple | Mapping[str, object] | str
     return f"```yaml\n{rendered}\n```\n"
 
 
-def render_child_gate_inline_summary(gate: ChildGateTuple | Mapping[str, object] | str) -> str:
+def render_child_output_check_inline_summary(gate: ChildOutputCheck | Mapping[str, object] | str) -> str:
     """Render a compact, deterministic summary of the callsite-owned gate fields."""
 
     gate_tuple = _coerce_gate(gate)
     return "; ".join(
         (
-            f"child_gate={gate_tuple.id}",
+            f"child_output_check={gate_tuple.id}",
             f"role={gate_tuple.role}",
             f"required_status={gate_tuple.required_status}",
             f"artifacts={_artifact_summary(gate_tuple)}",
@@ -524,20 +524,20 @@ def render_child_gate_inline_summary(gate: ChildGateTuple | Mapping[str, object]
             f"validators={_sequence_summary(gate_tuple.validators)}",
             f"applicator={_applicator_summary(gate_tuple.applicator)}",
             f"write_allowlist={_sequence_summary(gate_tuple.write_allowlist)}",
-            f"status_route={_route_summary(gate_tuple.status_route.items())}",
-            f"failure_route={_route_summary((failure.value, route) for failure, route in gate_tuple.failure_route.items())}",
+            f"on_status={_route_summary(gate_tuple.on_status.items())}",
+            f"on_failure={_route_summary((failure.value, route) for failure, route in gate_tuple.on_failure.items())}",
         )
     )
 
 
-def validate_child_handoff(
+def validate_child_output(
     project_root: Path,
     return_markdown: str,
-    gate: ChildGateTuple | Mapping[str, object] | str,
+    gate: ChildOutputCheck | Mapping[str, object] | str,
     *,
     fresh_after: datetime | None = None,
-) -> ChildHandoffValidationResult:
-    """Validate one child return against a callsite-owned child gate tuple.
+) -> ChildOutputValidationResult:
+    """Validate one child return against a callsite-owned child output check tuple.
 
     This helper is read-only. It validates artifacts and dispatches only named
     safe validators; it never evaluates validator strings as shell commands and
@@ -545,16 +545,16 @@ def validate_child_handoff(
     """
 
     gate_tuple = _coerce_gate(gate)
-    request = ChildHandoffValidationRequest(
+    request = ChildOutputValidationRequest(
         project_root=project_root,
         return_markdown=return_markdown,
         gate=gate_tuple,
         fresh_after=fresh_after,
     )
 
-    status_route_result = _valid_non_required_status_route_result(request)
-    if status_route_result is not None:
-        return status_route_result
+    on_status_result = _valid_non_required_on_status_result(request)
+    if on_status_result is not None:
+        return on_status_result
 
     artifact_result = validate_handoff_artifacts_markdown(
         request.project_root,
@@ -575,7 +575,7 @@ def validate_child_handoff(
     )
     authority_failures = [*freshness_failures, *write_allowlist_failures]
 
-    validator_results: list[ChildHandoffValidatorResult] = []
+    validator_results: list[ChildOutputValidatorResult] = []
     validator_failures: list[HandoffFailure] = []
     validator_errors: list[str] = []
     validator_warnings: list[str] = []
@@ -584,8 +584,8 @@ def validate_child_handoff(
             normalized_validator = _safe_validator_id(raw_validator)
             if normalized_validator is None:
                 continue
-            if normalized_validator not in SAFE_CHILD_HANDOFF_VALIDATORS:
-                message = f"unsupported child-handoff validator {raw_validator!r}; use a named safe validator id"
+            if normalized_validator not in SAFE_CHILD_OUTPUT_VALIDATORS:
+                message = f"unsupported child-output validator {raw_validator!r}; use a named safe validator id"
                 validator_failures.append(
                     _handoff_failure(
                         HandoffFailureClass.VALIDATOR_FAILED,
@@ -596,7 +596,7 @@ def validate_child_handoff(
                 )
                 validator_errors.append(message)
                 validator_results.append(
-                    ChildHandoffValidatorResult(
+                    ChildOutputValidatorResult(
                         validator_id=raw_validator,
                         passed=False,
                         errors=[message],
@@ -629,7 +629,7 @@ def validate_child_handoff(
     applicator_errors: list[str] = []
     if applicator_required_unrun:
         message = (
-            "required child-gate applicator was not run by read-only child-handoff validation: "
+            "required child-gate applicator was not run by read-only child-output validation: "
             f"{gate_tuple.applicator.command}"
         )
         applicator_failures.append(
@@ -646,7 +646,7 @@ def validate_child_handoff(
     passed = read_only_passed and not applicator_required_unrun
     acceptance_complete = read_only_passed and not applicator_required_unrun
     acceptance_state = _acceptance_state(
-        status_routed=False,
+        on_statusd=False,
         read_only_passed=read_only_passed,
         applicator_required_unrun=applicator_required_unrun,
         passed=passed,
@@ -654,18 +654,18 @@ def validate_child_handoff(
     warnings = [*artifact_result.warnings, *validator_warnings]
     if gate_tuple.applicator.command != "none":
         warnings.append(
-            f"child-handoff validation is read-only; applicator {gate_tuple.applicator.command!r} was not run"
+            f"child-output validation is read-only; applicator {gate_tuple.applicator.command!r} was not run"
         )
 
     selected_route = _selected_route(gate_tuple, passed=passed, status=artifact_result.status, failures=failures)
-    return ChildHandoffValidationResult(
+    return ChildOutputValidationResult(
         passed=passed,
         read_only_passed=read_only_passed,
         requires_applicator_pass=requires_applicator_pass,
         acceptance_complete=acceptance_complete,
         acceptance_state=acceptance_state,
         applicator_required_unrun=applicator_required_unrun,
-        gate_id=gate_tuple.id,
+        check_id=gate_tuple.id,
         return_profile=gate_tuple.return_profile,
         required_status=gate_tuple.required_status,
         status=artifact_result.status,
@@ -684,9 +684,9 @@ def validate_child_handoff(
         expected_globs=list(artifact_result.expected_globs),
         allowed_roots=list(artifact_result.allowed_roots),
         validator_results=validator_results,
-        status_route=dict(gate_tuple.status_route),
-        failure_route={failure_class.value: route for failure_class, route in gate_tuple.failure_route.items()},
-        status_route_used=passed and artifact_result.status in gate_tuple.status_route,
+        on_status=dict(gate_tuple.on_status),
+        on_failure={failure_class.value: route for failure_class, route in gate_tuple.on_failure.items()},
+        on_status_used=passed and artifact_result.status in gate_tuple.on_status,
         selected_route=selected_route,
         next_action_class=selected_route,
         applicator_command=gate_tuple.applicator.command,
@@ -695,15 +695,15 @@ def validate_child_handoff(
     )
 
 
-def _coerce_gate(gate: ChildGateTuple | Mapping[str, object] | str) -> ChildGateTuple:
-    if isinstance(gate, ChildGateTuple):
+def _coerce_gate(gate: ChildOutputCheck | Mapping[str, object] | str) -> ChildOutputCheck:
+    if isinstance(gate, ChildOutputCheck):
         return gate
     if isinstance(gate, str):
-        return parse_child_gate_markdown(gate)
-    return child_gate_tuple_from_payload(gate)
+        return parse_child_output_check_markdown(gate)
+    return child_output_check_from_payload(gate)
 
 
-def _artifact_summary(gate: ChildGateTuple) -> str:
+def _artifact_summary(gate: ChildOutputCheck) -> str:
     if not gate.expected_artifacts:
         return "none"
     return ", ".join(
@@ -716,7 +716,7 @@ def _artifact_summary(gate: ChildGateTuple) -> str:
     )
 
 
-def _freshness_summary(gate: ChildGateTuple) -> str:
+def _freshness_summary(gate: ChildOutputCheck) -> str:
     freshness = gate.freshness
     if freshness is None:
         return "none"
@@ -728,7 +728,7 @@ def _freshness_summary(gate: ChildGateTuple) -> str:
     )
 
 
-def _applicator_summary(applicator: ChildGateApplicator) -> str:
+def _applicator_summary(applicator: ChildOutputApplicator) -> str:
     return f"{applicator.command} require_passed_true={_bool_text(applicator.require_passed_true)}"
 
 
@@ -750,9 +750,9 @@ def _bool_text(value: bool) -> str:
     return "true" if value else "false"
 
 
-def _valid_non_required_status_route_result(
-    request: ChildHandoffValidationRequest,
-) -> ChildHandoffValidationResult | None:
+def _valid_non_required_on_status_result(
+    request: ChildOutputValidationRequest,
+) -> ChildOutputValidationResult | None:
     """Route valid non-success statuses without running completed-only acceptance gates."""
 
     return_validation = validate_gpd_return_markdown(request.return_markdown)
@@ -764,13 +764,13 @@ def _valid_non_required_status_route_result(
     if envelope.status == gate.required_status:
         return None
 
-    selected_route = gate.status_route.get(envelope.status)
+    selected_route = gate.on_status.get(envelope.status)
     if selected_route is None:
         return None
 
     diagnostic = (
         f"gpd_return.status {envelope.status!r} is valid but does not satisfy required success status "
-        f"{gate.required_status!r}; selected status_route[{envelope.status!r}]={selected_route!r}. "
+        f"{gate.required_status!r}; selected on_status[{envelope.status!r}]={selected_route!r}. "
         "Artifact, validator, and applicator acceptance were not run for this non-success route."
     )
     artifact_result = HandoffArtifactValidationResult(
@@ -785,14 +785,14 @@ def _valid_non_required_status_route_result(
     )
     requires_applicator_pass = _requires_applicator_pass(gate)
 
-    return ChildHandoffValidationResult(
+    return ChildOutputValidationResult(
         passed=False,
         read_only_passed=False,
         requires_applicator_pass=requires_applicator_pass,
         acceptance_complete=False,
-        acceptance_state="status_routed",
+        acceptance_state="on_statusd",
         applicator_required_unrun=False,
-        gate_id=gate.id,
+        check_id=gate.id,
         return_profile=gate.return_profile,
         required_status=gate.required_status,
         status=envelope.status,
@@ -806,10 +806,10 @@ def _valid_non_required_status_route_result(
         expected_globs=list(artifact_result.expected_globs),
         allowed_roots=list(artifact_result.allowed_roots),
         validator_results=[],
-        status_route=dict(gate.status_route),
-        failure_route={failure_class.value: route for failure_class, route in gate.failure_route.items()},
-        status_route_used=True,
-        status_route_reason=diagnostic,
+        on_status=dict(gate.on_status),
+        on_failure={failure_class.value: route for failure_class, route in gate.on_failure.items()},
+        on_status_used=True,
+        on_status_reason=diagnostic,
         selected_route=selected_route,
         next_action_class=selected_route,
         applicator_command=gate.applicator.command,
@@ -820,13 +820,13 @@ def _valid_non_required_status_route_result(
 
 def _acceptance_state(
     *,
-    status_routed: bool,
+    on_statusd: bool,
     read_only_passed: bool,
     applicator_required_unrun: bool,
     passed: bool,
 ) -> AcceptanceState:
-    if status_routed:
-        return "status_routed"
+    if on_statusd:
+        return "on_statusd"
     if read_only_passed and applicator_required_unrun:
         return "read_only_passed_needs_applicator"
     if passed:
@@ -850,7 +850,7 @@ def _normalize_return_path(path_text: str) -> str:
     return Path(raw).as_posix()
 
 
-def _expected_artifact_paths(gate: ChildGateTuple) -> list[str]:
+def _expected_artifact_paths(gate: ChildOutputCheck) -> list[str]:
     return [
         artifact.path
         for artifact in gate.expected_artifacts
@@ -858,7 +858,7 @@ def _expected_artifact_paths(gate: ChildGateTuple) -> list[str]:
     ]
 
 
-def _expected_artifact_globs(gate: ChildGateTuple) -> list[str]:
+def _expected_artifact_globs(gate: ChildOutputCheck) -> list[str]:
     return [
         artifact.path
         for artifact in gate.expected_artifacts
@@ -866,13 +866,13 @@ def _expected_artifact_globs(gate: ChildGateTuple) -> list[str]:
     ]
 
 
-def _freshness_failures(gate: ChildGateTuple, fresh_after: datetime | None) -> list[HandoffFailure]:
+def _freshness_failures(gate: ChildOutputCheck, fresh_after: datetime | None) -> list[HandoffFailure]:
     freshness = gate.freshness
     if freshness is None or not freshness.require_mtime_at_or_after_marker or fresh_after is not None:
         return []
     marker = freshness.marker or "<missing marker>"
     message = (
-        "child_gate freshness requires artifact mtime at or after "
+        "child_output_check freshness requires artifact mtime at or after "
         f"{marker!r}, but no --fresh-after timestamp was provided"
     )
     return [
@@ -886,7 +886,7 @@ def _freshness_failures(gate: ChildGateTuple, fresh_after: datetime | None) -> l
 
 def _write_allowlist_failures(
     project_root: Path,
-    gate: ChildGateTuple,
+    gate: ChildOutputCheck,
     files_written: list[str],
 ) -> list[HandoffFailure]:
     if not gate.write_allowlist or not files_written:
@@ -901,7 +901,7 @@ def _write_allowlist_failures(
             continue
         if _matches_any_write_pattern(normalized, allowed_patterns):
             continue
-        message = f"files_written entry is outside child_gate write_allowlist: {normalized}"
+        message = f"files_written entry is outside child_output_check write_allowlist: {normalized}"
         failures.append(
             _handoff_failure(
                 HandoffFailureClass.ARTIFACT_ROOT_BLOCKED,
@@ -913,7 +913,7 @@ def _write_allowlist_failures(
     return failures
 
 
-def _write_allowlist_patterns(gate: ChildGateTuple) -> tuple[str, ...]:
+def _write_allowlist_patterns(gate: ChildOutputCheck) -> tuple[str, ...]:
     patterns: list[str] = []
     patterns.extend(artifact.path for artifact in gate.expected_artifacts if artifact.required)
     patterns.extend(gate.write_allowlist)
@@ -947,7 +947,7 @@ def _safe_validator_id(raw_validator: str) -> str | None:
     lowered = normalized.casefold()
     if not normalized or lowered in {"none", "n/a", "not_applicable"}:
         return None
-    if lowered in SAFE_CHILD_HANDOFF_VALIDATORS:
+    if lowered in SAFE_CHILD_OUTPUT_VALIDATORS:
         return lowered
     if lowered.startswith("gpd validate handoff-artifacts"):
         return None
@@ -968,11 +968,11 @@ def _run_safe_validator(
     project_root: Path,
     validator_id: str,
     checked_files: list[str],
-) -> ChildHandoffValidatorResult:
+) -> ChildOutputValidatorResult:
     root = project_root.expanduser().resolve(strict=False)
     targets = _validator_targets(validator_id, checked_files)
     if not targets:
-        return ChildHandoffValidatorResult(
+        return ChildOutputValidatorResult(
             validator_id=validator_id,
             passed=False,
             errors=[f"{validator_id} validator had no matching checked artifacts"],
@@ -1000,13 +1000,13 @@ def _run_safe_validator(
             elif validator_id == "proof-redteam":
                 errors.extend(_proof_redteam_errors(path, relpath=relpath, project_root=root))
             else:  # pragma: no cover - caller filters unsupported ids.
-                errors.append(f"unsupported child-handoff validator {validator_id!r}")
+                errors.append(f"unsupported child-output validator {validator_id!r}")
         except OSError as exc:
             errors.append(f"{relpath}: validator read failed: {exc}")
         except ValueError as exc:
             errors.append(f"{relpath}: {exc}")
 
-    return ChildHandoffValidatorResult(
+    return ChildOutputValidatorResult(
         validator_id=validator_id,
         passed=not errors,
         checked_files=targets,
@@ -1122,22 +1122,22 @@ def _failure_classes(failures: list[HandoffFailure]) -> list[HandoffFailureClass
     return classes
 
 
-def _requires_applicator_pass(gate: ChildGateTuple) -> bool:
+def _requires_applicator_pass(gate: ChildOutputCheck) -> bool:
     return gate.applicator.command != "none" and gate.applicator.require_passed_true
 
 
 def _selected_route(
-    gate: ChildGateTuple,
+    gate: ChildOutputCheck,
     *,
     passed: bool,
     status: str | None,
     failures: list[HandoffFailure],
 ) -> str:
     if passed:
-        return gate.status_route.get(status or "", "accept")
+        return gate.on_status.get(status or "", "accept")
     failure_classes = _failure_classes(failures)
     if failure_classes:
-        return gate.failure_route.get(failure_classes[0], "fail_closed")
+        return gate.on_failure.get(failure_classes[0], "fail_closed")
     return "fail_closed"
 
 

@@ -62,7 +62,7 @@ command-context preflight must run before strict review preflight.
 
 Project-backed manuscript review is strict on project state, roadmap, conventions,
 research artifacts, verification reports, artifact manifest, clean bibliography audit,
-and reproducibility readiness. Fail closed for missing project state, missing roadmap,
+and reproducibility readiness. Do not begin review with missing project state, missing roadmap,
 missing conventions, no research artifacts, missing verification reports, missing
 `ARTIFACT-MANIFEST.json`, failed or unverified `BIBLIOGRAPHY-AUDIT.json`, or missing
 `reproducibility-manifest.json`.

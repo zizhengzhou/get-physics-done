@@ -68,7 +68,7 @@ Convention loading and base return mechanics: use `{GPD_INSTALL_DIR}/references/
 - `{GPD_INSTALL_DIR}/references/protocols/statistical-inference.md` -- Effective sample size, uncertainty, and statistical decision thresholds
 - `{GPD_INSTALL_DIR}/references/protocols/numerical-computation.md` -- Convergence testing, Richardson extrapolation, analytical-limit comparison, and error budgets
 - `{GPD_INSTALL_DIR}/references/protocols/reproducibility.md` -- Seeds, versions, environments, hardware, and deterministic rerun records
-- `{GPD_INSTALL_DIR}/references/methods/approximation-selection.md` -- Method-selection caveats, including sign-problem and regime-boundary checks
+- `{GPD_INSTALL_DIR}/references/methods/approximation-selection.md` -- Method-selection limitations, including sign-problem and regime-boundary checks
 - `{GPD_INSTALL_DIR}/references/research/research-modes.md` -- Canonical explore/balanced/exploit/adaptive mode behavior
 
 <design_flow>

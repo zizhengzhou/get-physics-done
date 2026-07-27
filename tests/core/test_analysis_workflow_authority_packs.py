@@ -52,7 +52,7 @@ def test_analysis_workflows_reference_canonical_child_status_and_continuation_au
     _assert_all_present(
         parameter_sweep,
         (
-            "references/orchestration/child-artifact-gate.md",
+            "references/orchestration/child-output-validation.md",
             "references/orchestration/continuation-boundary.md",
         ),
     )
@@ -70,4 +70,4 @@ def test_settings_and_discuss_phase_keep_late_read_boundaries_visible() -> None:
             "references/tooling/runtime-config-guide.md",
         ),
     )
-    _assert_all_present(discuss_phase, ("templates/context.md` only now",))
+    _assert_all_present(discuss_phase, ("late-read the context",))

@@ -68,7 +68,7 @@ def test_literature_review_workflow_removes_legacy_commit_ownership_and_keeps_co
     workflow = workflow_authority_text(WORKFLOWS_DIR, "literature-review")
 
     assert "gpd commit" not in workflow
-    assert "references/orchestration/child-artifact-gate.md" in workflow
+    assert "references/orchestration/child-output-validation.md" in workflow
     _assert_semantic(
         workflow,
         "literature review completion gate remains fail closed",

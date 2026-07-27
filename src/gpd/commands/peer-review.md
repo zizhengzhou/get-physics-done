@@ -172,7 +172,7 @@ Treat `project-backed manuscript review` as the strict publication-pipeline mode
 Explicit external artifact intake accepts one specific artifact path and does not widen into wildcard discovery.
 
 If the current folder is a GPD project, treat `GPD/STATE.md` and `GPD/ROADMAP.md` as optional project context. Do not require them for standalone external artifact review.
-Interpret the review contract in two modes: project-backed review requires project state, roadmap, conventions, research artifacts, verification reports, and manuscript-root publication artifacts. Fail closed for project-backed review missing required manuscript-root publication artifacts. For explicit external-artifact review: the resolved manuscript target is required, while manuscript-local publication artifacts are optional supporting context when present.
+Interpret the review contract in two modes: project-backed review requires project state, roadmap, conventions, research files, verification reports, and manuscript-root publication files. Do not begin project-backed review while required manuscript-root files are missing. For explicit external-file review, the resolved manuscript target is required, while manuscript-local publication files are optional supporting context when present.
 If centralized preflight exposes a subject-owned publication root for a managed or explicit external publication subject, keep the round-artifact family bound there and do not infer a full publication-tree relocation from that one continuation path.
 
 The default in-project manuscript family is limited to `paper/`, `manuscript/`, and `draft/`.

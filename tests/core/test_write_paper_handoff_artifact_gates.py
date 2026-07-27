@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from gpd.core.child_handoff import ChildGateTuple, child_gate_tuple_from_payload
+from gpd.core.child_output import ChildOutputCheck, child_output_check_from_payload
 from tests.assertion_taxonomy_support import (
     MatchMode,
     assert_prompt_contracts,
@@ -24,27 +24,27 @@ FINALIZATION = STAGE_DIR / "publication-review-finalization.md"
 RESPONSE_AUTHORING = RESPOND_STAGE_DIR / "response-authoring.md"
 
 
-def _child_gate_payload(source: str, gate_id: str) -> dict[object, object]:
+def _child_output_check_payload(source: str, check_id: str) -> dict[object, object]:
     for block in source.split("```yaml")[1:]:
         yaml_text = block.split("```", 1)[0]
         payload = yaml.safe_load(yaml_text)
         if not isinstance(payload, dict):
             continue
-        child_gate = payload.get("child_gate")
-        if isinstance(child_gate, dict) and child_gate.get("id") == gate_id:
+        child_output_check = payload.get("child_output_check")
+        if isinstance(child_output_check, dict) and child_output_check.get("id") == check_id:
             return payload
-    raise AssertionError(f"missing child gate {gate_id}")
+    raise AssertionError(f"missing child gate {check_id}")
 
 
-def _child_gate(source: str, gate_id: str) -> ChildGateTuple:
-    return child_gate_tuple_from_payload(_child_gate_payload(source, gate_id))
+def _child_output_check(source: str, check_id: str) -> ChildOutputCheck:
+    return child_output_check_from_payload(_child_output_check_payload(source, check_id))
 
 
-def _artifact_paths(gate: ChildGateTuple) -> tuple[str, ...]:
+def _artifact_paths(gate: ChildOutputCheck) -> tuple[str, ...]:
     return tuple(artifact.path for artifact in gate.expected_artifacts)
 
 
-def _assert_fresh_files_written_gate(gate: ChildGateTuple, marker: str) -> None:
+def _assert_fresh_files_written_gate(gate: ChildOutputCheck, marker: str) -> None:
     assert gate.required_status == "completed"
     assert gate.freshness is not None
     assert gate.freshness.marker == marker
@@ -71,11 +71,11 @@ def _assert_absent(source: str, label: str, *fragments: str) -> None:
 
 def test_write_paper_writer_completion_requires_typed_status_files_written_and_disk_artifact() -> None:
     source = AUTHORING.read_text(encoding="utf-8")
-    payload = _child_gate_payload(source, "write_paper_section_writer")
-    gate = _child_gate(source, "write_paper_section_writer")
+    payload = _child_output_check_payload(source, "write_paper_section_writer")
+    gate = _child_output_check(source, "write_paper_section_writer")
 
     assert "stage-recovery-gate.md" in source
-    assert payload["child_gate"]["return_profile"] == "paper_writer"
+    assert payload["child_output_check"]["return_profile"] == "paper_writer"
     assert gate.return_profile == "paper_writer"
     assert gate.role == "gpd-paper-writer"
     assert _artifact_paths(gate) == ("${PAPER_DIR}/{section_path}.tex",)
@@ -91,7 +91,7 @@ def test_write_paper_writer_completion_requires_typed_status_files_written_and_d
         "write-paper resumed tex files are not fresh child success",
         "existing `.tex` files",
         "resumed wave current",
-        "not fresh child handoff success",
+        "not fresh delegated-result success",
     )
     _assert_semantic(
         source,
@@ -104,10 +104,10 @@ def test_write_paper_writer_completion_requires_typed_status_files_written_and_d
 
 def test_write_paper_bibliography_completion_requires_typed_status_files_written_and_disk_artifacts() -> None:
     source = CONSISTENCY.read_text(encoding="utf-8")
-    payload = _child_gate_payload(source, "write_paper_bibliographer")
-    gate = _child_gate(source, "write_paper_bibliographer")
+    payload = _child_output_check_payload(source, "write_paper_bibliographer")
+    gate = _child_output_check(source, "write_paper_bibliographer")
 
-    assert payload["child_gate"]["return_profile"] == "bibliographer"
+    assert payload["child_output_check"]["return_profile"] == "bibliographer"
     assert gate.return_profile == "bibliographer"
     assert gate.role == "gpd-bibliographer"
     assert _artifact_paths(gate) == (
@@ -127,7 +127,7 @@ def test_write_paper_bibliography_completion_requires_typed_status_files_written
         "write-paper bibliography typed return",
         "typed `gpd_return`",
         "write_paper_bibliographer",
-        "child_gate",
+        "child_output_check",
     )
     _assert_semantic(
         source,
@@ -158,11 +158,11 @@ def test_write_paper_bibliography_completion_requires_typed_status_files_written
 
 def test_write_paper_response_artifact_completion_requires_typed_status_files_written_and_disk_artifacts() -> None:
     source = FINALIZATION.read_text(encoding="utf-8")
-    payload = _child_gate_payload(source, "write_paper_response_pair")
-    gate = _child_gate(source, "write_paper_response_pair")
+    payload = _child_output_check_payload(source, "write_paper_response_pair")
+    gate = _child_output_check(source, "write_paper_response_pair")
 
     assert "stage-recovery-gate.md" in source
-    assert payload["child_gate"]["return_profile"] == "paper_writer"
+    assert payload["child_output_check"]["return_profile"] == "paper_writer"
     assert gate.return_profile == "paper_writer"
     assert gate.role == "gpd-paper-writer"
     assert _artifact_paths(gate) == (
@@ -183,10 +183,10 @@ def test_write_paper_response_artifact_completion_requires_typed_status_files_wr
 
 def test_respond_to_referees_revision_section_completion_keeps_fresh_response_pair_gate() -> None:
     source = RESPONSE_AUTHORING.read_text(encoding="utf-8")
-    payload = _child_gate_payload(source, "respond_to_referees_revision_section")
-    gate = _child_gate(source, "respond_to_referees_revision_section")
+    payload = _child_output_check_payload(source, "respond_to_referees_revision_section")
+    gate = _child_output_check(source, "respond_to_referees_revision_section")
 
-    assert payload["child_gate"]["return_profile"] == "response_writer"
+    assert payload["child_output_check"]["return_profile"] == "response_writer"
     assert gate.return_profile == "executor"
     assert gate.role == "gpd-paper-writer"
     assert _artifact_paths(gate) == (

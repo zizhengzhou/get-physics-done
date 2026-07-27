@@ -54,7 +54,7 @@ gpd validate review-ledger ${selected_review_root}/REVIEW-LEDGER{round_suffix}.j
 gpd validate referee-decision ${selected_review_root}/REFEREE-DECISION{round_suffix}.json --strict --ledger ${selected_review_root}/REVIEW-LEDGER{round_suffix}.json
 ```
 
-The strict decision validator must remain the guardrail for blank `manuscript_path`, missing policy fields, noncanonical or mixed-round `stage_artifacts`, `CLAIMS{round_suffix}.json` listed as a stage artifact, unknown blocking issue IDs, and unresolved blocking ledger issues not reflected in the decision.
+The strict decision validator must reject blank `manuscript_path`, missing policy fields, noncanonical or mixed-round `stage_artifacts`, `CLAIMS{round_suffix}.json` listed as a stage artifact, unknown blocking issue IDs, and unresolved blocking ledger issues not reflected in the decision.
 
 ## Proof-Redteam Clearance
 

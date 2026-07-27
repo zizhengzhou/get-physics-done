@@ -43,6 +43,9 @@ OWNED_COMMANDS = (
     COMMANDS_DIR / "respond-to-referees.md",
     COMMANDS_DIR / "write-paper.md",
 )
+CURRENT_THREAD_COMMANDS = {
+    COMMANDS_DIR / "explain.md",
+}
 FRESH_CONTEXT_PHRASE_EXEMPTIONS = {
     COMMANDS_DIR / "write-paper.md",
 }
@@ -90,7 +93,7 @@ def test_quick_command_and_workflow_keep_the_project_gate_and_drop_the_custom_st
         quick_command,
         "quick command keeps shared state root owned",
         "Root owns",
-        "shared-state application",
+        "shared state",
         "Git",
     )
     _assert_machine(quick_workflow, "quick workflow canonical child applicator", "gpd --raw apply-return-updates")
@@ -382,6 +385,9 @@ def test_shared_context_budget_guidance_stays_runtime_neutral() -> None:
 def test_owned_commands_keep_a_single_concise_subagent_rationale() -> None:
     for path in OWNED_COMMANDS:
         text = path.read_text(encoding="utf-8")
+        if path in CURRENT_THREAD_COMMANDS:
+            _assert_forbidden(text, f"{path.name} current-thread command no subagent rationale", "Why subagent:")
+            continue
         if path in THIN_WORKFLOW_DELEGATOR_COMMANDS:
             _assert_forbidden(text, f"{path.name} thin delegator no subagent rationale", "Why subagent:")
             _assert_machine(text, f"{path.name} thin delegator include instruction", "Follow the included ")
@@ -490,8 +496,8 @@ def test_sync_state_workflow_keeps_optional_commit_outside_core_reconcile_path()
 
     _assert_semantic(
         sync_state,
-        "sync-state fail-closed optional commit path",
-        "This workflow is intentionally fail-closed",
+        "sync-state explicit optional commit path",
+        "This workflow intentionally avoids guessing",
         "Only if the operator explicitly asks to commit the reconciled state",
     )
     _assert_machine(sync_state, "sync-state no-state recovery command", "No state files found. Run gpd:new-project")

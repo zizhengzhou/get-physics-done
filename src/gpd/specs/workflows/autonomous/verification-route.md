@@ -60,7 +60,7 @@ On `passed`, transition to `convention_lifecycle_closeout`.
 
 On selected gap closure, transition to `gap_route` with `gap_retry_count` from stage state or child payload. If no retry count is present, initialize it to `0`.
 
-On any fail-closed or user-stop route, transition to `blocked_recovery` and render exactly one primary next runtime command.
+When verification cannot be accepted or the user stops the run, transition to `blocked_recovery` and render exactly one primary next runtime command.
 </stage_transition>
 
 </process>

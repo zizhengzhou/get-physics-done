@@ -25,7 +25,7 @@ help:
 </execution_context>
 
 <late_read_authorities>
-Read `{GPD_INSTALL_DIR}/templates/context.md` only when writing or updating `{phase}-CONTEXT.md`. Do not load the template during gray-area discovery, user questioning, or compact-form intake.
+Read `{GPD_INSTALL_DIR}/templates/context.md` only when writing or updating `{phase}-CONTEXT.md`. Do not load the template during unresolved-scope analysis, user questioning, or compact initial-information collection.
 </late_read_authorities>
 
 <context>

@@ -108,7 +108,7 @@ source of build truth either way.
 
 Before spawning each wave, check whether expected `.tex` outputs already exist.
 Existing `.tex` files can make a resumed wave current, but they are not fresh
-child handoff success. Treat the emitted `.tex` file as the success artifact gate
+delegated-result success. Treat the emitted `.tex` file as the expected-output check
 for each section only after the tuple passes.
 
 For each section, load the manifest conditional
@@ -128,7 +128,7 @@ task(
 Section writer child gate:
 
 ```yaml
-child_gate:
+child_output_check:
   id: "write_paper_section_writer"
   role: "gpd-paper-writer"
   return_profile: "paper_writer"
@@ -143,7 +143,7 @@ child_gate:
     - "readable section file"
     - "claim/proof scope does not exceed passed proof-redteam artifacts"
   applicator: "none"
-  failure_route: "stage-recovery-gate -> retry writer | main-context section drafting | stop or leave incomplete"
+  on_failure: "stage-recovery-gate -> retry writer | main-context section drafting | stop or leave incomplete"
 ```
 
 Run this tuple under `{GPD_INSTALL_DIR}/references/publication/stage-recovery-gate.md`;

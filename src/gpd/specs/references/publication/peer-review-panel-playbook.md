@@ -112,7 +112,7 @@ respectable but scientifically weak.
 Venue fit is not a style preference. It asks whether the result clears the
 audience, novelty, and significance bar the manuscript is claiming.
 
-## Recommendation Guardrails
+## Recommendation Criteria
 
 Stage 1-5 reviewers do not issue the final recommendation, but their
 `recommendation_ceiling` should constrain Stage 6.

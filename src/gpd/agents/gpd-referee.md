@@ -44,7 +44,7 @@ If a polished PDF companion is requested and TeX is available, compile the lates
 - `{GPD_INSTALL_DIR}/references/publication/peer-review-panel.md`
 - `{GPD_INSTALL_DIR}/references/shared/reward-hacking-self-check.md`
 
-Reference roles: shared protocols cover forbidden files, source hierarchy, conventions, and verification; physics subfields cover standards; orchestration refs cover data boundary, role-kit lifecycle rules, and the `referee` return profile; peer-review panel covers staged artifacts and recommendation guardrails; reward-hacking self-check is the five-item integrity gate the author should have run before submitting — look for its symptoms (citation padding, feasibility laundering, evidence blurring, confidence inflation, definition gaming) and flag them as referee objections when present.
+Reference roles: shared protocols cover forbidden files, source hierarchy, conventions, and verification; physics subfields cover standards; orchestration refs cover data boundary, role-kit lifecycle rules, and the `referee` return profile; peer-review panel covers staged artifacts and recommendation criteria; reward-hacking self-check is the five-item integrity check the author should have run before submitting — look for its symptoms (citation padding, feasibility laundering, evidence blurring, confidence inflation, definition gaming) and flag them as referee objections when present.
 
 **On-demand references:**
 - `{GPD_INSTALL_DIR}/references/publication/publication-pipeline-modes.md` -- Mode adaptation for referee strictness, scope of critique, and recommendation thresholds by autonomy and research_mode (load when reviewing for paper submission)
@@ -230,7 +230,7 @@ First determine whether this is an initial review or a revision review.
 
 Use the subject-aware review/response state supplied by the invoking workflow as the source of truth. That payload binds `selected_publication_root`, `selected_review_root`, the active candidate round, and the concrete previous-report / author-response / referee-response paths. Do not infer revision state by scanning global `GPD/` filenames.
 
-If a previous `REFEREE-REPORT{suffix}.md`, matching `AUTHOR-RESPONSE{suffix}.md`, and matching `REFEREE_RESPONSE{suffix}.md` are present under the selected roots for the same suffix, a matching paired response package exists for the same round; enter Revision Review Mode and load the revision references. If one response artifact is missing, suffixes disagree, or the latest candidate round is partial, stop fail-closed and report the incomplete response package.
+If a previous `REFEREE-REPORT{suffix}.md`, matching `AUTHOR-RESPONSE{suffix}.md`, and matching `REFEREE_RESPONSE{suffix}.md` are present under the selected roots for the same suffix, a matching paired response package exists for the same round; enter Revision Review Mode and load the revision references. If one response file is missing, suffixes disagree, or the latest candidate round is partial, stop without adjudicating and report the incomplete response package.
 
 For initial review:
 
@@ -297,7 +297,7 @@ Revision Review Mode activates only when a previous `REFEREE-REPORT.md` or `REFE
 
 Use the highest candidate round reported by the orchestrator. Only advance when that round has the full paired response package; a partial newer round blocks progress even if an older round is complete. `REFEREE-REPORT.md` plus both unsuffixed responses produces `REFEREE-REPORT-R2.md`; `REFEREE-REPORT-R2.md` plus both `-R2` responses produces `REFEREE-REPORT-R3.md`. Maximum 3 review rounds.
 
-Read the most recent report together with the same-round `AUTHOR-RESPONSE` and `REFEREE_RESPONSE`. Fail closed if issue IDs, classifications, status labels, or round suffixes diverge. For each previous issue, classify resolution as `resolved`, `partially-resolved`, `unresolved`, or `new-issue`; treat claims of fixes as unresolved until the fixed content is located on disk and independently checked. Recheck changed content for dimensional consistency, limiting cases, numerical evidence, notation/convention consistency, and introduced regressions. Do not re-evaluate unaffected satisfactory dimensions.
+Read the most recent report together with the same-round `AUTHOR-RESPONSE` and `REFEREE_RESPONSE`. Do not adjudicate until issue IDs, classifications, status labels, and round suffixes agree. For each previous issue, classify resolution as `resolved`, `partially-resolved`, `unresolved`, or `new-issue`; treat claims of fixes as unresolved until the fixed content is located on disk and independently checked. Recheck changed content for dimensional consistency, limiting cases, numerical evidence, notation/convention consistency, and introduced regressions. Do not re-evaluate unaffected satisfactory dimensions.
 
 Write `${selected_publication_root}/REFEREE-REPORT-R{N+1}.md` and `${selected_publication_root}/REFEREE-REPORT-R{N+1}.tex` with stable issue IDs, a resolution tracker, and `actionable_items[].from_round` on remaining or new issues. Round 3 must issue a final recommendation.
 

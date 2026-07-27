@@ -41,12 +41,12 @@ def test_contract_authority_gate_reference_defines_shared_boundary() -> None:
         "diagnostic context",
         "not planning, execution, verification",
         "lifecycle preflight",
-        "stop fail-closed",
+        "stop if `project_contract_gate` is not authoritative",
         "do not infer approved scope",
         "local workflow still owns",
         "artifacts",
         "validators",
-        "failure route",
+        "contract repair",
     )
     _assert_machine(
         reference,
@@ -108,7 +108,7 @@ def test_owned_contract_visibility_workflows_load_shared_authority_gate_once() -
     ("workflow_name", "surface_marker", "expected_token", "authoritative_marker", "stage_id"),
     [
         ("plan-phase.md", None, "project_contract_gate", "project_contract_gate.authoritative", "phase_bootstrap"),
-        ("execute-phase.md", None, "project_contract_gate", "non-authoritative `project_contract_gate`", "phase_bootstrap"),
+        ("execute-phase.md", None, "project_contract_gate", "project_contract_gate.authoritative", "phase_bootstrap"),
         ("execute-plan.md", None, "project_contract_gate", "project_contract_gate.authoritative", "execute-phase:phase_bootstrap"),
         ("compare-experiment.md", "Parse JSON for:", "project_contract_gate", "project_contract_gate.authoritative", None),
         ("compare-results.md", "Parse JSON for:", "project_contract_gate", "project_contract_gate.authoritative", None),
@@ -197,163 +197,37 @@ def test_literature_review_workflow_surfaces_contract_gate_before_deferred_refer
 
 
 @pytest.mark.parametrize(
-    (
-        "workflow_name",
-        "workflow_id",
-        "stage_id",
-        "after_repair",
-        "triggers",
-        "gate_command",
-        "first_forbidden_marker",
-        "stop_line",
-    ),
+    ("workflow_id", "stage_id", "stop_before"),
     [
-        (
-            "plan-phase.md",
-            "plan-phase",
-            "phase_bootstrap",
-            "gpd:plan-phase {PHASE}",
-            (
-                "project_contract_load_info.status starts with blocked",
-                "project_contract is empty or null",
-                "project_contract_validation.valid is false",
-                "project_contract_gate.authoritative is not true",
-            ),
-            "gpd --raw validate lifecycle-contract-gate plan-phase",
-            "### Spawn gpd-phase-researcher",
-            "project_contract_gate.authoritative is not true",
-        ),
-        (
-            "execute-phase.md",
-            "execute-phase",
-            "phase_bootstrap",
-            "gpd:execute-phase ${PHASE_ARG}",
-            (
-                "blocked contract load",
-                "invalid contract validation",
-                "non-authoritative `project_contract_gate`",
-            ),
-            "gpd --raw validate lifecycle-contract-gate execute-phase",
-            '<step name="handle_branching">',
-            "non-authoritative `project_contract_gate`",
-        ),
-        (
-            "verify-work.md",
-            "verify-work",
-            "session_router",
-            "gpd:verify-work ${PHASE_ARG}",
-            (
-                "contract load is blocked",
-                "validation is invalid",
-                "`project_contract_gate.authoritative` is not true",
-            ),
-            "gpd --raw validate lifecycle-contract-gate verify-work",
-            "gpd-check-proof",
-            "`project_contract_gate.authoritative` is not true",
-        ),
+        ("plan-phase", "phase_bootstrap", "before planning"),
+        ("execute-phase", "phase_bootstrap", "before computation, delegation, or writes"),
+        ("verify-work", "session_router", "before selecting or running checks"),
     ],
 )
-def test_lifecycle_workflows_stop_on_non_authoritative_project_contract_gate(
-    workflow_name: str,
-    workflow_id: str,
-    stage_id: str,
-    after_repair: str,
-    triggers: tuple[str, ...],
-    gate_command: str,
-    first_forbidden_marker: str,
-    stop_line: str,
+def test_lifecycle_workflows_stop_before_scientific_use_of_non_authoritative_contract(
+    workflow_id: str, stage_id: str, stop_before: str
 ) -> None:
-    workflow = _workflow_text(workflow_name)
+    workflow = _workflow_text(f"{workflow_id}.md")
+    manifest = load_workflow_stage_manifest(workflow_id)
 
-    _assert_machine(workflow, f"{workflow_id} lifecycle stop line", stop_line)
-    _assert_forbidden(workflow, f"{workflow_id} no raw blocked lifecycle prohibition prose", BLOCKED_LIFECYCLE_STOP_PROHIBITION)
-    _assert_contract_gate_stop_tuple(
-        workflow,
-        workflow_id=workflow_id,
-        stage_id=stage_id,
-        after_repair=after_repair,
-        triggers=triggers,
-    )
-    _assert_machine(workflow, f"{workflow_id} lifecycle gate command", gate_command)
-    assert workflow.index(stop_line) < workflow.index(first_forbidden_marker)
-    assert workflow.index(gate_command) < workflow.index(first_forbidden_marker)
+    assert "project_contract_gate" in manifest.stage(stage_id).required_init_fields
+    _assert_machine(workflow, f"{workflow_id} authoritative contract field", "project_contract_gate.authoritative")
+    _assert_semantic(workflow, f"{workflow_id} stops before scientific use", stop_before, "stop")
 
 
-def test_plan_phase_dirty_gate_stops_before_contract_and_authoring_surfaces() -> None:
+def test_plan_phase_uses_current_thread_and_preserves_user_work() -> None:
     workflow = _workflow_text("plan-phase.md")
-
-    _assert_machine(
-        workflow,
-        "plan-phase dirty gate and planner authoring markers",
-        "**Dirty worktree safety gate:**",
-        "If it is dirty, halt before planning",
-        "**If `project_contract_load_info.status` starts with `blocked`",
-        'INIT=$(gpd --raw init plan-phase "$PHASE" --stage planner_authoring)',
-    )
-
-    dirty_gate = workflow.index("**Dirty worktree safety gate:**")
-    dirty_stop_marker = "If it is dirty, halt before planning"
-    dirty_stop = workflow.index(dirty_stop_marker)
-    contract_stop = workflow.index("**If `project_contract_load_info.status` starts with `blocked`")
-    first_authoring_reload = workflow.index('INIT=$(gpd --raw init plan-phase "$PHASE" --stage planner_authoring)')
 
     _assert_semantic(
         workflow,
-        "plan-phase dirty gate stops before hiding user work",
-        "inspect only the project worktree",
-        "show dirty paths",
-        "git status --short",
-        "gpd commit",
-        "project-local cleanup path",
-        "never stashes",
-        "resets",
-        "cleans",
-        "overwrites",
-        "hides user work",
+        "plan-phase current-thread authoring",
+        "Do not spawn a planner",
+        "Never overwrite, stash, reset, or hide user work",
+        "Fixed requirements",
+        "Suggested approach",
+        "user-approved plan",
     )
-    assert dirty_gate < dirty_stop < contract_stop < first_authoring_reload
-
-
-def test_plan_phase_missing_contract_gate_blocks_scope_substitution_and_authoring() -> None:
-    workflow = _workflow_text("plan-phase.md")
-
-    _assert_machine(
-        workflow,
-        "plan-phase missing contract gate markers",
-        "**If `project_contract` is empty or null:**",
-        "**If `project_contract_gate.authoritative` is not true:**",
-        "LIFECYCLE_CONTRACT_GATE=$(gpd --raw validate lifecycle-contract-gate plan-phase",
-        'INIT=$(gpd --raw init plan-phase "$PHASE" --stage planner_authoring)',
-    )
-
-    missing_contract_stop = workflow.index("**If `project_contract` is empty or null:**")
-    authoritative_gate_stop = workflow.index("**If `project_contract_gate.authoritative` is not true:**")
-    lifecycle_gate = workflow.index("LIFECYCLE_CONTRACT_GATE=$(gpd --raw validate lifecycle-contract-gate plan-phase")
-    first_authoring_reload = workflow.index('INIT=$(gpd --raw init plan-phase "$PHASE" --stage planner_authoring)')
-
-    _assert_semantic(
-        workflow,
-        "plan-phase missing contract cannot infer scope from roadmap",
-        "approved scoping contract",
-        "GPD/state.json",
-        "do not infer phase scope",
-        "ROADMAP.md",
-        "REQUIREMENTS.md",
-    )
-    _assert_contract_gate_stop_tuple(
-        workflow,
-        workflow_id="plan-phase",
-        stage_id="phase_bootstrap",
-        after_repair="gpd:plan-phase {PHASE}",
-        triggers=(
-            "project_contract_load_info.status starts with blocked",
-            "project_contract is empty or null",
-            "project_contract_validation.valid is false",
-            "project_contract_gate.authoritative is not true",
-        ),
-    )
-    _assert_forbidden(workflow, "plan-phase no raw blocked lifecycle prohibition prose", BLOCKED_LIFECYCLE_STOP_PROHIBITION)
-    assert missing_contract_stop < authoritative_gate_stop < lifecycle_gate < first_authoring_reload
+    _assert_forbidden(workflow, "plan-phase no legacy authoring stage", "--stage planner_authoring")
 
 
 def test_write_paper_surfaces_manuscript_reference_status_before_using_it() -> None:
@@ -379,12 +253,18 @@ def test_write_paper_surfaces_manuscript_reference_status_before_using_it() -> N
     )
 
 
-def test_execute_phase_latex_compile_guidance_uses_resolved_manuscript_root() -> None:
+def test_execute_phase_keeps_execution_flexible_without_planning_or_auto_verification() -> None:
     workflow = _workflow_text("execute-phase.md")
 
-    _assert_forbidden(workflow, "execute-phase no hardcoded paper cwd", "paper/ARTIFACT-MANIFEST.json", "cd paper")
-    _assert_machine(workflow, "execute-phase resolved manuscript latex fields", "MANUSCRIPT_ROOT", "latex_compile")
-    _assert_semantic(workflow, "execute-phase manifest recorded tex entrypoint", "manifest-recorded TeX entrypoint")
+    _assert_semantic(
+        workflow,
+        "execute-phase flexible current-thread scheduling",
+        "current thread owns scheduling and retains flexibility",
+        "Never invoke `gpd-planner`",
+        "do not invoke `gpd:verify-work`",
+        "generate VERIFICATION.md",
+    )
+    _assert_forbidden(workflow, "execute-phase no legacy manuscript stage", "MANUSCRIPT_ROOT", "latex_compile")
 
 
 def test_peer_review_reliability_reference_matches_peer_review_workflow_invocation() -> None:
@@ -442,11 +322,7 @@ def test_new_milestone_roadmapper_prompt_surfaces_contract_gate_inputs() -> None
         "Effective reference intake: {effective_reference_intake}",
         "Reference artifact file handles: {reference_artifact_files}",
     )
-    _assert_semantic(
-        workflow,
-        "new-milestone effective reference artifact files",
-        "Files named in `effective_reference_intake.must_include_prior_outputs`",
-    )
+    _assert_semantic(workflow, "new-milestone effective reference inputs", "effective reference intake", "prior-output handles")
     project_contract_gate_marker = "Project contract gate: {project_contract_gate}"
     assert workflow.index(project_contract_gate_marker) < workflow.index("approved project contract")
     _assert_machine(

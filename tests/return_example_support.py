@@ -29,7 +29,7 @@ def extract_gpd_return_examples(
     path_or_text: Path | str,
     *,
     source_name: str | None = None,
-    skip_child_gate_examples: bool = True,
+    skip_child_output_check_examples: bool = True,
 ) -> list[GpdReturnExample]:
     """Extract fenced YAML examples whose body contains ``gpd_return``."""
 
@@ -45,7 +45,7 @@ def extract_gpd_return_examples(
         body = match.group("body")
         if "gpd_return" not in body:
             continue
-        if skip_child_gate_examples and ("child_gate:" in body or "child_gates:" in body):
+        if skip_child_output_check_examples and ("child_output_check:" in body or "child_output_checks:" in body):
             continue
         examples.append(
             GpdReturnExample(
@@ -89,14 +89,14 @@ def validated_gpd_return_examples(
     *,
     source_name: str | None = None,
     require_required_fields: bool = True,
-    skip_child_gate_examples: bool = True,
+    skip_child_output_check_examples: bool = True,
 ) -> list[dict[str, object]]:
     """Extract visible examples and return validated envelopes, failing with source locations."""
 
     examples = extract_gpd_return_examples(
         path_or_text,
         source_name=source_name,
-        skip_child_gate_examples=skip_child_gate_examples,
+        skip_child_output_check_examples=skip_child_output_check_examples,
     )
     envelopes, failures = validate_gpd_return_examples(examples, require_required_fields=require_required_fields)
     if failures:

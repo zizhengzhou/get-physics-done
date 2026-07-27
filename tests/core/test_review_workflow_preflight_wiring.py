@@ -5,7 +5,7 @@ from pathlib import Path
 from gpd import registry
 from tests.lifecycle_contract_test_support import (
     artifact_paths,
-    child_gate_from_text,
+    child_output_check_from_text,
 )
 from tests.lifecycle_contract_test_support import (
     assert_forbidden_lifecycle_prose as _assert_forbidden_semantic,
@@ -285,7 +285,7 @@ def test_peer_review_workflow_runs_centralized_review_preflight_with_explicit_ar
     assert "gpd validate review-preflight peer-review --strict)" in preflight
     assert "stage-recovery-gate.md" in panel
     assert "checkpoint continuation" in panel
-    gate = child_gate_from_text(final, "peer_review_stage6_referee")
+    gate = child_output_check_from_text(final, "peer_review_stage6_referee")
     assert gate.required_status == "completed"
     assert artifact_paths(gate) == (
         "${PUBLICATION_ROOT}/REFEREE-REPORT{round_suffix}.md",
@@ -349,11 +349,12 @@ def test_publication_review_workflows_reference_shared_manuscript_root_contract(
             assert "staged `peer-review-reliability.md` reference" in workflow_text
 
 
-def test_verify_work_workflow_runs_centralized_review_preflight() -> None:
-    workflow = _workflow_text("verify-work.md")
+def test_verify_work_requires_user_confirmed_risk_matched_scope() -> None:
+    workflow = workflow_authority_text(WORKFLOWS_DIR, "verify-work")
 
-    assert 'gpd validate review-preflight verify-work "${PHASE_ARG}" --strict' in workflow
-    assert "gpd validate review-preflight verify-work --strict" in workflow
+    assert "Build a compact risk\ninventory" in workflow
+    assert "Options (select all that apply):" in workflow
+    assert "Do not execute or delegate checks until the user selects A" in workflow
 
 
 def test_review_knowledge_workflow_keeps_strict_current_workspace_canonical_target_contract() -> None:

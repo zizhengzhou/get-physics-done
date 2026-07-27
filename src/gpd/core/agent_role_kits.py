@@ -49,15 +49,15 @@ _ROLE_KIT_DEFINITIONS: tuple[AgentRoleKit, ...] = (
         ),
     ),
     AgentRoleKit(
-        id="child-artifact-gate",
-        label="Child Artifact Gate",
+        id="child-output-validation",
+        label="Child Output Validation",
         authority_paths=(
-            "{GPD_INSTALL_DIR}/references/orchestration/child-artifact-gate.md",
+            "{GPD_INSTALL_DIR}/references/orchestration/child-output-validation.md",
             "{GPD_INSTALL_DIR}/references/orchestration/agent-delegation.md",
         ),
         rules=(
-            "Accept child-agent completion only through required artifact gates, validator checks, or explicit fallback instructions.",
-            "If a child return is incomplete, failed, or unverifiable, retry or continue in the main context according to the local workflow gate.",
+            "Accept a child result only after its required output and scientific checks pass, or after following an explicit main-context alternative.",
+            "If a child return is incomplete, failed, or unverifiable, retry or continue in the main context according to the local workflow instructions.",
         ),
     ),
     AgentRoleKit(
@@ -65,7 +65,7 @@ _ROLE_KIT_DEFINITIONS: tuple[AgentRoleKit, ...] = (
         label="No Child Return Synthesis",
         authority_paths=(
             "{GPD_INSTALL_DIR}/references/orchestration/agent-delegation.md",
-            "{GPD_INSTALL_DIR}/references/orchestration/child-artifact-gate.md",
+            "{GPD_INSTALL_DIR}/references/orchestration/child-output-validation.md",
         ),
         rules=(
             "Do not synthesize, patch, or paste a child agent's `gpd_return`.",

@@ -77,7 +77,7 @@ gpd --cwd "$PROJECT_ROOT" commit \
 <failure_handling>
 
 - **STATE.md corrupt:** The backend repair path regenerates markdown from valid structured state. If primary JSON is missing or corrupt, it prefers a valid `state.json.bak` before considering markdown. Malformed markdown-only recovery fails closed.
-- **state.json corrupt (invalid JSON):** The backend repair path uses the recovery-aware state loader and valid backup when available; if backup is also unusable, use the fail-closed bad-backup branch.
+- **state.json corrupt (invalid JSON):** The backend repair path uses the recovery-aware state loader and valid backup when available; if the backup is also unusable, use the read-only bad-backup branch.
 - **Both files exist but disagree:** Treat the mismatch as a reportable drift, not a bidirectional merge request. Use `state.json` for structured fields and regenerate `STATE.md` from it unless `state.json` is unreadable.
 - **Regeneration fails validation:** Stop and report the blocking issues. Do not stage or commit the pair.
 

@@ -197,7 +197,7 @@ def test_publication_final_adjudication_boundary_preserves_stage_six_guards() ->
     ) in source
     _assert_semantic(
         source,
-        "publication final adjudication proof-redteam clearance guardrail",
+        "publication final adjudication proof-audit clearance requirement",
         "Stage-review validation alone",
         "not proof-redteam clearance",
     )
@@ -330,7 +330,7 @@ def test_peer_review_stage_six_requires_fresh_referee_return_and_artifacts() -> 
     workflow = _workflow_authority("peer-review")
 
     assert "Stage 6 child gate" in workflow
-    assert "child_gate:" in workflow
+    assert "child_output_check:" in workflow
     assert "peer_review_stage6_referee" in workflow
     assert re.search(r"required_status:\s+[\"']?completed", workflow)
     assert "stage-recovery-gate.md" in workflow
@@ -421,7 +421,7 @@ def test_stage_six_handoff_closure_and_retry_freshness_remain_explicit() -> None
         "peer-review Stage 6 retry scope",
         "Only retry Stage 6",
         "Stage 6-owned artifact failures",
-        "STOP fail-closed and rerun the earliest failing\nupstream stage",
+        "STOP without issuing a favorable decision and rerun the earliest failing\nupstream stage",
         "eligible Stage 6 retry also fails",
         "do not proceed",
     )

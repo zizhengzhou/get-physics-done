@@ -386,7 +386,7 @@ def test_referee_response_round_suffix_convention_is_consistent() -> None:
     assert re.search(r"\$\{REVIEW_ROOT\}/REFEREE_RESPONSE\{round_suffix\}\.md", peer_review)
     assert "matching paired response package exists for the same round" in referee
     assert re.search(
-        r"If one response artifact is missing[\s\S]{0,140}stop fail-closed and report the incomplete response package",
+        r"If one response file is missing[\s\S]{0,180}stop without adjudicating and report the incomplete response package",
         referee,
     )
     assert "canonical paired response artifacts are present" in reliability

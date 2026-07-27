@@ -402,7 +402,7 @@ Related knobs: `execution.review_cadence`, `planning.commit_docs`, and `git.bran
 - Start: `gpd:start` -> `gpd:tour` -> `gpd:new-project` or `gpd:map-research`; then use fresh context windows for `gpd:discuss-phase 1`, `gpd:plan-phase 1`, and `gpd:execute-phase 1`.
 - Fast bootstrap: `gpd:new-project --minimal` or `gpd:new-project --minimal @plan.md`.
 - Return: `gpd:pause-work`, then `gpd resume` or `gpd resume --recent` from a normal terminal, then `gpd:resume-work`, `gpd:suggest-next`, or `gpd:progress --brief`.
-- Cost/status: `gpd observe execution` and `gpd cost` are read-only machine-local snapshots from recorded local telemetry, optional USD budget guardrails, and the current profile tier mix; cost is advisory only, may be partial or estimated when telemetry is missing, and is not live budget enforcement or provider billing truth.
+- Cost/status: `gpd observe execution` and `gpd cost` are read-only machine-local snapshots from recorded local telemetry, optional USD budget thresholds, and the current profile tier mix; cost is advisory only, may be partial or estimated when telemetry is missing, and is not live budget enforcement or provider billing truth.
 - Scope changes: `gpd:insert-phase 5 "Fix sign error in renormalization group equation"` -> `gpd:plan-phase 5.1` -> `gpd:execute-phase 5.1`.
 - Milestones and todos: `gpd:complete-milestone v2.0`, `gpd:new-milestone`, `gpd:add-todo`, `gpd:check-todos`, `gpd:check-todos numerical`.
 - Suggested by `gpd:progress`: run `gpd:compact-state` when state compaction is useful.

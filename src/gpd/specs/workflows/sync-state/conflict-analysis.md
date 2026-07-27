@@ -60,7 +60,7 @@ a read-only drift report. Do not load the state JSON schema unless
 
 state.json is authoritative for structured fields, and STATE.md is regenerated as the markdown projection of that authority.
 
-This workflow is intentionally fail-closed: no recency heuristics, no user prompt, and no silent promotion of markdown-only edits into structured state when `state.json` is still readable.
+This workflow intentionally avoids guessing: use no recency heuristics, issue no user prompt, and never silently promote markdown-only edits into structured state while `state.json` remains readable.
 Do not move or delete files from the prompt.
 Do not write reconciled state from this stage; the backend repair path in
 `reconcile_and_validate` owns mutation.

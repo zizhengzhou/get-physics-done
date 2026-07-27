@@ -23,9 +23,9 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def test_agent_delegation_reference_makes_one_shot_checkpoint_and_artifact_gate_explicit() -> None:
+def test_agent_delegation_reference_makes_one_shot_checkpoint_and_output_check_explicit() -> None:
     text = _read(ORCHESTRATION_REFERENCES / "agent-delegation.md")
-    gate = _read(ORCHESTRATION_REFERENCES / "child-artifact-gate.md")
+    check = _read(ORCHESTRATION_REFERENCES / "child-output-validation.md")
 
     _assert_semantic(
         text,
@@ -41,16 +41,16 @@ def test_agent_delegation_reference_makes_one_shot_checkpoint_and_artifact_gate_
     _assert_semantic(
         text,
         "agent delegation treats files and commits as recovery evidence",
-        "Return gate",
+        "Return validation",
         "Files and commits",
         "recovery evidence",
-        "child artifact gate passes",
+        "child output validation passes",
     )
     _assert_semantic(
         text,
         "agent delegation recovery is limited to child-authored contents",
         "literal child-authored file contents",
-        "Re-run the child artifact gate",
+        "Re-run child output validation",
         "before accepting success",
     )
     _assert_semantic(
@@ -63,8 +63,8 @@ def test_agent_delegation_reference_makes_one_shot_checkpoint_and_artifact_gate_
     _assert_machine(
         text,
         "agent delegation exact machine tokens",
-        "references/orchestration/child-artifact-gate.md",
-        "child-artifact-gate.md",
+        "references/orchestration/child-output-validation.md",
+        "child-output-validation.md",
         "Do not synthesize, patch, or paste a child `gpd_return`",
         "<spawn_contract>",
         "write_scope",
@@ -75,15 +75,15 @@ def test_agent_delegation_reference_makes_one_shot_checkpoint_and_artifact_gate_
     )
 
     _assert_semantic(
-        gate,
-        "child artifact gate owns local tuple acceptance semantics",
-        "Canonical child-return acceptance gate",
-        "local `child_gate` tuple",
+        check,
+        "child output validation owns local tuple acceptance semantics",
+        "Child output validation",
+        "local `child_output_check` tuple",
         "avoid restating this protocol",
     )
     _assert_machine(
-        gate,
-        "child artifact gate tuple fields",
+        check,
+        "child output check tuple fields",
         "`id`",
         "`role`",
         "`return_profile`",
@@ -93,25 +93,25 @@ def test_agent_delegation_reference_makes_one_shot_checkpoint_and_artifact_gate_
         "`freshness`",
         "`validators`",
         "`applicator`",
-        "`failure_route`",
-        "`status_route`",
+        "`on_failure`",
+        "`on_status`",
         "`write_allowlist`",
     )
     _assert_machine(
-        gate,
-        "child artifact gate exact return and validator tokens",
+        check,
+        "child output check exact return and validator tokens",
         "`gpd_return.status`",
         "`completed`",
         "`checkpoint`",
         "`blocked`",
         "`failed`",
         "`gpd_return.files_written`",
-        "gpd validate child-handoff --gate ... --return-file ...",
+        "gpd validate child-output --check ... --return-file ...",
         "gpd validate handoff-artifacts ... --require-status completed",
     )
     _assert_machine(
-        gate,
-        "child artifact gate result fields and failure classes",
+        check,
+        "child output check result fields and failure classes",
         "`primary_failure_class`",
         "`selected_route`",
         "`return_missing`",
@@ -120,9 +120,9 @@ def test_agent_delegation_reference_makes_one_shot_checkpoint_and_artifact_gate_
         "mutated: false",
     )
     _assert_semantic(
-        gate,
-        "child artifact gate does not route from prose or recovery evidence alone",
-        "Route on a valid fenced",
+        check,
+        "child output check does not choose an action from prose or recovery evidence alone",
+        "Choose the next action from a valid fenced",
         "not headings",
         "Recovery evidence limit",
         "preexisting artifacts never prove success",
@@ -137,7 +137,7 @@ def test_runtime_delegation_note_reuses_the_same_one_shot_and_artifact_language(
         text,
         "runtime delegation canonical reference and runtime tokens",
         "agent-delegation.md",
-        "child-artifact-gate.md",
+        "child-output-validation.md",
         "`gpd_return`",
         "`readonly=false`",
     )
@@ -153,10 +153,10 @@ def test_runtime_delegation_note_reuses_the_same_one_shot_and_artifact_language(
     _assert_semantic(
         text,
         "runtime delegation note preserves artifact and recovery boundaries",
-        "local callsite names expected artifacts",
+        "local callsite names expected outputs",
         "validators",
         "applicator",
-        "failure route",
+        "action for each failure",
         "missing or invalid",
         "incomplete",
         "recovery evidence only",
@@ -166,7 +166,7 @@ def test_runtime_delegation_note_reuses_the_same_one_shot_and_artifact_language(
         "runtime delegation note preserves fallback and empty-model behavior",
         "Empty-model omission",
         "execute sequentially in the main context",
-        "same gates",
+        "same checks",
     )
 
 
@@ -180,7 +180,7 @@ def test_agent_infrastructure_points_spawned_write_contract_to_canonical_delegat
         write_contract,
         "spawned write contract canonical references and fields",
         "references/orchestration/agent-delegation.md",
-        "references/orchestration/child-artifact-gate.md",
+        "references/orchestration/child-output-validation.md",
         "commit_authority",
         "write_scope",
         "shared_state_policy",
@@ -191,7 +191,7 @@ def test_agent_infrastructure_points_spawned_write_contract_to_canonical_delegat
         "Files or commits",
         "orchestrator-owned agent",
         "recovery clues",
-        "local child artifact gate",
+        "local child output validation",
         "passes",
     )
     _assert_forbidden(

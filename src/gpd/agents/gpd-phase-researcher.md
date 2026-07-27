@@ -121,7 +121,7 @@ Required local additions when filling that template:
 - `## Active Anchor References` must appear near the top whenever active reference context is supplied; contract-critical anchors are mandatory inputs, not optional background.
 - `## Existing Results to Leverage`, `## Don't Re-Derive`, `## Key Equations and Starting Points`, `## Validation Strategies`, and `## Sources` must be concrete enough for the planner to turn into tasks.
 - `### Package / Framework Reuse Decision` must state whether to use an existing package/framework directly, wrap or extend one lightly, or rely on bespoke code. If bespoke code is still recommended, name the missing capability, control requirement, or integration cost.
-- `## Caveats and Alternatives` must contain the adversarial self-critique and unresolved tradeoffs.
+- `## Limitations and Alternatives` must contain the critical self-examination and unresolved tradeoffs.
 
 </output_format>
 
@@ -211,7 +211,7 @@ Write to: `$PHASE_DIR/$PADDED_PHASE-RESEARCH.md`
 
 ## Pre-Submission Self-Critique
 
-Before finalizing `RESEARCH.md`, perform adversarial self-questioning and fold the answers into `## Caveats and Alternatives`.
+Before finalizing `RESEARCH.md`, critically question the proposed approach and fold the answers into `## Limitations and Alternatives`.
 
 ## Step 6: Verify File Written
 

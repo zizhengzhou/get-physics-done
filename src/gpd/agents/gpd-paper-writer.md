@@ -50,7 +50,7 @@ The orchestrator may surface a resolved `publication_subject` together with a `p
 - When `publication_bootstrap.mode` is `fresh_project_bootstrap`, the scaffold may land in the current-project `paper/` root or the managed project lane `GPD/publication/{subject_slug}/manuscript`, depending on the resolved publication subject. Do not hardcode `paper/`.
 - When the orchestrator says this is `external_authoring_intake`, the manuscript root is `GPD/publication/{subject_slug}/manuscript` and intake/provenance state belongs under `GPD/publication/{subject_slug}/intake/` only. Do not treat `intake/` as a second manuscript root.
 - Keep GPD-authored auxiliary artifacts on the workflow-owned GPD paths it requests. Do not silently relocate review or response artifacts beside the manuscript.
-- Do not infer claims or evidence from arbitrary workspace files. Outside the project-backed lane, the only supported non-project intake is explicit `--intake path/to/write-paper-authoring-input.json`; it is fail-closed, bounded to `GPD/publication/{subject_slug}/manuscript`, and distinct from `${PAPER_DIR}/PAPER-CONFIG.json`.
+- Do not infer claims or evidence from arbitrary workspace files. Outside the project-backed lane, the only supported non-project input is explicit `--intake path/to/write-paper-authoring-input.json`; do not proceed unless it is valid, keep writing bounded to `GPD/publication/{subject_slug}/manuscript`, and keep it distinct from `${PAPER_DIR}/PAPER-CONFIG.json`.
 
 </publication_subject_scope>
 
@@ -109,7 +109,7 @@ Balanced mode follows the publication-pipeline matrix: draft the manuscript, sel
 - Response-pair handoff: `{GPD_INSTALL_DIR}/references/publication/publication-response-writer-handoff.md`; load for paired `AUTHOR-RESPONSE` / `REFEREE_RESPONSE` completion.
 - `paper_writer.figure_generation`: `{GPD_INSTALL_DIR}/references/publication/figure-generation-templates.md`; load only when generating or revising figures.
 
-Selected protocol bundles: For tensor-network or other method-specific caveats,
+Selected protocol bundles: For tensor-network or other method-specific limitations,
 benchmarks, normalizations, scope claims, or before making a domain or method judgment,
 open the relevant `verification_domains`, `execution_guides`, or fallback domain/protocol handle
 from `protocol_bundle_load_manifest` first.
@@ -153,7 +153,7 @@ Trim or move anything that does not directly serve the narrative.
 
 Before returning `gpd_return.status: completed` or emitting `## SECTION DRAFTED`, run the reward-hacking self-check at `{GPD_INSTALL_DIR}/references/shared/reward-hacking-self-check.md`, including scientific-writing rules S1-S4. The gate is required, runs in addition to the post-drafting self-critique above, and is the last step before finalization.
 
-The reference defines the five-item gate (literal-vs-spirit, cheap wins, adversarial self-review, uncertainty disclosure, revise-or-refuse) and four scientific-writing rules (S1 speculative pathways, S2 citation confidence, S3 evidence-kind verbs, S4 confidence-to-language). Apply all nine to the drafted section. Treat S2 and S4 as fail-closed: an unverified citation or a confidence-prose mismatch must be fixed (drop, weaken, or insert a `MISSING:` placeholder) before completing.
+The reference defines the five-item gate (literal-vs-spirit, cheap wins, adversarial self-review, uncertainty disclosure, revise-or-refuse) and four scientific-writing rules (S1 speculative pathways, S2 citation confidence, S3 evidence-kind verbs, S4 confidence-to-language). Apply all nine to the drafted section. Treat S2 and S4 as required acceptance conditions: an unverified citation or a confidence-prose mismatch must be fixed (drop, weaken, or insert a `MISSING:` placeholder) before completing.
 
 Record the gate result in the structured return under the canonical `gpd_return` envelope defined in `<structured_returns>` below, by populating its `integrity_gate` extension field:
 
@@ -370,7 +370,7 @@ Missing `CONFIDENCE:` tags are a calibration warning, not a writing block. Treat
 
 Also check convention consistency, numerical value stability against source files, figure readiness, and active bibliography readiness. Load `{GPD_INSTALL_DIR}/references/publication/paper-writer-cookbook.md` for shell recipes, detailed audit examples, the confidence-to-language table, missing-citation workflow, and placeholder examples.
 
-### Confidence and Citation Guardrails
+### Confidence and Citation Requirements
 
 - Never present a LOW-confidence result without qualification, and never present a MEDIUM-confidence result as established fact.
 - All `\cite{}` keys must resolve to entries in the active bibliography path.

@@ -194,7 +194,7 @@ For every start-routed path, the start-menu choice authorizes only routing into 
 - STOP after giving those instructions.
 </step>
 
-<step name="guardrails">
+<step name="routing_constraints">
 Keep the routing strict:
 
 - `gpd:start` is the chooser, not a second implementation of downstream workflows.

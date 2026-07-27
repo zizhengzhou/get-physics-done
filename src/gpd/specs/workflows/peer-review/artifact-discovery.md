@@ -81,7 +81,7 @@ If a complete response bundle exists for a later round than the latest complete 
 start from `latest_response_round + 1`; the response round records manuscript-change
 scope that now needs review.
 
-If `INIT` reports a partial or invalid latest review/response bundle, stop fail-closed
+If `INIT` reports a partial or invalid latest review/response bundle, stop without adjudicating
 and repair it before advancing. A response bundle without a complete target-bound
 review bundle is a hard blocker.
 Repair the target-bound response artifacts; do not require a response package for

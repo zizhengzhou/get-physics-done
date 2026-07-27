@@ -1,5 +1,5 @@
 <purpose>
-Own the phase-research child handoff, artifact gate, typed return routing, and
+Own the phase-research delegation, output validation, typed return handling, and
 fresh continuation handoff after `phase_bootstrap` validates the selected phase.
 </purpose>
 
@@ -27,7 +27,7 @@ if [ $? -ne 0 ]; then
 fi
 ```
 
-Use the staged refresh for `contract_intake`, `effective_reference_intake`, `reference_artifact_files`, `active_references`, `selected_protocol_bundle_ids`, `protocol_bundle_load_manifest`, and `protocol_bundle_verifier_extensions` before assembling the child handoff. Read planning files by path only when needed; this stage does not receive embedded reference, protocol, state, config, or roadmap bodies.
+Use the staged refresh for `contract_intake`, `effective_reference_intake`, `reference_artifact_files`, `active_references`, `selected_protocol_bundle_ids`, `protocol_bundle_load_manifest`, and `protocol_bundle_verifier_extensions` before assembling the delegation request. Read planning files by path only when needed; this stage does not receive embedded reference, protocol, state, config, or roadmap bodies.
 
 @{GPD_INSTALL_DIR}/references/orchestration/runtime-delegation-note.md
 
@@ -101,13 +101,13 @@ shared_state_policy: return_only
 </spawn_contract>
 ```
 
-Child artifact gate: apply `references/orchestration/child-artifact-gate.md`; tuple: role=`gpd-phase-researcher`; expected=`{phase_dir}/{phase_number}-RESEARCH.md`; allowed_root=`{phase_dir}`; validators=readable research artifact; applicator=none; failure=`retry research | skip to plan-phase | abort/discuss`.
+Child output validation: apply `references/orchestration/child-output-validation.md`; tuple: role=`gpd-phase-researcher`; expected=`{phase_dir}/{phase_number}-RESEARCH.md`; allowed_root=`{phase_dir}`; validators=readable research file; applicator=none; failure=`retry research | skip to plan-phase | abort/discuss`.
 
 ## Step 5: Handle Return
 
 **If the researcher agent fails to spawn or returns an error:** Report the failure. End with `## > Next Up`: primary `gpd:research-phase {phase_number}` to retry, plus `gpd:plan-phase {phase_number}` to skip research and plan directly, and `gpd:suggest-next`. Do not silently continue without research output.
 
-- **Artifact gate:** Accept completed only after the gate tuple passes for `RESEARCH.md`. If the artifact is missing, unreadable, or absent from `gpd_return.files_written`, end with `## > Next Up`: primary `gpd:research-phase {phase_number}` to retry, plus `gpd:plan-phase {phase_number}` and `gpd:suggest-next`.
+- **Output validation:** Accept completed only after the validation tuple passes for `RESEARCH.md`. If the file is missing, unreadable, or absent from `gpd_return.files_written`, end with `## > Next Up`: primary `gpd:research-phase {phase_number}` to retry, plus `gpd:plan-phase {phase_number}` and `gpd:suggest-next`.
 - `gpd_return.status: completed` -- Display summary and end with `## > Next Up`: primary `gpd:plan-phase {phase_number}`, plus `gpd:research-phase {phase_number}` to dig deeper, `gpd:show-phase {phase_number}` to review, and `gpd:suggest-next`.
 - `gpd_return.status: checkpoint` -- Present the checkpoint and continue only through a fresh continuation handoff under `references/orchestration/continuation-boundary.md`. End with `## > Next Up`: primary `gpd:resume-work`, plus `gpd:research-phase {phase_number}` and `gpd:suggest-next`.
 - `gpd_return.status: blocked` or `failed` -- Show attempts and end with `## > Next Up`: primary `gpd:discuss-phase {phase_number}` to add context, plus `gpd:research-phase {phase_number}` and `gpd:suggest-next`.

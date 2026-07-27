@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from gpd.core.child_handoff import ChildGateTuple, parse_child_gate_markdown
+from gpd.core.child_output import ChildOutputCheck, parse_child_output_check_markdown
 from tests.core.test_spawn_contracts import (
     WORKFLOWS_DIR,
     _assert_spawn_contract,
@@ -15,13 +15,13 @@ from tests.core.test_spawn_contracts import (
 _YAML_BLOCK_RE = re.compile(r"```ya?ml\n(?P<body>.*?)\n```", re.DOTALL)
 
 
-def _child_gates_by_id(text: str) -> dict[str, ChildGateTuple]:
-    gates: dict[str, ChildGateTuple] = {}
+def _child_output_checks_by_id(text: str) -> dict[str, ChildOutputCheck]:
+    gates: dict[str, ChildOutputCheck] = {}
     for match in _YAML_BLOCK_RE.finditer(text):
         body = match.group("body")
-        if "child_gate:" not in body:
+        if "child_output_check:" not in body:
             continue
-        gate = parse_child_gate_markdown(f"```yaml\n{body}\n```")
+        gate = parse_child_output_check_markdown(f"```yaml\n{body}\n```")
         gates[gate.id] = gate
     return gates
 
@@ -47,21 +47,21 @@ def test_plan_phase_planner_and_checker_handoffs_carry_inline_spawn_contracts() 
         )
         assert "artifact_gate:" not in task.text
 
-    gates = _child_gates_by_id(workflow)
+    gates = _child_output_checks_by_id(workflow)
     researcher = gates["phase_researcher_context_refresh"]
     assert researcher.role == "gpd-phase-researcher"
     assert [artifact.path for artifact in researcher.expected_artifacts] == ["${PHASE_DIR}/${PHASE_NUMBER}-RESEARCH.md"]
     assert researcher.allowed_roots == ("${PHASE_DIR}",)
     assert researcher.freshness is not None
     assert researcher.freshness.marker == "$RESEARCH_HANDOFF_STARTED_AT"
-    assert researcher.status_route == {
+    assert researcher.on_status == {
         "checkpoint": "fresh researcher continuation after user response",
         "blocked": "ask for context, skip, or abort",
         "failed": "ask for context, skip, or abort",
     }
 
-    for gate_id in ("planner_initial_plan", "planner_revision"):
-        gate = gates[gate_id]
+    for check_id in ("planner_initial_plan", "planner_revision"):
+        gate = gates[check_id]
         assert gate.role == "gpd-planner"
         assert [(artifact.path, artifact.kind) for artifact in gate.expected_artifacts] == [
             ("${PHASE_DIR}/*-PLAN.md", "glob")
@@ -71,8 +71,8 @@ def test_plan_phase_planner_and_checker_handoffs_carry_inline_spawn_contracts() 
         assert gate.freshness.marker == "$PLANNER_HANDOFF_STARTED_AT"
         assert "gpd validate plan-contract <each fresh plan>" in gate.validators
         assert "gpd validate plan-preflight <each fresh plan>" in gate.validators
-        assert "checkpoint" in gate.status_route
-        assert set(gate.status_route) == {"checkpoint", "blocked", "failed"}
+        assert "checkpoint" in gate.on_status
+        assert set(gate.on_status) == {"checkpoint", "blocked", "failed"}
 
     assert "child artifact gate: apply" not in workflow.lower()
 
@@ -86,7 +86,7 @@ def test_plan_phase_planner_and_checker_handoffs_carry_inline_spawn_contracts() 
     assert checker_gate.allowed_roots == ()
     assert "files_written: []" in checker_gate.validators
     assert "approved/blocked plan-ID reconciliation against FRESH_PLAN_FILES" in checker_gate.validators
-    assert checker_gate.status_route == {
+    assert checker_gate.on_status == {
         "checkpoint": "record partial approval then revision loop or fresh continuation",
         "blocked": "revision loop or manual review",
         "failed": "revision loop or manual review",

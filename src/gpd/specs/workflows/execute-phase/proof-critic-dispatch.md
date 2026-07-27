@@ -3,7 +3,7 @@ Dispatch the independent proof critic for proof-bearing execute-phase plans and 
 </purpose>
 
 <stage_boundary>
-This stage owns only proof-critic model resolution, the `gpd-check-proof` handoff, theorem-inventory/proof-redteam requirements, and the proof-redteam child artifact gate. It does not accept executor SUMMARY returns, apply state updates, surface wave artifacts, or choose retry/rollback/skip/stop paths.
+This stage owns only proof-critic model resolution, the `gpd-check-proof` delegation, theorem-inventory/proof-review requirements, and proof-review child output validation. It does not accept executor SUMMARY returns, apply state updates, present wave outputs, or choose retry/rollback/skip/stop paths.
 </stage_boundary>
 
 <process>
@@ -25,7 +25,7 @@ Apply `PROOF_CRITIC_INIT.staged_loading.field_access_instruction` before reading
 <step name="dispatch_proof_critic">
 Run this stage only for selected plans classified as proof-bearing by the wave plan.
 
-If any executed plan is proof-bearing, proof verification still runs even when the generic post-execution verifier is disabled. The sibling proof-redteam artifact is a separate fail-closed gate before wave success.
+If any executed plan is proof-bearing, proof verification still runs even when the generic post-execution verifier is disabled. The sibling proof-redteam artifact is a separate acceptance requirement before the execution group can succeed.
 
 Resolve the proof-critic model once per wave when any selected plan is proof-bearing:
 
@@ -58,17 +58,17 @@ Reconstruct the theorem inventory before judging correctness:
 - dependencies on earlier results
 - proof artifacts and evidence paths
 
-Fail closed on missing parameter coverage, missing hypotheses, narrowed quantifiers, unsupported generalization from special cases, missing dependency checks, or counterexamples. Do not accept executor self-review as proof-redteam evidence.",
+Do not accept missing parameter coverage, missing hypotheses, narrowed quantifiers, unsupported generalization from special cases, missing dependency checks, or unresolved counterexamples. Do not accept executor self-review as proof-redteam evidence.",
   description="Proof redteam for phase {phase_number} plan {plan_id}"
 )
 ```
 
 The proof critic may return `checkpoint` only by handing control back to the parent; it must not wait for user confirmation inside the child run.
 
-Proof critic child artifact gate:
+Proof critic child output validation:
 
 ```yaml
-child_gate:
+child_output_check:
   id: "proof_critic_wave_audit"
   profile: "execute.proof_critic_report.v1"
   artifact:

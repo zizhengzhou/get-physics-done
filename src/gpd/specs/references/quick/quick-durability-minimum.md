@@ -10,5 +10,5 @@ Every completed quick task must leave durable local evidence:
 - A pre-commit check over the quick artifacts and state files.
 - A final `gpd commit` containing the quick plan, summary, and state update.
 
-Never treat an agent message, partial commit, or stale file as success unless the child artifact gate passes for the expected local artifact.
+Never treat an agent message, partial commit, or stale file as success unless child output validation passes for the expected local file.
 </quick_durability_minimum>

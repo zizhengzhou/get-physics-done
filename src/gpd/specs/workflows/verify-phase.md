@@ -7,7 +7,7 @@ for proof obligations audit theorem-to-proof coverage adversarially.
 Executed by a verification subagent spawned from `execute-phase.md`.
 
 `verify-phase` is the compact root authority for phase verification handoff,
-target selection, fail-closed proof gates, report helper usage, and artifact
+target selection, proof acceptance requirements, report helper usage, and artifact
 return routing. Shared mechanics live in
 `references/verification/core/verification-child-return-contract.md`; status
 vocabulary lives in `references/verification/verification-status-authority.md`;
@@ -214,7 +214,7 @@ Do not raw-include the verification reference library at workflow load. Stage pr
 
 <step name="verify_contract_targets">
 Load `{GPD_INSTALL_DIR}/references/verification/verification-status-authority.md`
-and apply its target-status vocabulary and fail-closed promotion rules.
+and apply its target-status vocabulary and evidence requirements for promotion.
 
 For each contract-backed target, identify supporting artifacts, run structural
 artifact checks, perform decisive scientific checks, and state the verdict in
@@ -343,7 +343,7 @@ If the file is missing, absent from `gpd_return.files_written`, or fails validat
 <step name="return_to_orchestrator">
 Route on `gpd_return.status`, not on headings. Accept `completed` only after `VERIFICATION.md` exists, is named in `gpd_return.files_written`, and passes `gpd validate verification-contract "${phase_dir}/${phase_number}-VERIFICATION.md"`. For proof-bearing phases, the sibling `*-PROOF-REDTEAM.md` must also exist and report `status: passed`.
 
-`checkpoint` presents the checkpoint and starts a fresh continuation after user input. `blocked` or `failed` keeps the session fail-closed and surfaces validator errors and missing artifacts.
+`checkpoint` presents the checkpoint and starts a fresh continuation after user input. `blocked` or `failed` leaves the session unresolved and surfaces validator errors and missing artifacts.
 
 Return status (`passed` | `gaps_found` | `expert_needed` | `human_needed`),
 score (N/M contract targets), and report path.
@@ -364,7 +364,7 @@ the user or a blocking status stops orchestration, include concrete
 
 - [ ] Contract-backed targets established from PLAN frontmatter or a documented derived target set.
 - [ ] Verification scoped to user-visible outcomes, not internal task milestones.
-- [ ] Proof-bearing targets fail closed unless sibling proof-redteam artifacts pass.
+- [ ] Proof-bearing targets remain unverified unless sibling proof-redteam artifacts pass.
 - [ ] Structural artifact checks treated as non-decisive signals.
 - [ ] Decisive scientific checks executed with visible code/output/verdict evidence.
 - [ ] Numerical/statistical targets load `verification-numerical.md`; oracle templates load from `computational-verification-templates.md` only when needed.

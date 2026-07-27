@@ -5,7 +5,7 @@ Verify review completion and sidecar freshness before presenting results.
 <process>
 
 <step name="return_results">
-Apply `references/orchestration/child-artifact-gate.md` and `references/orchestration/continuation-boundary.md` for generic typed-return, label, freshness, and continuation semantics.
+Apply `references/orchestration/child-output-validation.md` and `references/orchestration/continuation-boundary.md` for generic typed-return, label, freshness, and continuation semantics.
 
 ```bash
 COMPLETION_GATE_INIT=$(load_literature_review_stage completion_gate "${topic:-$ARGUMENTS}")

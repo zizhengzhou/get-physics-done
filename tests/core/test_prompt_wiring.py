@@ -758,9 +758,9 @@ def test_reward_hacking_self_check_reference_exists_and_is_wired() -> None:
         WORKFLOWS_DIR / "write-paper" / "publication-review-finalization.md"
     ).read_text(encoding="utf-8")
     assert "<reward_hacking_integrity_gate>" in publication_stage
-    gate_idx = publication_stage.index("<reward_hacking_integrity_gate>")
+    check_idx = publication_stage.index("<reward_hacking_integrity_gate>")
     review_idx = publication_stage.index("<pre_submission_review>")
-    assert gate_idx < review_idx, (
+    assert check_idx < review_idx, (
         "reward_hacking_integrity_gate must run before pre_submission_review"
     )
     assert "INTEGRITY-GATE.json" in publication_stage
@@ -1628,7 +1628,7 @@ def test_publication_review_round_detection_prompts_are_shell_safe_and_pair_resp
 
     _s(referee, "referee paired response package detection", "matching paired response package", "same round")
     assert re.search(
-        r"If one response artifact is missing[\s\S]{0,140}stop fail-closed and report the incomplete response package",
+        r"If one response file is missing[\s\S]{0,180}stop without adjudicating and report the incomplete response package",
         referee,
     )
     assert (
@@ -3414,7 +3414,7 @@ def test_phase_researcher_prompt_keeps_the_one_shot_handoff_and_return_contract_
         research_workflow,
         "references/orchestration/continuation-boundary.md",
         "expected_artifacts",
-        "child-artifact-gate.md",
+        "child-output-validation.md",
         "gpd_return.files_written",
         context="research workflow handoff artifact gate",
     )
@@ -3630,7 +3630,7 @@ def test_plan_tool_preflight_surfaces_across_planning_and_execution_prompts() ->
     _sf(
         execute_phase,
         "Before execution-side computations, dispatches, or writes",
-        "Route an invalid plan to `gpd:plan-phase`",
+        "Return an invalid plan to `gpd:plan-phase`",
         context="execute-phase plan preflight",
     )
     _sf(
@@ -3679,7 +3679,7 @@ def test_execute_and_autonomous_gate_execution_before_plan_work() -> None:
     _sf(
         execute_phase,
         "Before execution-side computations, dispatches, or writes",
-        "Route an invalid plan to `gpd:plan-phase`",
+        "Return an invalid plan to `gpd:plan-phase`",
         "Do not create or repair plans inside execute",
         context="execute-phase selected-plan gate",
     )
@@ -4196,7 +4196,7 @@ def test_review_and_verification_prompts_explicitly_surface_schema_sources_and_c
             "${REVIEW_ROOT}/STAGE-reader{round_suffix}.json",
         ),
     )
-    _s(sync_state, "sync-state reconciliation", "workflow", "fail-closed")
+    _s(sync_state, "sync-state reconciliation", "workflow", "avoids guessing")
     _s(sync_state, "sync-state reconciliation", "Do not", "move or delete files", "prompt")
     _assert_fragment_groups(
         (
@@ -4389,7 +4389,7 @@ def test_peer_review_command_limits_default_manuscript_targets_to_canonical_root
     _f(peer_review_command, "peer-review command manuscript roots", "find paper manuscript draft", "find . -maxdepth 3")
 
 
-def test_peer_review_referee_surface_fail_closed_final_adjudication_contract() -> None:
+def test_peer_review_referee_surface_rejects_incomplete_final_adjudication() -> None:
     referee = (AGENTS_DIR / "gpd-referee.md").read_text(encoding="utf-8")
     peer_review = _workflow_authority_text("peer-review")
     panel = (REFERENCES_DIR / "publication" / "peer-review-panel.md").read_text(encoding="utf-8")
@@ -4398,7 +4398,7 @@ def test_peer_review_referee_surface_fail_closed_final_adjudication_contract() -
     _assert_prompt_concepts(
         peer_review,
         {
-            "fail closed before recommendation": (
+            "reject incomplete evidence before recommendation": (
                 "required staged-review artifact",
                 "missing",
                 "malformed",
@@ -4413,10 +4413,10 @@ def test_peer_review_referee_surface_fail_closed_final_adjudication_contract() -
                 "validation failures",
             ),
         },
-        context="peer-review workflow fail-closed final adjudication",
+        context="peer-review workflow final adjudication requirements",
     )
-    _s(referee, "peer-review referee fail-closed final adjudication", "Do not fall back", "standalone review")
-    _f(referee, "peer-review referee fail-closed final adjudication", "fall back to direct standalone review")
+    _s(referee, "peer-review referee bounded final adjudication", "Do not fall back", "standalone review")
+    _f(referee, "peer-review referee bounded final adjudication", "fall back to direct standalone review")
     _assert_prompt_concepts(
         reliability,
         {
@@ -4447,14 +4447,14 @@ def test_peer_review_referee_surface_fail_closed_final_adjudication_contract() -
                 "${REVIEW_ROOT}/PROOF-REDTEAM{round_suffix}.md",
                 "read-only upstream evidence",
             ),
-            "fail closed routes upstream": (
+            "invalid evidence returns to its source stage": (
                 "missing",
                 "malformed",
                 "stale",
                 "mutually inconsistent",
                 "Stage 6",
-                "fail closed",
-                "earliest failing upstream stage",
+                "return `gpd_return.status: blocked`",
+                "earliest stage that did not satisfy its requirements",
             ),
             "consistency report is sidecar": (
                 "${PUBLICATION_ROOT}/CONSISTENCY-REPORT.md",
@@ -5356,7 +5356,7 @@ def test_execution_surfaces_keep_flexible_scheduling_and_optional_checks() -> No
     _mf(checkpoint_flow, "rollback primitive", context="execute-plan checkpoint flow")
     _sf(
         execute_phase,
-        "When all selected plans have accepted SUMMARY artifacts",
+        "When all selected plans have accepted SUMMARY files",
         "Independent post-execution check",
         "do not invoke `gpd:verify-work`",
         context="execute-phase verification status boundary",

@@ -14,7 +14,7 @@ across roots in one run.
 Load this stage only after revision planning has classified referee points and
 routed new-calculation work. This is the first stage allowed to load
 `templates/paper/author-response.md`, `templates/paper/referee-response.md`, and
-response-writing child handoff authority.
+response-writing delegated-output authority.
 
 This stage may write the canonical response pair and manuscript revisions under
 the manifest write allowlist. It must not run final commit/closeout routing until
@@ -133,7 +133,7 @@ task(
 Revision-section child gate:
 
 ```yaml
-child_gate:
+child_output_check:
   id: "respond_to_referees_revision_section"
   role: "gpd-paper-writer"
   return_profile: "response_writer"
@@ -153,7 +153,7 @@ child_gate:
     - "target section has expected revision markers or substantive edits"
     - "affected comment block updated in both response artifacts"
   applicator: "none"
-  failure_route: "continue other sections, then retry failed sections | main-context targeted revision | skip failed sections; checkpoint -> stage-recovery gate and fresh continuation"
+  on_failure: "continue other sections, then retry failed sections | main-context targeted revision | skip failed sections; checkpoint -> stage-recovery gate and fresh continuation"
 ```
 
 Each revision agent receives exact comments, current section text, planned
@@ -201,9 +201,9 @@ to be "Response drafted" or "Final". The loaded publication response-writer
 handoff owns pair freshness and binding.
 
 ```yaml
-aggregate_child_gate:
+combined_child_output_check:
   id: respond_to_referees_response_pair_current
-  required_child_gates:
+  required_child_checks:
     - respond_to_referees_revision_section for every launched Group B section
   expected_artifacts:
     - every required revised section under ${PAPER_DIR}
@@ -213,7 +213,7 @@ aggregate_child_gate:
     - expected mirrored artifacts exist on disk
     - response frontmatter binds to the active manuscript path and review round when the subject is explicit
     - every launched section tuple passed with current section and response artifacts
-  failure_route: retry failed sections | main-context targeted revision | leave response pair incomplete
+  on_failure: retry failed sections | main-context targeted revision | leave response pair incomplete
 ```
 
 Those two Markdown artifacts under selected GPD publication/review roots are the

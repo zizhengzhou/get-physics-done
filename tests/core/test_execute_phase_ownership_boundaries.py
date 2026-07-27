@@ -58,7 +58,7 @@ def test_execute_phase_routes_wave_risk_without_acceptance_side_effects() -> Non
     assert "executor_dispatch" in workflow_text
     assert "wave_return_checkpoint" in workflow_text
     assert "proof_critic_dispatch" in workflow_text
-    assert "child_gate:" not in workflow_text
+    assert "child_output_check:" not in workflow_text
     assert "apply-return-updates" not in workflow_text
     assert "artifact-surfacing.md" not in workflow_text
 
@@ -72,7 +72,7 @@ def test_executor_dispatch_owns_executor_fanout_but_not_child_acceptance() -> No
     assert "child-readable workflow path" in executor
     assert "- Workflow: {GPD_INSTALL_DIR}/workflows/execute-plan.md" in executor
     assert "@{GPD_INSTALL_DIR}/workflows/execute-plan.md" not in executor
-    assert "child_gate:" not in executor
+    assert "child_output_check:" not in executor
     assert "apply-return-updates" not in executor
     assert "wave_return_checkpoint" in executor
     assert "proof_critic_dispatch" in executor
