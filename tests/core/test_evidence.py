@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,6 +12,7 @@ from gpd.core.evidence import (
     add_source,
     build_pack,
     check_evidence,
+    evidence_revision,
     evidence_root,
     init_evidence,
     link_claim,
@@ -116,8 +118,71 @@ def test_read_only_check_does_not_initialize_missing_directory(tmp_path: Path) -
 def test_dry_run_source_add_does_not_initialize_missing_directory(tmp_path: Path) -> None:
     result = add_source(tmp_path, locator="https://example.org", dry_run=True)
     assert result["ok"] is True
-    assert result["changed"] is False
+    assert result["changed"] is True
+    assert result["files"] == []
+    assert result["revision_before"] == result["revision_after"]
     assert not evidence_root(tmp_path).exists()
+
+
+def test_evidence_init_is_idempotent_and_never_erases_records(tmp_path: Path) -> None:
+    init_evidence(tmp_path)
+    add_source(tmp_path, source_id="src-keep", locator="https://example.org/keep")
+
+    result = init_evidence(tmp_path)
+
+    assert result["ok"] is True
+    assert result["changed"] is False
+    sources = (evidence_root(tmp_path) / "sources.jsonl").read_text(encoding="utf-8")
+    assert "src-keep" in sources
+
+
+def test_expected_revision_is_checked_inside_evidence_mutation_lock(tmp_path: Path, monkeypatch) -> None:
+    from gpd.core import evidence
+
+    init_evidence(tmp_path)
+    expected = evidence_revision(tmp_path)
+    root = evidence_root(tmp_path)
+    real_file_lock = evidence.file_lock
+    injected = False
+
+    @contextmanager
+    def inject_before_mutation(path: Path):
+        nonlocal injected
+        with real_file_lock(path):
+            if path.name == ".mutation" and not injected:
+                record = {
+                    "source_id": "src-concurrent",
+                    "locator": "https://example.org/concurrent",
+                    "title": "",
+                    "kind": "other",
+                    "verification_status": "unchecked",
+                    "content_verified": False,
+                    "paper_id": None,
+                    "notebook_id": None,
+                    "external_source_id": None,
+                    "notes": "",
+                    "recorded_at": "2026-01-01T00:00:00Z",
+                }
+                (root / "sources.jsonl").write_text(
+                    json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
+                    encoding="utf-8",
+                )
+                injected = True
+            yield
+
+    monkeypatch.setattr(evidence, "file_lock", inject_before_mutation)
+    result = add_source(
+        tmp_path,
+        source_id="src-requested",
+        locator="https://example.org/requested",
+        expected_revision=expected,
+    )
+
+    assert result["ok"] is False
+    assert result["error"]["code"] == "revision_conflict"
+    sources = (root / "sources.jsonl").read_text(encoding="utf-8")
+    assert "src-concurrent" in sources
+    assert "src-requested" not in sources
 
 
 def test_cli_expected_revision_rejects_stale_evidence_mutation(tmp_path: Path) -> None:

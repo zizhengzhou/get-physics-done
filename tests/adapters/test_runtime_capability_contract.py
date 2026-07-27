@@ -330,7 +330,7 @@ def test_public_runtime_surfaces_stay_conservative_when_capabilities_differ() ->
             assert "recorded local telemetry" in content
         for fragment in (
             "read-only machine-local snapshots",
-            "optional USD budget guardrails",
+            "optional USD budget thresholds",
             "provider billing truth",
         ):
             assert fragment in help_workflow

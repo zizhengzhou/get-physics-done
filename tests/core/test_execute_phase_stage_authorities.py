@@ -58,7 +58,8 @@ def test_execute_phase_preserves_root_flexibility_and_child_boundaries() -> None
         "execute ordered, coupled, or small work directly",
         "independent, non-overlapping tasks concurrently",
         "Never invoke `gpd-planner`",
-        "do not write `STATE.md`, `state.json`, `ROADMAP.md`, or Git",
+        "do not write `STATE.md`, `state.json`",
+        "`ROADMAP.md`, or Git",
         "gpd --raw apply-return-updates RETURN_1.md RETURN_2.md",
         "SUMMARY.md",
     ):

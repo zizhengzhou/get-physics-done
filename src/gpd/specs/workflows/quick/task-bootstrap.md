@@ -1,35 +1,32 @@
-<purpose>Complete one bounded task through discussion, an in-chat mini-plan,
-one SUMMARY, and an optional check. Promote proof-bearing, publication, or
-work with multiple substantial outputs.</purpose>
+<purpose>Complete one bounded task through a brief discussion, in-chat
+mini-plan, one SUMMARY, and an optional check. Promote proof, publication, or
+multi-output work.</purpose>
 
 <process>
 
 ## 1. Discuss and bootstrap
 
-Read the minimum project context. Ask only material target, assumption, convention,
-expected-output, or success questions, using numbered lettered options with a
-recommendation and reason. Run:
+Read the minimum context. Ask only questions that affect the target,
+assumptions, conventions, output, or success criterion. Use numbered lettered
+options with a recommendation and reason. Run:
 
 ```bash
 gpd --raw init quick "$DESCRIPTION" --stage task_bootstrap
 ```
 
-Require an initialized project and
-`project_contract_gate.authoritative: true`. If the project is not initialized
-or the contract gate is blocked, stop before writing and offer the relevant
-project or contract repair action.
+Require an initialized project and `project_contract_gate.authoritative: true`.
+Otherwise stop before writing and offer project or contract repair.
 
-When a prerequisite is missing or the scope is excessive, offer promotion, a specialized workflow, or
-cancellation; never silently promote.
+If prerequisites are missing or scope is excessive, offer promotion, a
+specialized workflow, or cancellation; never promote silently.
 
-A generic use of the word "claim" is not proof-bearing by itself. Require an
-explicit theorem, lemma, proposition, proof obligation, or formal
-hypothesis-to-conclusion structure before classifying the task as proof-bearing.
+Treat work as proof-bearing only for a theorem, lemma, proposition, proof
+obligation, or formal hypothesis-to-conclusion form.
 
 ## 2. Approve an in-chat mini-plan
 
-Present objective, assumptions/conventions, suggested method, output, and
-success check. Do not invoke `gpd-planner` and do not write PLAN.md. Ask:
+Present objective, assumptions/conventions, method, output, and success check.
+Do not invoke `gpd-planner` or write PLAN.md. Ask:
 
 ```text
 Question 1
@@ -46,14 +43,14 @@ Proceed only after A.
 
 ## 3. Execute and summarize
 
-The current thread may use one bounded child only when it adds useful separation. A child
-writes its assigned output, returns a compact `gpd_return`, and never writes shared
-state, ROADMAP, or Git. Keep relevant assumptions, signs, units, uncertainty,
-limits, and evidence type visible.
+The current thread may use one bounded child when separate context helps. The
+child writes only its assigned output, returns compact `gpd_return`, and never
+writes shared state, ROADMAP, or Git. Keep assumptions, signs, units,
+uncertainty, limits, and evidence type visible.
 
 Write one `${quick_dir}/${task_id}-SUMMARY.md` with objective, method, result,
-evidence, limitations, files, and open questions. Use English unless Chinese
-research output was requested. Do not generate a standalone PLAN.md.
+evidence, limits, files, and open questions. Use English unless Chinese output
+was requested. Do not generate PLAN.md.
 
 ## 4. Offer a check
 
@@ -70,17 +67,16 @@ C. Skip the independent check (Recommended for routine low-risk tasks)
 Reason: A check should add evidence without turning quick into full verification.
 ```
 
-Confirm any selected check set before running it. Append findings to SUMMARY or
-a required review report. Do not invoke full phase verification or complete a phase.
+Confirm selected checks before running them. Append findings to SUMMARY or a
+required review report. Do not run full phase verification or complete a phase.
 
 ## 5. Finish
 
-Validate SUMMARY. Apply any child return updates once with
-`gpd --raw apply-return-updates RETURN.md` and let root commit when policy
-allows; never commit a no-op. Report the check choice and offer stop, revision,
-or promotion.
+Validate SUMMARY. Root applies any child return once with
+`gpd --raw apply-return-updates RETURN.md` and commits only real changes. Report
+the check choice and offer stop, revision, or promotion.
 
 </process>
 
-<success_criteria>The user approved the mini-plan, received one SUMMARY, chose
-the optional check, and shared state/Git remained root-owned.</success_criteria>
+<success_criteria>Approved mini-plan, one SUMMARY, explicit check choice, and
+root-owned shared state/Git.</success_criteria>

@@ -1,4 +1,4 @@
-"""Unified GPD CLI — entry point for core workflow and MCP tooling.
+"""Unified GPD CLI - entry point for core workflows and local tool bridges.
 
 Delegates to ``gpd.core.*`` modules for all command implementations.
 
@@ -150,7 +150,6 @@ from gpd.core.public_surface_contract import (
     local_cli_bridge_commands,
     local_cli_doctor_local_command,
     local_cli_install_local_example_command,
-    local_cli_plan_preflight_command,
     local_cli_resume_command,
     local_cli_resume_recent_command,
     local_cli_validate_command_context_command,
@@ -212,6 +211,7 @@ from gpd.core.workflow_presets import (
     list_workflow_presets,
     preview_workflow_preset_application,
 )
+
 if TYPE_CHECKING:
     from gpd.core.constants import ProjectLayout
     from gpd.core.health import UnattendedReadinessResult
@@ -1186,36 +1186,15 @@ def _emit_evidence_result(result: dict[str, object]) -> None:
     _emit_mutation_result(result)
 
 
-def _check_evidence_revision(project_root: Path, operation: str) -> None:
-    """Apply optimistic concurrency to evidence mutations without touching state.json."""
-    if _expected_revision is None:
-        return
-    from gpd.core.evidence import evidence_revision
-
-    current = evidence_revision(project_root)
-    if current != _expected_revision:
-        _emit_evidence_result(
-            {
-                "ok": False,
-                "changed": False,
-                "operation": operation,
-                "files": [],
-                "revision_before": current,
-                "revision_after": current,
-                "warnings": [],
-                "error": {"code": "revision_conflict", "message": "Evidence revision does not match --expected-revision", "expected_revision": _expected_revision},
-            }
-        )
-
-
 @evidence_app.command("init")
 def evidence_init() -> None:
     """Initialize the project-local GPD/evidence directory."""
     from gpd.core.evidence import init_evidence
 
     project_root = _project_scoped_cwd()
-    _check_evidence_revision(project_root, "evidence.init")
-    _emit_evidence_result(init_evidence(project_root, dry_run=_dry_run))
+    _emit_evidence_result(
+        init_evidence(project_root, dry_run=_dry_run, expected_revision=_expected_revision)
+    )
 
 
 @evidence_source_app.command("add")
@@ -1236,7 +1215,6 @@ def evidence_source_add(
 
     try:
         project_root = _project_scoped_cwd()
-        _check_evidence_revision(project_root, "evidence.source.add")
         result = add_source(
             project_root,
             locator=locator,
@@ -1250,6 +1228,7 @@ def evidence_source_add(
             external_source_id=external_source_id,
             notes=notes,
             dry_run=_dry_run,
+            expected_revision=_expected_revision,
         )
     except GPDError as exc:
         _emit_evidence_result({"ok": False, "changed": False, "operation": "evidence.source.add", "files": [], "revision_before": None, "revision_after": None, "warnings": [], "error": {"code": "schema_error", "message": str(exc)}})
@@ -1277,8 +1256,15 @@ def evidence_source_verify(
 
     try:
         project_root = _project_scoped_cwd()
-        _check_evidence_revision(project_root, "evidence.source.verify")
-        result = verify_source(project_root, source_id, verification_status=verification_status, content_verified=content_verified, notes=notes, dry_run=_dry_run)
+        result = verify_source(
+            project_root,
+            source_id,
+            verification_status=verification_status,
+            content_verified=content_verified,
+            notes=notes,
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
     except GPDError as exc:
         _emit_evidence_result({"ok": False, "changed": False, "operation": "evidence.source.verify", "files": [], "revision_before": None, "revision_after": None, "warnings": [], "error": {"code": "schema_error", "message": str(exc)}})
         return
@@ -1296,8 +1282,14 @@ def evidence_screen(
 
     try:
         project_root = _project_scoped_cwd()
-        _check_evidence_revision(project_root, "evidence.screen")
-        result = screen_source(project_root, source_id, status=status, reason=reason, dry_run=_dry_run)
+        result = screen_source(
+            project_root,
+            source_id,
+            status=status,
+            reason=reason,
+            dry_run=_dry_run,
+            expected_revision=_expected_revision,
+        )
     except GPDError as exc:
         _emit_evidence_result({"ok": False, "changed": False, "operation": "evidence.screen", "files": [], "revision_before": None, "revision_after": None, "warnings": [], "error": {"code": "schema_error", "message": str(exc)}})
         return
@@ -1318,7 +1310,6 @@ def evidence_link(
 
     try:
         project_root = _project_scoped_cwd()
-        _check_evidence_revision(project_root, "evidence.link")
         result = link_claim(
             project_root,
             claim_id=claim_id,
@@ -1328,6 +1319,7 @@ def evidence_link(
             support=support,
             confidence=confidence,
             dry_run=_dry_run,
+            expected_revision=_expected_revision,
         )
     except GPDError as exc:
         _emit_evidence_result({"ok": False, "changed": False, "operation": "evidence.link", "files": [], "revision_before": None, "revision_after": None, "warnings": [], "error": {"code": "schema_error", "message": str(exc)}})
@@ -1341,8 +1333,9 @@ def evidence_pack() -> None:
     from gpd.core.evidence import build_pack
 
     project_root = _project_scoped_cwd()
-    _check_evidence_revision(project_root, "evidence.pack")
-    _emit_evidence_result(build_pack(project_root, dry_run=_dry_run))
+    _emit_evidence_result(
+        build_pack(project_root, dry_run=_dry_run, expected_revision=_expected_revision)
+    )
 
 
 @evidence_app.command("check")
@@ -1937,9 +1930,7 @@ def state_advance() -> None:
 @state_app.command("compact")
 def state_compact() -> None:
     """Archive old state entries to keep STATE.md concise."""
-    from gpd.core.state import state_compact
-
-    from gpd.core.state import state_revision
+    from gpd.core.state import state_compact, state_revision
 
     cwd = _state_command_cwd()
     revision_before = state_revision(cwd)
@@ -2033,7 +2024,6 @@ def state_validate() -> None:
 def state_repair_sync() -> None:
     """Repair STATE.md/state.json using the recovery-aware backend path."""
     from gpd.core.state import state_repair_sync as core_state_repair_sync
-
     from gpd.core.state import state_revision
 
     cwd = _state_command_cwd()
@@ -6458,8 +6448,8 @@ def config_set_tier_models(
 ) -> None:
     """Update model_overrides for one runtime without touching other runtime maps."""
     from gpd.core.config import apply_config_update, effective_config_value, effective_raw_config_value, load_config
-    from gpd.core.constants import ProjectLayout
     from gpd.core.config_mutation import config_revision
+    from gpd.core.constants import ProjectLayout
     from gpd.core.mutation import atomic_write_with_backup
     from gpd.core.utils import file_lock
 
@@ -10888,46 +10878,34 @@ def apply_return_updates(
     ),
 ) -> None:
     """Validate one or more gpd_return envelopes and apply durable updates."""
-    from gpd.core.commands import cmd_apply_return_updates, cmd_apply_return_updates_batch
+    from gpd.core.commands import cmd_apply_return_updates_batch
 
     launch_cwd = _get_cwd()
     project_root = _project_scoped_cwd(launch_cwd)
     resolved_paths = [
         _resolve_return_file_path(path, launch_cwd=launch_cwd, project_root=project_root) for path in file_path
     ]
-    if len(resolved_paths) > 1 or _dry_run or _expected_revision is not None:
-        checkpoint_files = [checkpoint_resume_file] * len(resolved_paths)
-        result = cmd_apply_return_updates_batch(
-            project_root,
-            resolved_paths,
-            checkpoint_resume_files=checkpoint_files,
-            dry_run=_dry_run,
-            expected_revision=_expected_revision,
-        )
-        payload = _state_mutation_payload(
-            "apply-return-updates",
-            result,
-            cwd=project_root,
-            revision_before=getattr(result, "revision_before", None),
-            dry_run=_dry_run,
-        )
-        _output(payload)
-        error = payload.get("error")
-        if isinstance(error, dict) and error.get("code") == "revision_conflict":
-            raise typer.Exit(code=3)
-        if error is not None:
-            raise typer.Exit(code=5)
-        return
-    resolved = resolved_paths[0]
-    kwargs: dict[str, object] = {}
-    if checkpoint_resume_file is not None:
-        if not _callable_accepts_kwarg(cmd_apply_return_updates, "checkpoint_resume_file"):
-            _error("--checkpoint-resume-file requires core cmd_apply_return_updates checkpoint_resume_file support")
-        kwargs["checkpoint_resume_file"] = checkpoint_resume_file
-    result = cmd_apply_return_updates(project_root, resolved, **kwargs)
-    _output(result)
-    if not result.passed:
-        raise typer.Exit(code=1)
+    checkpoint_files = [checkpoint_resume_file] * len(resolved_paths)
+    result = cmd_apply_return_updates_batch(
+        project_root,
+        resolved_paths,
+        checkpoint_resume_files=checkpoint_files,
+        dry_run=_dry_run,
+        expected_revision=_expected_revision,
+    )
+    payload = _state_mutation_payload(
+        "apply-return-updates",
+        result,
+        cwd=project_root,
+        revision_before=getattr(result, "revision_before", None),
+        dry_run=_dry_run,
+    )
+    _output(payload)
+    error = payload.get("error")
+    if isinstance(error, dict) and error.get("code") == "revision_conflict":
+        raise typer.Exit(code=3)
+    if error is not None:
+        raise typer.Exit(code=5)
 
 
 # ═══════════════════════════════════════════════════════════════════════════

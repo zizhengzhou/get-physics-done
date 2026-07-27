@@ -65,8 +65,8 @@ def test_execute_phase_requires_on_disk_artifacts_before_accepting_success() -> 
     _assert_semantic(
         execute_phase,
         "execute-phase on-disk artifact gate before success",
-        "validate returned files and scientific claims before accepting them",
-        "files changed",
+        "Validate returned files and claims before acceptance",
+        "changed files",
         "required output",
     )
 
@@ -84,14 +84,14 @@ def test_executor_handoff_recovery_treats_commits_as_partial_evidence_only() -> 
         execute_plan,
         "execute-plan handoff commit evidence boundary",
         "Commits or output files do not prove success",
-        "If the return envelope is missing or invalid, keep the child handoff incomplete",
+        "If the return envelope is missing or invalid, keep the delegated result incomplete",
         "git commits are partial evidence only",
     )
     _assert_semantic(
         execute_phase,
         "execute-phase handoff artifact gate",
-        "validate returned files and scientific claims before accepting them",
-        "Root alone performs the resulting shared-state write and Git commit",
+        "Validate returned files and claims before acceptance",
+        "Root alone writes shared state and Git",
     )
 
 
@@ -120,8 +120,8 @@ def test_execute_phase_routes_contract_and_convention_changes_out_of_execution()
     _assert_semantic(
         execute_phase,
         "execute-phase material contract change boundary",
-        "material change",
-        "requires user approval before continuing",
-        "route invalid planning back to `gpd:plan-phase`",
+        "Ask before changing the research contract",
+        "Ask before widening scope",
+        "Route invalid planning to `gpd:plan-phase`",
     )
     _assert_forbidden(execute_phase, "execute-phase no automatic convention workflow", "gpd:validate-conventions")

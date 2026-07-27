@@ -27,22 +27,6 @@ def test_paper_writer_balanced_mode_avoids_in_run_approval_language() -> None:
     assert "fresh continuation handoff" not in source
 
 
-def test_bibliographer_balanced_mode_adds_verified_citations_without_approval_loop() -> None:
-    source = _read_agent("gpd-bibliographer.md")
-
-    assert "Present a batch for approval" not in source
-    assert (
-        "Add verified citations automatically; pause only for uncertain matches, borderline relevance, or citation-scope changes."
-        in source
-    )
-    assert "| Citation addition |" in source
-    assert (
-        "Use agent-infrastructure.md for checkpoint ownership, return-envelope base fields, and one-shot handoff semantics."
-        in source
-    )
-    assert "Checkpoint ownership is orchestrator-side" not in source
-
-
 def test_referee_checkpoint_ownership_and_mode_routing_are_explicit() -> None:
     source = _read_agent("gpd-referee.md")
 
@@ -55,7 +39,7 @@ def test_referee_checkpoint_ownership_and_mode_routing_are_explicit() -> None:
 
 
 def test_publication_child_agents_keep_return_only_shared_state_boundary() -> None:
-    for agent_name in ("gpd-paper-writer.md", "gpd-bibliographer.md", "gpd-referee.md"):
+    for agent_name in ("gpd-paper-writer.md", "gpd-referee.md"):
         source = _read_agent(agent_name)
         frontmatter = source.split("---", 2)[1]
 

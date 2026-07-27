@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from gpd import registry
-
 from tests.core.test_prompt_wiring import (
     AGENTS_DIR,
     COMMANDS_DIR,

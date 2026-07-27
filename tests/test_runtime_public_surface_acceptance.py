@@ -59,7 +59,7 @@ def test_raw_start_context_preserves_workspace_tree(read_only_workspace: Path) -
     payload = _raw_payload_preserving_tree(read_only_workspace, ["init", "start-context"])
 
     assert payload["schema_version"] == "start_context.v1"
-    assert payload["workspace_root"] == str(read_only_workspace.resolve())
+    assert Path(str(payload["workspace_root"])).resolve() == read_only_workspace.resolve()
 
 
 @pytest.mark.parametrize(

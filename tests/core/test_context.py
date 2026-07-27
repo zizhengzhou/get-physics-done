@@ -927,7 +927,7 @@ class TestInitExecutePhase:
 
         assert extensions
         assert {extension["bundle_id"] for extension in extensions} == set(ctx["selected_protocol_bundle_ids"])
-        assert all(extension.get("verification_domains") for extension in extensions)
+        assert all(extension.get("check_ids") for extension in extensions)
 
 
 class TestInitExecutePhaseStagedWiring:

@@ -1,9 +1,9 @@
 <purpose>Create user-approved PLAN.md files in the current thread. Do not
 invoke `gpd-planner`.</purpose>
 
-<scientific_contract>Fix objective, assumptions, conventions, expected outputs,
-dependencies, evidence, and acceptance criteria; leave suggested methods
-adaptable unless authority or the user fixes them.</scientific_contract>
+<scientific_contract>Fix objective, assumptions, conventions, outputs,
+dependencies, evidence, and acceptance criteria; leave methods adaptable unless
+the user or authority fixes them.</scientific_contract>
 
 <process>
 
@@ -20,11 +20,11 @@ Treat `project_contract` as approved scope only when
 surface `project_contract_load_info` and `project_contract_validation`, and ask
 for contract repair.
 
-Read the ROADMAP entry, approved CONTEXT.md, required prior outputs, active
-conventions, relevant prior SUMMARY/VERIFICATION, benchmark/reference anchors,
-and direct evidence. Stable knowledge documents are advisory and never override
-active conventions, direct evidence, context, or primary sources. Carry
-decisive comparisons, forbidden proxies, and fast falsifiers into the plan.
+Read the ROADMAP entry, approved CONTEXT.md, required prior outputs,
+conventions, relevant SUMMARY/VERIFICATION, anchors, and direct evidence.
+Knowledge documents are advisory and never override conventions, context,
+direct evidence, or primary sources. Carry decisive comparisons and falsifiers
+into the plan.
 `--research`, `--skip-research`, `--gaps`, and `--light` change breadth, not the
 scientific acceptance contract.
 
@@ -41,11 +41,10 @@ Do not spawn a planner. Draft the smallest sufficient plan and separate:
 Split only for real dependencies or outputs. Each unit states goal, inputs,
 artifact, dependencies, evidence, and stop condition. Proof work states claim,
 hypotheses/domain, conclusion, and independent audit; numerical work states
-convergence/error evidence and limits. Check required tools or an accepted
-fallback. Let decisive evidence choose an approach; otherwise keep alternatives
-open unless the user explicitly locks one. Do not silently widen scope; ask the
-user. Research artifacts default to English; internal identifiers and filenames
-remain English ASCII.
+convergence/error evidence and limits. Check tools or a fallback. Let evidence
+choose an approach; otherwise keep alternatives open. Ask before widening
+scope. Research artifacts default to English; identifiers and filenames remain
+English ASCII.
 
 ## 3. Optional plan check
 

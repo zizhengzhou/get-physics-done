@@ -26,9 +26,5 @@ SUMMARY, with no planner or default PLAN.md.</objective>
 @{GPD_INSTALL_DIR}/workflows/quick/task-bootstrap.md
 </execution_context>
 
-<context>
-@GPD/STATE.md
-</context>
-
 <process>Follow the authority; root owns artifacts, shared state, Git, and
 scope promotion.</process>

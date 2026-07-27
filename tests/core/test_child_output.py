@@ -15,8 +15,8 @@ from gpd.core.child_output import (
     AcceptanceState,
     ChildOutputApplicator,
     ChildOutputArtifact,
-    ChildOutputFreshness,
     ChildOutputCheck,
+    ChildOutputFreshness,
     render_child_output_check_markdown,
     validate_child_output,
 )

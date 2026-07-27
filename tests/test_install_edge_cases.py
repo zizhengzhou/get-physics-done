@@ -363,7 +363,10 @@ class TestNonGpdFilesPreserved:
         agents_dir = target / "agents"
         agents_dir.mkdir(parents=True)
         (agents_dir / "my-custom-agent.md").write_text("custom agent\n", encoding="utf-8")
-        config_filename = runtime_primary_config_filename(descriptor.runtime_name)
+        try:
+            config_filename = runtime_primary_config_filename(descriptor.runtime_name)
+        except LookupError:
+            pytest.skip(f"{descriptor.runtime_name} has no runtime config-file surface")
         config_content = runtime_empty_config_content(descriptor.runtime_name)
         (target / config_filename).write_text(config_content, encoding="utf-8")
 

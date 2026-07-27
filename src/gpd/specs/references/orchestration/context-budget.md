@@ -39,12 +39,12 @@ Use this table as the canonical numeric guidance for orchestrator planning. Othe
 
 | Phase Class | Orchestrator Target | Primary Agent Targets | Notes |
 |---|---|---|---|
-| literature | 15-20% | researcher 40-60%, bibliographer ~30% | Heavy source intake; segment after roughly 10 papers or one coherent claim cluster |
+| literature | 15-20% | researcher 40-60%, current-thread citation verification ~30% | Heavy source intake; segment after roughly 10 papers or one coherent claim cluster |
 | formulation | 15-20% | researcher ~25%, planner ~15%, executor 30-60% | Usually fits in one pass unless multiple formalisms compete |
 | derivation | ~15% | planner ~10%, executor 50-70%, verifier 20-40% | Executor dominates; split if a derivation has more than about 5 intermediate results |
 | numerical | 10-15% | planner ~10%, executor 40-60%, debugger ~20%, verifier 15-35% | Budget debugger headroom for convergence or environment iteration |
 | validation | 10-15% | verifier 50-60%, consistency-checker ~25% | Verification is the main work; keep contract-critical checks in the first pass |
-| writing | 10-25% | paper-writer 50-70%, bibliographer/referee ~15% each | Section drafts are context-heavy; process one section or review dimension at a time |
+| writing | 10-25% | paper-writer 50-70%, citation verification/referee ~15% each | Section drafts are context-heavy; process one section or review dimension at a time |
 | mixed/unknown | 15-20% | executor ~50%, verifier ~30% | Default allocation until the phase class is clear |
 
 **Adaptation rules:**

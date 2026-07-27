@@ -81,8 +81,8 @@ class TestEnums:
 
 
 class TestModelProfiles:
-    def test_all_24_agents_present(self):
-        assert len(MODEL_PROFILES) == 24
+    def test_all_registered_agents_present(self):
+        assert len(MODEL_PROFILES) == 21
 
     def test_all_agents_have_5_profiles(self):
         profiles = {profile.value for profile in ModelProfile}

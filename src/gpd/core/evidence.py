@@ -160,49 +160,132 @@ def _records_path(root: Path, filename: str) -> Path:
     return root / filename
 
 
-def init_evidence(project_root: Path, *, dry_run: bool = False) -> dict[str, object]:
+def _revision_conflict(root: Path, operation: str, expected_revision: str | None) -> dict[str, object] | None:
+    current = _revision(root)
+    if expected_revision is None or expected_revision == current:
+        return None
+    return _envelope(
+        operation,
+        root=root,
+        changed=False,
+        details={"revision_before": current},
+        error={
+            "code": "revision_conflict",
+            "message": "Evidence revision does not match --expected-revision",
+            "expected_revision": expected_revision,
+        },
+    )
+
+
+def _init_evidence_locked(root: Path) -> tuple[bool, list[str]]:
+    files = [SOURCES_FILE, SCREENING_FILE, LINKS_FILE, PACK_FILE, GRAPH_FILE, MANIFEST_FILE]
+    root.mkdir(parents=True, exist_ok=True)
+    changed = False
+    for filename in (SOURCES_FILE, SCREENING_FILE, LINKS_FILE):
+        path = root / filename
+        if not path.exists():
+            changed |= _write_text_if_changed(path, "")
+    pack_path = root / PACK_FILE
+    if not pack_path.exists():
+        changed |= _write_text_if_changed(pack_path, "# Evidence Pack\n\nNo verified evidence has been recorded.\n")
+    graph_path = root / GRAPH_FILE
+    if not graph_path.exists():
+        changed |= _write_text_if_changed(graph_path, json.dumps({"nodes": [], "edges": []}, indent=2) + "\n")
+    manifest_path = root / MANIFEST_FILE
+    if not manifest_path.exists():
+        changed |= _write_text_if_changed(
+            manifest_path,
+            json.dumps({"schema_version": 1, "created_at": _now(), "files": files}, indent=2, ensure_ascii=False) + "\n",
+        )
+    return changed, files
+
+
+def init_evidence(
+    project_root: Path,
+    *,
+    dry_run: bool = False,
+    expected_revision: str | None = None,
+) -> dict[str, object]:
     root = evidence_root(project_root)
     before = _revision(root)
     files = [SOURCES_FILE, SCREENING_FILE, LINKS_FILE, PACK_FILE, GRAPH_FILE, MANIFEST_FILE]
-    changed = False
-    if not dry_run:
-        root.mkdir(parents=True, exist_ok=True)
-        for filename in (SOURCES_FILE, SCREENING_FILE, LINKS_FILE):
-            changed |= _write_text_if_changed(root / filename, "")
-        changed |= _write_text_if_changed(root / PACK_FILE, "# Evidence Pack\n\nNo verified evidence has been recorded.\n")
-        changed |= _write_text_if_changed(root / GRAPH_FILE, json.dumps({"nodes": [], "edges": []}, indent=2) + "\n")
-        manifest_path = root / MANIFEST_FILE
-        if not manifest_path.exists():
-            changed |= _write_text_if_changed(
-                manifest_path,
-                json.dumps({"schema_version": 1, "created_at": _now(), "files": files}, indent=2, ensure_ascii=False) + "\n",
-            )
-    else:
-        changed = not root.exists()
-    payload = _envelope("evidence.init", root=root, changed=changed and not dry_run, files=[f"GPD/evidence/{f}" for f in files] if changed and not dry_run else [], details={"revision_before": before}, warnings=["dry_run: no files were written"] if dry_run and changed else [])
-    return payload
+    conflict = _revision_conflict(root, "evidence.init", expected_revision)
+    if conflict is not None:
+        return conflict
+    if dry_run:
+        changed = not root.exists() or any(not (root / filename).exists() for filename in files)
+        return _envelope(
+            "evidence.init",
+            root=root,
+            changed=changed,
+            details={"revision_before": before},
+            warnings=["dry_run: no files were written"] if changed else [],
+        )
+    with file_lock(root / ".mutation"):
+        conflict = _revision_conflict(root, "evidence.init", expected_revision)
+        if conflict is not None:
+            return conflict
+        before = _revision(root)
+        changed, files = _init_evidence_locked(root)
+        return _envelope(
+            "evidence.init",
+            root=root,
+            changed=changed,
+            files=[f"GPD/evidence/{filename}" for filename in files] if changed else [],
+            details={"revision_before": before},
+        )
 
 
 def _ensure_root(project_root: Path) -> Path:
     root = evidence_root(project_root)
-    if not root.exists():
-        init_evidence(project_root)
+    if not (root / MANIFEST_FILE).exists():
+        _init_evidence_locked(root)
     return root
 
 
-def _append_record(project_root: Path, filename: str, record: dict[str, object], *, dry_run: bool = False) -> dict[str, object]:
+def _append_record(
+    project_root: Path,
+    filename: str,
+    record: dict[str, object],
+    *,
+    dry_run: bool = False,
+    expected_revision: str | None = None,
+    required_source_id: str | None = None,
+) -> dict[str, object]:
     root = evidence_root(project_root)
-    if not root.exists() and not dry_run:
-        root = _ensure_root(project_root)
     if dry_run:
+        conflict = _revision_conflict(root, f"evidence.{filename.removesuffix('.jsonl')}.add", expected_revision)
+        if conflict is not None:
+            return conflict
+        if required_source_id is not None and not any(
+            str(item.get("source_id")) == required_source_id for item in list_sources(project_root)
+        ):
+            raise ValidationError(f"Unknown source_id: {required_source_id}")
         return _append_record_locked(root, filename, record, dry_run=True)
     with file_lock(root / ".mutation"):
-        return _append_record_locked(root, filename, record, dry_run=False)
+        before = _revision(root)
+        conflict = _revision_conflict(root, f"evidence.{filename.removesuffix('.jsonl')}.add", expected_revision)
+        if conflict is not None:
+            return conflict
+        if not root.exists():
+            _ensure_root(project_root)
+        if required_source_id is not None and not any(
+            str(item.get("source_id")) == required_source_id for item in list_sources(project_root)
+        ):
+            raise ValidationError(f"Unknown source_id: {required_source_id}")
+        return _append_record_locked(root, filename, record, dry_run=False, revision_before=before)
 
 
-def _append_record_locked(root: Path, filename: str, record: dict[str, object], *, dry_run: bool) -> dict[str, object]:
+def _append_record_locked(
+    root: Path,
+    filename: str,
+    record: dict[str, object],
+    *,
+    dry_run: bool,
+    revision_before: str | None = None,
+) -> dict[str, object]:
     path = _records_path(root, filename)
-    before = _revision(root)
+    before = revision_before or _revision(root)
     records = _read_jsonl(path)
     key = str(record.get("source_id") or record.get("claim_id") or record.get("link_id") or record.get("screening_id"))
     existing = next((item for item in records if str(item.get("source_id") or item.get("claim_id") or item.get("link_id") or item.get("screening_id")) == key), None)
@@ -220,7 +303,7 @@ def _append_record_locked(root: Path, filename: str, record: dict[str, object], 
             error={"code": "schema_error", "message": f"Record {key} already exists with different content"},
         )
     if dry_run:
-        return _envelope(f"evidence.{operation_name}.add", root=root, changed=False, files=[f"GPD/evidence/{filename}"], details={"revision_before": before, "record": record}, warnings=["dry_run: no files were written"])
+        return _envelope(f"evidence.{operation_name}.add", root=root, changed=True, details={"revision_before": before, "record": record}, warnings=["dry_run: no files were written"])
     records.append(record)
     _write_jsonl(path, records)
     return _envelope(f"evidence.{operation_name}.add", root=root, changed=True, files=[f"GPD/evidence/{filename}"], details={"revision_before": before, "record": record})
@@ -240,6 +323,7 @@ def add_source(
     external_source_id: str | None = None,
     notes: str = "",
     dry_run: bool = False,
+    expected_revision: str | None = None,
 ) -> dict[str, object]:
     locator = locator.strip()
     if not locator:
@@ -269,22 +353,36 @@ def add_source(
         "notes": notes,
         "recorded_at": _now(),
     }
-    return _append_record(project_root, SOURCES_FILE, record, dry_run=dry_run)
+    return _append_record(project_root, SOURCES_FILE, record, dry_run=dry_run, expected_revision=expected_revision)
 
 
 def list_sources(project_root: Path) -> list[dict[str, object]]:
     return _read_jsonl(evidence_root(project_root) / SOURCES_FILE)
 
 
-def screen_source(project_root: Path, source_id: str, *, status: str, reason: str, dry_run: bool = False) -> dict[str, object]:
+def screen_source(
+    project_root: Path,
+    source_id: str,
+    *,
+    status: str,
+    reason: str,
+    dry_run: bool = False,
+    expected_revision: str | None = None,
+) -> dict[str, object]:
     if status not in VALID_SCREENING:
         raise ValidationError(f"status must be one of {sorted(VALID_SCREENING)}")
     root = evidence_root(project_root)
     if dry_run:
+        conflict = _revision_conflict(root, "evidence.screen", expected_revision)
+        if conflict is not None:
+            return conflict
         return _screen_source_locked(project_root, root, source_id, status=status, reason=reason, dry_run=True)
     if not root.exists():
         raise ValidationError(f"Unknown source_id: {source_id}")
     with file_lock(root / ".mutation"):
+        conflict = _revision_conflict(root, "evidence.screen", expected_revision)
+        if conflict is not None:
+            return conflict
         return _screen_source_locked(project_root, root, source_id, status=status, reason=reason, dry_run=False)
 
 
@@ -303,7 +401,7 @@ def _screen_source_locked(project_root: Path, root: Path, source_id: str, *, sta
         return _envelope("evidence.screen", root=root, changed=False, details={"revision_before": before, "record": previous})
     records = [item for item in records if str(item.get("source_id")) != source_id]
     if dry_run:
-        return _envelope("evidence.screen", root=root, changed=False, files=["GPD/evidence/screening.jsonl"], details={"revision_before": before, "record": record}, warnings=["dry_run: no files were written"])
+        return _envelope("evidence.screen", root=root, changed=True, details={"revision_before": before, "record": record}, warnings=["dry_run: no files were written"])
     _write_jsonl(path, records + [record])
     return _envelope("evidence.screen", root=root, changed=True, files=["GPD/evidence/screening.jsonl"], details={"revision_before": before, "record": record})
 
@@ -318,6 +416,7 @@ def link_claim(
     support: str = "supports",
     confidence: str = "medium",
     dry_run: bool = False,
+    expected_revision: str | None = None,
 ) -> dict[str, object]:
     if not claim_id.strip() or not claim.strip() or not locator.strip():
         raise ValidationError("claim_id, claim, and locator are required")
@@ -326,12 +425,15 @@ def link_claim(
         raise ValidationError(f"support must be one of {sorted(VALID_SUPPORT)}")
     if confidence not in VALID_CONFIDENCE:
         raise ValidationError(f"confidence must be one of {sorted(VALID_CONFIDENCE)}")
-    sources = list_sources(project_root)
-    source = next((item for item in sources if str(item.get("source_id")) == source_id), None)
-    if source is None:
-        raise ValidationError(f"Unknown source_id: {source_id}")
     record = {"claim_id": claim_id, "claim": claim, "source_id": source_id, "locator": locator, "support": support, "confidence": confidence, "recorded_at": _now()}
-    return _append_record(project_root, LINKS_FILE, record, dry_run=dry_run)
+    return _append_record(
+        project_root,
+        LINKS_FILE,
+        record,
+        dry_run=dry_run,
+        expected_revision=expected_revision,
+        required_source_id=source_id,
+    )
 
 
 def verify_source(
@@ -342,6 +444,7 @@ def verify_source(
     content_verified: bool = False,
     notes: str | None = None,
     dry_run: bool = False,
+    expected_revision: str | None = None,
 ) -> dict[str, object]:
     """Update verification after checking source presence and content."""
     if verification_status not in VALID_VERIFICATION:
@@ -350,10 +453,16 @@ def verify_source(
         raise ValidationError("ready sources require --content-verified after a non-empty content check")
     root = evidence_root(project_root)
     if dry_run:
+        conflict = _revision_conflict(root, "evidence.source.verify", expected_revision)
+        if conflict is not None:
+            return conflict
         return _verify_source_locked(root, source_id, verification_status=verification_status, content_verified=content_verified, notes=notes, dry_run=True)
     if not root.exists():
         raise ValidationError(f"Unknown source_id: {source_id}")
     with file_lock(root / ".mutation"):
+        conflict = _revision_conflict(root, "evidence.source.verify", expected_revision)
+        if conflict is not None:
+            return conflict
         return _verify_source_locked(root, source_id, verification_status=verification_status, content_verified=content_verified, notes=notes, dry_run=False)
 
 
@@ -381,7 +490,7 @@ def _verify_source_locked(
         return _envelope("evidence.source.verify", root=root, changed=False, details={"record": previous})
     before = _revision(root)
     if dry_run:
-        return _envelope("evidence.source.verify", root=root, changed=False, files=["GPD/evidence/sources.jsonl"], details={"revision_before": before, "record": updated}, warnings=["dry_run: no files were written"])
+        return _envelope("evidence.source.verify", root=root, changed=True, details={"revision_before": before, "record": updated}, warnings=["dry_run: no files were written"])
     records[index] = updated
     _write_jsonl(path, records)
     return _envelope("evidence.source.verify", root=root, changed=True, files=["GPD/evidence/sources.jsonl"], details={"revision_before": before, "record": updated})
@@ -442,7 +551,28 @@ def check_evidence(project_root: Path) -> dict[str, object]:
     return _envelope("evidence.check", root=root, changed=False, details={"sources": len(list_sources(project_root)), "links": len(_read_jsonl(root / LINKS_FILE)), "blockers": blockers}, error={"code": "domain_invariant", "message": "Evidence blockers remain", "blockers": blockers} if blockers else None)
 
 
-def build_pack(project_root: Path, *, dry_run: bool = False) -> dict[str, object]:
+def build_pack(
+    project_root: Path,
+    *,
+    dry_run: bool = False,
+    expected_revision: str | None = None,
+) -> dict[str, object]:
+    root = evidence_root(project_root)
+    conflict = _revision_conflict(root, "evidence.pack", expected_revision)
+    if conflict is not None:
+        return conflict
+    if dry_run:
+        return _build_pack_locked(project_root, dry_run=True)
+    if not root.exists():
+        return _envelope("evidence.pack", root=root, changed=False, error={"code": "schema_error", "message": "Evidence is not initialized; run evidence init first"})
+    with file_lock(root / ".mutation"):
+        conflict = _revision_conflict(root, "evidence.pack", expected_revision)
+        if conflict is not None:
+            return conflict
+        return _build_pack_locked(project_root, dry_run=False)
+
+
+def _build_pack_locked(project_root: Path, *, dry_run: bool) -> dict[str, object]:
     root = evidence_root(project_root)
     if not root.exists():
         return _envelope("evidence.pack", root=root, changed=False, error={"code": "schema_error", "message": "Evidence is not initialized; run evidence init first"})
@@ -498,8 +628,8 @@ def build_pack(project_root: Path, *, dry_run: bool = False) -> dict[str, object
     graph_content = json.dumps(graph, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     before = _revision(root)
     if dry_run:
-        changed = False
-        graph_changed = False
+        changed = not (root / PACK_FILE).exists() or (root / PACK_FILE).read_text(encoding="utf-8") != content
+        graph_changed = not (root / GRAPH_FILE).exists() or (root / GRAPH_FILE).read_text(encoding="utf-8") != graph_content
     else:
         changed = _write_text_if_changed(root / PACK_FILE, content)
         graph_changed = _write_text_if_changed(root / GRAPH_FILE, graph_content)
@@ -508,7 +638,14 @@ def build_pack(project_root: Path, *, dry_run: bool = False) -> dict[str, object
         changed_files.append("GPD/evidence/evidence-pack.md")
     if graph_changed:
         changed_files.append("GPD/evidence/graph.json")
-    return _envelope("evidence.pack", root=root, changed=changed or graph_changed, files=changed_files, details={"revision_before": before, "verified_claims": len(eligible), "blockers": blockers}, warnings=["dry_run: no files were written"] if dry_run else [])
+    return _envelope(
+        "evidence.pack",
+        root=root,
+        changed=changed or graph_changed,
+        files=[] if dry_run else changed_files,
+        details={"revision_before": before, "verified_claims": len(eligible), "blockers": blockers},
+        warnings=["dry_run: no files were written"] if dry_run and (changed or graph_changed) else [],
+    )
 
 
 def nlm_command(args: list[str], *, timeout: float = 120.0, changed_on_success: bool = False) -> dict[str, object]:

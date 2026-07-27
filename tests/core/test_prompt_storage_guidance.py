@@ -78,8 +78,8 @@ def test_execute_phase_does_not_eager_scan_global_figure_roots() -> None:
 
     assert "artifacts/phases/${phase_number}-${phase_slug}/" not in workflow_text
     assert "FIGURE_TRACKER" not in workflow_text
-    assert "allowed write paths" in workflow_text
-    assert "files changed" in workflow_text
+    assert "allowed paths" in workflow_text
+    assert "changed files" in workflow_text
 
 
 def test_write_paper_uses_durable_figure_and_literature_roots() -> None:

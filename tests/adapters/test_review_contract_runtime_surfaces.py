@@ -63,9 +63,9 @@ def test_review_contract_section_matches_registry_across_runtime_wrappers(
         (
             "peer-review",
             (
-                "explicit external-artifact review:",
-                "manuscript-local publication artifacts",
-                "project-backed review missing required manuscript-root publication artifacts",
+                "External review requires only the resolved target",
+                "manuscript-root publication artifacts",
+                "missing project state",
             ),
         ),
         (

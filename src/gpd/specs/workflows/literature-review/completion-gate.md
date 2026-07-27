@@ -42,6 +42,6 @@ Include `papers_reviewed`, `field_assessment`, and citation verification details
 - [ ] Conventions cataloged across references
 - [ ] LITERATURE-REVIEW.md created with all sections
 - [ ] Recommended reading path provided
-- [ ] Citations verified via gpd-bibliographer (no hallucinated references)
+- [ ] Citations verified against authoritative source records (no fabricated references)
 
 </success_criteria>

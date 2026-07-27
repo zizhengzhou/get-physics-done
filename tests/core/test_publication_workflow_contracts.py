@@ -85,8 +85,8 @@ def test_write_paper_balanced_mode_keeps_outline_as_working_draft_and_threads_mo
         workflow,
         (
             "Treat the emitted `.tex` file as the expected-output check\nfor each section only after the tuple passes.",
-            'id: "write_paper_bibliographer"',
-            "Always list `${PAPER_DIR}/CITATION-AUDIT.md` and `GPD/references-status.json` in `gpd_return.files_written`; list `{ACTIVE_BIBLIOGRAPHY_PATH}` only when the bibliography file changed.",
+                "Audit references in the current thread",
+                "Write `${PAPER_DIR}/CITATION-AUDIT.md` and update",
             "Confirm `${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json`",
             "exists after the refresh before proceeding to reproducibility or strict review.",
             'id: "write_paper_section_writer"',

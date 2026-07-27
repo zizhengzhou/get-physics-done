@@ -8,8 +8,6 @@ when actually rendering a paper.
 
 from __future__ import annotations
 
-import shutil
-
 import pytest
 
 from gpd.publication import markdown_support, template_registry
@@ -20,9 +18,10 @@ from gpd.utils.pandoc import (
     PandocExecutionError,
     PandocNotAvailable,
     PandocStatus,
+    detect_pandoc,
 )
 
-HAS_PANDOC = shutil.which("pandoc") is not None
+HAS_PANDOC = detect_pandoc().meets_minimum
 
 
 def _ready_status() -> PandocStatus:

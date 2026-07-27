@@ -7,13 +7,11 @@ from tests.workflow_authority_support import STAGED_WORKFLOW_AUTHORITY_NAMES, wo
 WORKFLOWS_DIR = Path("src/gpd/specs/workflows")
 
 MODE_AWARE_WORKFLOWS = (
-    "plan-phase.md",
     "research-phase.md",
     "map-research.md",
     "literature-review.md",
     "new-project.md",
     "new-milestone.md",
-    "execute-phase.md",
 )
 
 
@@ -89,9 +87,7 @@ def test_autonomy_prompt_defaults_preserve_supervised_default() -> None:
         "debug.md",
         "literature-review.md",
         "respond-to-referees.md",
-        "plan-phase.md",
         "parameter-sweep.md",
-        "quick.md",
         "new-milestone.md",
     ):
         workflow = _read_workflow(name)

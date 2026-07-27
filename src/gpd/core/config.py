@@ -197,13 +197,6 @@ MODEL_PROFILES: dict[str, dict[str, ModelTier]] = {
         "review": ModelTier.TIER_2,
         "paper-writing": ModelTier.TIER_2,
     },
-    "gpd-bibliographer": {
-        "deep-theory": ModelTier.TIER_2,
-        "numerical": ModelTier.TIER_3,
-        "exploratory": ModelTier.TIER_3,
-        "review": ModelTier.TIER_2,
-        "paper-writing": ModelTier.TIER_1,
-    },
     "gpd-review-reader": {
         "deep-theory": ModelTier.TIER_2,
         "numerical": ModelTier.TIER_2,

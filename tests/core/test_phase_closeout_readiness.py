@@ -12,7 +12,7 @@ from gpd.cli import app
 from gpd.core.phase_closeout import phase_closeout_readiness, phase_closeout_readiness_payload
 from gpd.core.proof_redteam import build_proof_redteam_skeleton
 from gpd.core.state import default_state_dict
-from tests.assertion_taxonomy_support import assert_prompt_contracts, machine_exact, semantic_concept
+from tests.assertion_taxonomy_support import assert_prompt_contracts, semantic_concept
 
 
 class _StableCliRunner(CliRunner):

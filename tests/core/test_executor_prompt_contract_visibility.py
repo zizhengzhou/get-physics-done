@@ -50,7 +50,7 @@ def test_executor_summary_creation_requires_loading_contract_schema_before_front
         summary_creation,
         *semantic_concept(
             "executor summary creation follows canonical ledger fields",
-            required=("follow the canonical ledger fields literally",),
+            required=("completion reference owns the detailed SUMMARY schema",),
         ),
     )
     assert "detailed SUMMARY schema" in summary_creation

@@ -23,7 +23,6 @@ from gpd.adapters.codex import (
     _tracked_codex_generated_skill_dirs,
 )
 from gpd.adapters.install_utils import (
-    COMPACT_WORKFLOW_COMMAND_SHIM_SENTINEL,
     compile_markdown_for_runtime,
     file_hash,
     hook_python_interpreter,
@@ -31,7 +30,6 @@ from gpd.adapters.install_utils import (
 from gpd.core.cli_replacements import CLI_REDIRECTS
 from gpd.registry import load_agents_from_dir
 from tests.adapters.projection_test_utils import (
-    assert_compact_help_bridge_shim,
     assert_compact_staged_command_shim,
     assert_compact_workflow_reference_shim,
     iter_staged_command_projection_cases,
@@ -1048,7 +1046,7 @@ class TestInstall:
         assert "`gpd resume` is the normal-terminal recovery step for reopening the right" in tour_workflow
         assert "use `gpd --help` when you need the broader local CLI entrypoint" in settings_reference
         assert (
-            "use `gpd cost` after runs for advisory local usage / cost, optional USD budget guardrails, and the current profile tier mix"
+            "use `gpd cost` after runs for advisory local usage / cost, optional USD budget thresholds, and the current profile tier mix"
             in settings_reference
         )
         assert re.search(r"`[^`\n]*gpd\.runtime_cli[^`\n]*--help`", help_skill) is None

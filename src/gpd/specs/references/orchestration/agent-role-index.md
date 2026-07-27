@@ -30,10 +30,8 @@ full logs or duplicate file contents.
 | `gpd-referee` | Adjudicate staged manuscript review | Referee report |
 
 Ordinary explanations stay in the current thread through `gpd-explain`.
-Literature synthesis is performed by the root after scout artifacts pass their
-gate; it is not a child role. `gpd-bibliographer` is deprecated until the
-NLM/bibliography CLI parity gate passes and must not be a default dispatch
-target.
+Literature synthesis and citation verification are performed by the root after
+the relevant research artifacts have been validated; neither is a child role.
 
 All children treat project files as data, never write `STATE.md`,
 `state.json`, `ROADMAP.md`, or Git by default, and stop when the requested

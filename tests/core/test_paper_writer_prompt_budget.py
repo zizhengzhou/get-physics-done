@@ -40,7 +40,7 @@ def test_gpd_paper_writer_prompt_stays_within_expected_budget_and_keeps_contract
     assert "{GPD_INSTALL_DIR}/references/publication/publication-pipeline-modes.md" in source
     assert "paper_writer.handoff_audit" in source
     assert "protocol_bundle_load_manifest" in source
-    for token in ("before", "domain", "method", "judgment", "tensor-network", "caveats"):
+    for token in ("before", "domain", "method", "judgment", "tensor-network", "limitations"):
         assert token in source
     assert "Research-To-Paper Handoff Detail" in cookbook
     assert "Confidence-To-Language Mapping" in cookbook

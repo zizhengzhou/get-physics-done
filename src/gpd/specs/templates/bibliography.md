@@ -9,7 +9,7 @@ total_references: 0
 Template for `GPD/BIBLIOGRAPHY.md` -- optional reference and anchor ledger for projects that want a
 human-readable registry alongside the live BibTeX files and the structured project contract.
 
-**Status:** Not wired into the current GPD bibliography flow. The live bibliographer/paper pipeline
+**Status:** Not wired into the current GPD bibliography flow. The live citation-verification and paper pipeline
 uses the active BibTeX path (`references/references.bib` or manuscript-local `${PAPER_DIR}/references.bib`),
 `GPD/references-status.json`, literature `*-CITATION-SOURCES.json` sidecars, and manuscript-root
 `${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json`.
@@ -21,7 +21,7 @@ of truth for paper generation or scoping; it mirrors those systems for human rev
 **Relationship to other files:**
 
 - The active BibTeX file is `references/references.bib` unless the manuscript build resolves a local `${PAPER_DIR}/references.bib`
-- `GPD/references-status.json` is the compact bibliographer status sidecar
+- `GPD/references-status.json` is the compact citation-verification status sidecar
 - `GPD/literature/*-CITATION-SOURCES.json` sidecars carry stable literature-review reference IDs into paper builds
 - `${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json` is the machine-readable manuscript-root citation audit emitted by `gpd paper-build`
 - `state.json.project_contract` is the authoritative machine-readable anchor registry
@@ -50,14 +50,14 @@ of truth for paper generation or scoping; it mirrors those systems for human rev
 ## Verification Status
 
 - Total references: [N]
-- Verified by bibliographer: [M]
+- Verified against authoritative metadata and source records: [M]
 - Cited in paper draft: [K]
 - Flagged issues: [list any SUSPECT or NOT FOUND references]
 
 ## Notes
 
 - **Confidence tiers**: Contract-critical (must surface), supporting (used downstream), background (context only)
-- **Verified**: Checked by gpd-bibliographer against INSPIRE/ADS/Google Scholar
+- **Verified**: Checked against authoritative metadata and source records
 - **BibTeX file**: the resolved active bibliography path (usually `references/references.bib`)
 ```
 
@@ -74,9 +74,9 @@ of truth for paper generation or scoping; it mirrors those systems for human rev
 - Extract citations and anchor references from phase RESEARCH.md, SUMMARY.md, and CONTEXT.md
 - Record which phase or project surface introduced each reference or artifact
 - Note whether the item must surface during planning, execution, verification, or writing
-- Trigger bibliographer verification if available
+- Run current-thread citation verification when needed
 
-**Reading:** By gpd-bibliographer agent
+**Reading:** By the current research thread
 
 - Verify BibTeX keys against INSPIRE-HEP, ADS, arXiv, Google Scholar
 - Detect hallucinated citations (keys that don't resolve)
@@ -132,7 +132,7 @@ of truth for paper generation or scoping; it mirrors those systems for human rev
 
 **Verification workflow:**
 
-The gpd-bibliographer agent checks each entry:
+The current research thread checks each entry:
 1. Resolve BibTeX key against INSPIRE-HEP (for HEP papers), ADS (for astrophysics), or Google Scholar
 2. Verify that title, authors, and year match
 3. Flag entries that cannot be resolved as SUSPECT

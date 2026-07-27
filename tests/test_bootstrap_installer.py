@@ -1039,6 +1039,7 @@ def test_bootstrap_help_and_usage_use_generated_shared_install_command() -> None
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
 
@@ -1052,6 +1053,7 @@ def test_bootstrap_help_and_usage_use_generated_shared_install_command() -> None
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
 

@@ -10,14 +10,11 @@ import pytest
 
 from gpd.core import context as context_module
 from gpd.core.context import (
-    init_execute_phase,
     init_literature_review,
     init_map_research,
     init_peer_review,
-    init_plan_phase,
     init_research_phase,
     init_respond_to_referees,
-    init_verify_work,
     init_write_paper,
 )
 from gpd.core.protocol_bundles import get_protocol_bundle
@@ -262,12 +259,6 @@ def _assert_selected_stat_mech_handle_payload(
     ("workflow_id", "stage_id", "prepare", "build_payload"),
     (
         (
-            "execute-phase",
-            "verification_handoff",
-            lambda project_root: _create_phase(project_root),
-            lambda project_root: init_execute_phase(project_root, "2", stage="verification_handoff"),
-        ),
-        (
             "peer-review",
             "panel_stages",
             lambda project_root: stage_ctx.write_project_paper_manuscript(project_root),
@@ -285,12 +276,6 @@ def _assert_selected_stat_mech_handle_payload(
                 subject="reviews/referee-1.md",
                 stage="revision_planning",
             ),
-        ),
-        (
-            "verify-work",
-            "interactive_validation",
-            lambda project_root: _create_phase(project_root),
-            lambda project_root: init_verify_work(project_root, "2", stage="interactive_validation"),
         ),
         (
             "write-paper",
@@ -344,18 +329,6 @@ def test_handle_only_reference_staged_payloads_do_not_hydrate_bodies_or_rendered
     ("workflow_id", "stage_id", "prepare", "build_payload"),
     (
         (
-            "execute-phase",
-            "verification_handoff",
-            lambda project_root: _create_phase(project_root),
-            lambda project_root: init_execute_phase(project_root, "2", stage="verification_handoff"),
-        ),
-        (
-            "plan-phase",
-            "checker_revision",
-            lambda project_root: _create_phase(project_root),
-            lambda project_root: init_plan_phase(project_root, "2", stage="checker_revision"),
-        ),
-        (
             "research-phase",
             "research_handoff",
             lambda project_root: _create_phase(project_root),
@@ -370,12 +343,6 @@ def test_handle_only_reference_staged_payloads_do_not_hydrate_bodies_or_rendered
                 focus="statistical mechanics Monte Carlo finite-size scaling",
                 stage="mapper_authoring",
             ),
-        ),
-        (
-            "verify-work",
-            "inventory_build",
-            lambda project_root: _create_phase(project_root),
-            lambda project_root: init_verify_work(project_root, "2", stage="inventory_build"),
         ),
         (
             "write-paper",

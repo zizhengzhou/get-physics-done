@@ -258,7 +258,7 @@ def test_start_workflow_routes_to_existing_entrypoints() -> None:
         ("Reply with the number or the option name.", "Do not treat surrounding goals"),
     )
     _assert_reopen_recent_boundary(workflow)
-    guardrails = _extract_step(workflow, "guardrails")
+    guardrails = _extract_step(workflow, "routing_constraints")
     _assert_anchor(
         guardrails,
         "start guardrails preserve chooser boundary",

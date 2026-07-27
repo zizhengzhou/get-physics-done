@@ -20,7 +20,7 @@ def test_execute_phase_validates_artifacts_without_eager_loading_surfacing_refer
 
     assert "references/orchestration/artifact-surfacing.md" not in stage.loaded_authorities
     assert "artifact-surfacing.md" not in execute_phase
-    assert "validate returned files and scientific claims before accepting them" in compact
+    assert "Validate returned files and claims before acceptance" in compact
     assert "required output" in compact
 
 
@@ -93,5 +93,5 @@ def test_execute_phase_loader_does_not_silently_fallback_to_full_init() -> None:
 
     assert 'gpd --raw init execute-phase "$PHASE" --stage phase_bootstrap' in compact
     assert "Stop on missing plans, invalid plan contracts" in compact
-    assert "route invalid planning back to `gpd:plan-phase`" in compact
+    assert "Route invalid planning to `gpd:plan-phase`" in compact
     assert "full init" not in compact

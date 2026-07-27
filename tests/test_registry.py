@@ -2659,25 +2659,6 @@ class TestRegistryPromptIncludeInlining:
             ),
         )
 
-    def test_bibliographer_registry_surface_preserves_lightweight_path_mentions(self) -> None:
-        skill = registry.get_skill("gpd-bibliographer")
-
-        assert skill.source_kind == "agent"
-        assert skill.path.endswith("gpd-bibliographer.md")
-        self._assert_lightweight_source_surface(
-            skill,
-            (
-                "references/shared/shared-protocols.md",
-                "references/physics-subfields.md",
-                "references/orchestration/agent-infrastructure.md",
-                "templates/notation-glossary.md",
-                "references/publication/bibtex-standards.md",
-                "references/publication/publication-pipeline-modes.md",
-                "references/publication/bibliography-advanced-search.md",
-            ),
-        )
-
-
 class TestNonMdFilesIgnored:
     """Tests that non-.md files are ignored during discovery."""
 

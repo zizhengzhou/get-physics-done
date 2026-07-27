@@ -1102,7 +1102,7 @@ def test_settings_and_research_mode_docs_keep_tangent_branch_taxonomy_strict() -
         (
             "do **not** silently create git-backed hypothesis branches",
             "only explicit tangent decisions become hypothesis branches or parallel plans",
-            "Flag complementary approaches as tangent candidates for optional parallel investigation",
+            "surfaced as tangent candidates first",
         ),
     )
 
@@ -1230,11 +1230,11 @@ def test_help_prompt_selected_signatures_match_registry_argument_hints() -> None
 def test_help_prompt_plan_phase_skip_verify_keeps_proof_bearing_exception() -> None:
     help_workflow = (WORKFLOWS_DIR / "help.md").read_text(encoding="utf-8")
 
-    assert "`--skip-verify`" in help_workflow
+    assert "skip-verify" in help_workflow
     _assert_semantic_fragments(
         help_workflow,
         "plan-phase skip-verify proof-bearing exception",
-        ("proof-bearing plans still require checker review or an equivalent main-context audit",),
+        ("proof-bearing work still requires an independent audit",),
     )
 
 

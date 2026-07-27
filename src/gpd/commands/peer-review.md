@@ -153,11 +153,13 @@ help:
 
 
 <objective>
-Conduct a skeptical peer review of a completed manuscript from the current GPD project or an explicit external artifact, using whatever supporting research artifacts are actually available.
-Peer review supports two intake modes: `project-backed manuscript review` and `standalone explicit-artifact review`.
+Review a project manuscript or explicit external artifact skeptically, using
+available supporting research.
 
-See `{GPD_INSTALL_DIR}/references/publication/publication-pipeline-modes.md` for the publication boundary. Keep the wrapper focused on the manuscript target, review prerequisites, and final routing. When announcing the panel, say what each stage does in one concise sentence: Stage 1 maps claims; Stages 2-3 check prior work and mathematical soundness in parallel; theorem-bearing claims trigger the auxiliary gpd-check-proof critic; Stage 4 checks physical interpretation; Stage 5 judges significance and venue fit; Stage 6 synthesizes the final recommendation.
-Use centralized preflight's selected publication/review roots for GPD-authored review artifacts. Never write managed-subject review artifacts to the global `GPD/review` fallback. Keep the manuscript and manuscript-local publication manifests rooted at the resolved manuscript directory.
+Use the selected publication/review roots; never send managed-subject review
+artifacts to global `GPD/review`. Stage 1 maps claims; Stages 2-3 check prior
+work and mathematics; theorem claims add `gpd-check-proof`; Stages 4-5 assess
+physics and significance; Stage 6 adjudicates.
 
 **Why subagent:** Staged manuscript review burns context fast. Fresh context keeps the orchestrator lean.
 </objective>
@@ -167,13 +169,13 @@ Use centralized preflight's selected publication/review roots for GPD-authored r
 </execution_context>
 
 <context>
-Review target: $ARGUMENTS (optional paper directory, manuscript path, or explicit artifact path). If no argument is provided, first ask whether to review an explicit artifact or the current GPD project's active manuscript when available.
-Treat `project-backed manuscript review` as the strict publication-pipeline mode for the active manuscript under `paper/`, `manuscript/`, or `draft/`. Treat `standalone explicit-artifact review` as a path-driven mode that requires one explicit manuscript or artifact target and uses nearby project files only as additive context when present.
-Explicit external artifact intake accepts one specific artifact path and does not widen into wildcard discovery.
+Review target: $ARGUMENTS. If absent, ask whether to review an explicit artifact
+or the active project manuscript. External intake requires one path and never
+widens to wildcard discovery.
 
-If the current folder is a GPD project, treat `GPD/STATE.md` and `GPD/ROADMAP.md` as optional project context. Do not require them for standalone external artifact review.
-Interpret the review contract in two modes: project-backed review requires project state, roadmap, conventions, research files, verification reports, and manuscript-root publication files. Do not begin project-backed review while required manuscript-root files are missing. For explicit external-file review, the resolved manuscript target is required, while manuscript-local publication files are optional supporting context when present.
-If centralized preflight exposes a subject-owned publication root for a managed or explicit external publication subject, keep the round-artifact family bound there and do not infer a full publication-tree relocation from that one continuation path.
+Project-backed review requires its listed project and publication evidence.
+External review requires only the resolved target; nearby publication files are
+optional evidence. Keep each round under the preflight-selected subject root.
 
 The default in-project manuscript family is limited to `paper/`, `manuscript/`, and `draft/`.
 Centralized preflight may also hand you a resolved project-managed manuscript lane at `GPD/publication/{subject_slug}/manuscript`. Treat that as the active current-project manuscript subject, but write staged review outputs to the selected review root `GPD/publication/{subject_slug}/review`, not beside the manuscript and not under the default global `GPD/review` path.

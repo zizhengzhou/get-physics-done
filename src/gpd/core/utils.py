@@ -422,6 +422,33 @@ def atomic_write(filepath: Path, content: str) -> None:
                 pass
 
 
+def atomic_write_bytes(filepath: Path, content: bytes) -> None:
+    """Write exact bytes atomically via temp file + fsync + rename."""
+
+    parent = filepath.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    fd = None
+    tmp_path = None
+    try:
+        fd_int, tmp_path = tempfile.mkstemp(dir=parent, prefix=".tmp_", suffix=".tmp")
+        fd = os.fdopen(fd_int, "wb")
+        fd.write(content)
+        fd.flush()
+        os.fsync(fd.fileno())
+        fd.close()
+        fd = None
+        _replace_with_retry(tmp_path, filepath)
+        tmp_path = None
+    finally:
+        if fd is not None:
+            fd.close()
+        if tmp_path is not None:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
 def _ensure_windows_lock_region(lock_fd: object) -> None:
     """Guarantee a 1-byte region exists for msvcrt byte-range locking."""
     if msvcrt is None:

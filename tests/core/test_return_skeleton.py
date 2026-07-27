@@ -48,7 +48,6 @@ DURABLE_CHECKPOINT_CONTEXT_FIELDS = {
 
 def test_return_profiles_cover_core_roles() -> None:
     assert set(GPD_RETURN_ROLE_PROFILES) == {
-        "bibliographer",
         "debugger",
         "executor",
         "experiment_designer",
@@ -154,8 +153,6 @@ def test_list_gpd_return_profiles_matches_profile_registry_and_filters() -> None
     [
         ("paper_writer", "paper_writer"),
         ("gpd-paper-writer", "paper_writer"),
-        ("bibliographer", "bibliographer"),
-        ("gpd-bibliographer", "bibliographer"),
         ("debug", "debugger"),
         ("debugger", "debugger"),
         ("gpd-debugger", "debugger"),
@@ -191,15 +188,6 @@ def test_new_project_role_profiles_use_conservative_existing_defaults() -> None:
 
 
 def test_phase5_prompt_worker_profiles_expose_local_fields_without_path_defaults() -> None:
-    bibliographer = GPD_RETURN_ROLE_PROFILES["bibliographer"]
-    assert set(bibliographer.agent_names) == {"gpd-bibliographer"}
-    assert {
-        "entries_added",
-        "citations_added",
-        "papers_reviewed",
-        "reference_maps",
-    } <= set(bibliographer.role_fields_by_status["completed"])
-
     debugger = GPD_RETURN_ROLE_PROFILES["debugger"]
     assert set(debugger.agent_names) == {"gpd-debugger"}
     assert {
@@ -391,7 +379,6 @@ def test_verifier_skeleton_keeps_verification_status_distinct() -> None:
     ("role", "field_name"),
     [
         ("roadmapper", "phases_created"),
-        ("bibliographer", "entries_added"),
         ("debugger", "session_file"),
     ],
 )

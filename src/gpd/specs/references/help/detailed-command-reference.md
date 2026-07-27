@@ -324,7 +324,7 @@ Maintain auditable source, screening, claim-link, and evidence-pack records, wit
 - `gpd:evidence pack`
 
 Notes:
-- NotebookLM is accessed through the external nlm-skill/notebooklm-mcp-cli bridge; answers are not evidence until linked to a verified local source and locator.
+- NotebookLM is an external nlm-skill/notebooklm-mcp-cli bridge; answers are not evidence until linked to a verified local source and locator.
 
 **`gpd:literature-review [topic or research question]`**
 Structured literature review for a physics research topic with citation network analysis and open question identification
@@ -339,7 +339,7 @@ Notes:
 - Staged workflow: `literature-review`.
 
 **`gpd:write-paper [--intake path/to/write-paper-authoring-input.json]`**
-Structure and write a physics paper from project research results or a bounded external-authoring intake
+Structure and write a physics paper from project research results or a bounded explicit authoring input
 
 - `gpd:write-paper`
 - `gpd:write-paper --intake intake/write-paper-authoring-input.json`
@@ -422,7 +422,7 @@ Create a hypothesis branch for parallel investigation of an alternative approach
 Compare results across hypothesis branches side-by-side
 
 **`gpd:pause-work`**
-Create continuation handoff when pausing research mid-phase
+Record the information needed to continue research after pausing mid-phase
 
 **`gpd:add-todo [optional description]`**
 Capture idea or task as todo from current research conversation context

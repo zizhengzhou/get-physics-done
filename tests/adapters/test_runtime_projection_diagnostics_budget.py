@@ -30,7 +30,7 @@ COMMAND_ONLY_RUNTIME_PRESSURE_BUDGETS = {
     "claude-code": {
         "shell_fence_count": 27,
         "shell_rewrite_count": 22,
-        "bridge_command_occurrences": 32,
+        "bridge_command_occurrences": 34,
         "runtime_note_count": 1,
     },
     "codex": {
@@ -42,19 +42,19 @@ COMMAND_ONLY_RUNTIME_PRESSURE_BUDGETS = {
     "copilot-cli": {
         "shell_fence_count": 31,
         "shell_rewrite_count": 31,
-        "bridge_command_occurrences": 175,
+        "bridge_command_occurrences": 179,
         "runtime_note_count": 2,
     },
     "gemini": {
         "shell_fence_count": 95,
         "shell_rewrite_count": 88,
-        "bridge_command_occurrences": 300,
+        "bridge_command_occurrences": 302,
         "runtime_note_count": 58,
     },
     "opencode": {
         "shell_fence_count": 31,
         "shell_rewrite_count": 31,
-        "bridge_command_occurrences": 175,
+        "bridge_command_occurrences": 179,
         "runtime_note_count": 2,
     },
 }

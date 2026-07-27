@@ -868,4 +868,4 @@ def test_quick_workflow_uses_numbered_lettered_decision_questions() -> None:
         ("Question 1", "Topic: Quick-task execution", "Options:", "A.", "Reason:"),
     )
     assert "Question 2" in raw
-    assert "Confirm any selected check set before running it" in " ".join(raw.split())
+    assert "Confirm selected checks before running them" in " ".join(raw.split())

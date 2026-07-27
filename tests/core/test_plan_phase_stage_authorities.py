@@ -32,7 +32,7 @@ def test_plan_phase_command_has_no_bound_planner() -> None:
     assert "agent" not in metadata
     assert "@{GPD_INSTALL_DIR}/workflows/plan-phase/phase-bootstrap.md" in command
     assert "@{GPD_INSTALL_DIR}/workflows/plan-phase.md" not in command
-    assert "current thread owns drafting" in command
+    assert "Create PLAN.md in the current thread" in command
 
 
 def test_plan_phase_keeps_old_orchestration_out_of_active_prompt() -> None:
@@ -49,7 +49,7 @@ def test_plan_phase_keeps_old_orchestration_out_of_active_prompt() -> None:
     for authority in stage.must_not_eager_load:
         assert f"@{{GPD_INSTALL_DIR}}/{authority}" not in workflow
     assert "Do not spawn a planner" in workflow
-    assert "Do not start a planner-checker repair loop" in workflow
+    assert "Do not create a planner-checker repair loop" in workflow
 
 
 def test_plan_phase_preserves_scientific_contract_and_user_commit_gate() -> None:
@@ -61,8 +61,8 @@ def test_plan_phase_preserves_scientific_contract_and_user_commit_gate() -> None
         "assumptions",
         "conventions",
         "acceptance criteria",
-        "Proof-bearing work",
-        "Numerical work",
+        "Proof work",
+        "numerical work",
         "Plan checking is not automatic",
         "The user, not a checker, decides whether the plan passes",
     ):

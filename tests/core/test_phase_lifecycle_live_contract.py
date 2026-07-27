@@ -198,8 +198,10 @@ def test_apply_return_updates_completes_last_plan_from_ready_to_execute_state(tm
     )
 
     payload = json_output_from_result(result)
-    assert payload["passed"] is True
-    assert "advance_plan:last_plan" in payload["applied_state_operations"]
+    item = payload["details"]["items"][0]
+    assert payload["ok"] is True
+    assert item["passed"] is True
+    assert "advance_plan:last_plan" in item["applied_state_operations"]
     state = json.loads((tmp_path / "GPD" / "state.json").read_text(encoding="utf-8"))
     assert str(state["position"]["current_plan"]) == "2"
     assert state["position"]["status"] == "Phase complete \u2014 ready for verification"
@@ -275,14 +277,15 @@ def test_apply_return_updates_rejects_report_without_gpd_return_without_mutating
         ],
     )
 
-    payload = json_output_from_result(result, expect_exit=1)
-    assert payload["passed"] is False
-    assert payload["errors"] == ["No gpd_return YAML block found"]
-    assert payload["primary_failure_class"] == "return_missing"
-    assert payload["failure_classes"] == ["return_missing"]
-    assert payload["failures"][0]["code"] == "missing_block"
-    assert payload["failures"][0]["repairable"] is True
-    assert payload["failures"][0]["repair_hint"].startswith("Retry the child with one fenced")
+    payload = json_output_from_result(result, expect_exit=5)
+    item = payload["details"]["items"][0]
+    assert item["passed"] is False
+    assert item["errors"] == ["No gpd_return YAML block found"]
+    assert item["primary_failure_class"] == "return_missing"
+    assert item["failure_classes"] == ["return_missing"]
+    assert item["failures"][0]["code"] == "missing_block"
+    assert item["failures"][0]["repairable"] is True
+    assert item["failures"][0]["repair_hint"].startswith("Retry the child with one fenced")
     assert (tmp_path / "GPD" / "state.json").read_text(encoding="utf-8") == before_state
 
 
@@ -309,17 +312,18 @@ def test_apply_return_updates_rejects_malformed_required_fields_as_repairable_wi
         ],
     )
 
-    payload = json_output_from_result(result, expect_exit=1)
-    assert payload["passed"] is False
-    assert payload["mutated"] is False
-    assert payload["primary_failure_class"] == "return_malformed_repairable"
-    assert payload["failure_classes"] == ["return_malformed_repairable"]
-    assert {failure["code"] for failure in payload["failures"]} == {"missing_required_fields"}
-    assert all(failure["repairable"] is True for failure in payload["failures"])
-    assert all(failure["repair_hint"].startswith("Retry with status, files_written") for failure in payload["failures"])
-    assert "Missing required field: status" in payload["errors"]
-    assert "Missing required field: issues" in payload["errors"]
-    assert "Missing required field: next_actions" in payload["errors"]
+    payload = json_output_from_result(result, expect_exit=5)
+    item = payload["details"]["items"][0]
+    assert item["passed"] is False
+    assert item["mutated"] is False
+    assert item["primary_failure_class"] == "return_malformed_repairable"
+    assert item["failure_classes"] == ["return_malformed_repairable"]
+    assert {failure["code"] for failure in item["failures"]} == {"missing_required_fields"}
+    assert all(failure["repairable"] is True for failure in item["failures"])
+    assert all(failure["repair_hint"].startswith("Retry with status, files_written") for failure in item["failures"])
+    assert "Missing required field: status" in item["errors"]
+    assert "Missing required field: issues" in item["errors"]
+    assert "Missing required field: next_actions" in item["errors"]
     assert state_path.read_text(encoding="utf-8") == before_state
 
 
@@ -363,16 +367,17 @@ def test_apply_return_updates_rejects_multiple_gpd_returns_without_mutating_stat
         ],
     )
 
-    payload = json_output_from_result(result, expect_exit=1)
-    assert payload["passed"] is False
-    assert payload["mutated"] is False
-    assert payload["errors"] == ["Multiple gpd_return YAML blocks found: expected exactly one, got 2"]
-    assert payload["primary_failure_class"] == "return_malformed_blocking"
-    assert payload["failure_classes"] == ["return_malformed_blocking"]
-    assert payload["failures"][0]["code"] == "ambiguous_multiple_returns"
-    assert payload["failures"][0]["repairable"] is False
-    assert payload["failures"][0]["repair_hint"].startswith("Retry with exactly one canonical")
-    assert payload["applied_state_operations"] == []
+    payload = json_output_from_result(result, expect_exit=5)
+    item = payload["details"]["items"][0]
+    assert item["passed"] is False
+    assert item["mutated"] is False
+    assert item["errors"] == ["Multiple gpd_return YAML blocks found: expected exactly one, got 2"]
+    assert item["primary_failure_class"] == "return_malformed_blocking"
+    assert item["failure_classes"] == ["return_malformed_blocking"]
+    assert item["failures"][0]["code"] == "ambiguous_multiple_returns"
+    assert item["failures"][0]["repairable"] is False
+    assert item["failures"][0]["repair_hint"].startswith("Retry with exactly one canonical")
+    assert item["applied_state_operations"] == []
     assert state_path.read_text(encoding="utf-8") == before_state
 
 
@@ -389,12 +394,13 @@ def test_malformed_child_return_retry_then_stop_chain_preserves_state_bytes(tmp_
 
     retry_result = _invoke_apply_return(tmp_path, "GPD/phases/02-analysis/FIRST-BAD-RETURN.md")
 
-    retry_payload = json_output_from_result(retry_result, expect_exit=1)
-    assert retry_payload["passed"] is False
-    assert retry_payload["mutated"] is False
-    assert retry_payload["primary_failure_class"] == "return_missing"
-    assert retry_payload["failure_classes"] == ["return_missing"]
-    assert retry_payload["failures"][0]["repairable"] is True
+    retry_payload = json_output_from_result(retry_result, expect_exit=5)
+    retry_item = retry_payload["details"]["items"][0]
+    assert retry_item["passed"] is False
+    assert retry_item["mutated"] is False
+    assert retry_item["primary_failure_class"] == "return_missing"
+    assert retry_item["failure_classes"] == ["return_missing"]
+    assert retry_item["failures"][0]["repairable"] is True
     assert state_path.read_bytes() == initial_state
     assert state_md_path.read_bytes() == initial_state_md
     _assert_closeout_surfaces_unchanged(initial_surfaces)
@@ -421,14 +427,15 @@ def test_malformed_child_return_retry_then_stop_chain_preserves_state_bytes(tmp_
 
     stop_result = _invoke_apply_return(tmp_path, "GPD/phases/02-analysis/SECOND-BAD-RETURN.md")
 
-    stop_payload = json_output_from_result(stop_result, expect_exit=1)
-    assert stop_payload["passed"] is False
-    assert stop_payload["mutated"] is False
-    assert stop_payload["primary_failure_class"] == "return_malformed_blocking"
-    assert stop_payload["failure_classes"] == ["return_malformed_blocking"]
-    assert stop_payload["failures"][0]["code"] == "ambiguous_multiple_returns"
-    assert stop_payload["failures"][0]["repairable"] is False
-    assert stop_payload["applied_state_operations"] == []
+    stop_payload = json_output_from_result(stop_result, expect_exit=5)
+    stop_item = stop_payload["details"]["items"][0]
+    assert stop_item["passed"] is False
+    assert stop_item["mutated"] is False
+    assert stop_item["primary_failure_class"] == "return_malformed_blocking"
+    assert stop_item["failure_classes"] == ["return_malformed_blocking"]
+    assert stop_item["failures"][0]["code"] == "ambiguous_multiple_returns"
+    assert stop_item["failures"][0]["repairable"] is False
+    assert stop_item["applied_state_operations"] == []
     assert state_path.read_bytes() == initial_state
     assert state_md_path.read_bytes() == initial_state_md
     assert not (tmp_path / "GPD" / "phase-checkpoints").exists()
@@ -471,12 +478,13 @@ def test_apply_return_updates_rejects_intermediate_plan_direct_phase_completion_
         ],
     )
 
-    payload = json_output_from_result(result, expect_exit=1)
-    assert payload["passed"] is False
-    assert payload["mutated"] is False
-    assert payload["primary_failure_class"] == "applicator_failed"
-    assert payload["applied_state_operations"] == []
-    assert any("state_updates.complete_phase" in error for error in payload["errors"])
+    payload = json_output_from_result(result, expect_exit=5)
+    item = payload["details"]["items"][0]
+    assert item["passed"] is False
+    assert item["mutated"] is False
+    assert item["primary_failure_class"] == "applicator_failed"
+    assert item["applied_state_operations"] == []
+    assert any("state_updates.complete_phase" in error for error in item["errors"])
     assert state_path.read_text(encoding="utf-8") == before_state
     assert state_md_path.read_text(encoding="utf-8") == before_state_md
 
@@ -806,8 +814,10 @@ def test_full_lifecycle_chain_checks_closeout_readiness_before_phase_complete(tm
     )
 
     apply_payload = json_output_from_result(apply_result)
-    assert apply_payload["passed"] is True
-    assert "advance_plan:last_plan" in apply_payload["applied_state_operations"]
+    apply_item = apply_payload["details"]["items"][0]
+    assert apply_payload["ok"] is True
+    assert apply_item["passed"] is True
+    assert "advance_plan:last_plan" in apply_item["applied_state_operations"]
     state = json.loads((tmp_path / "GPD" / "state.json").read_text(encoding="utf-8"))
     assert state["position"]["status"] == "Phase complete \u2014 ready for verification"
 

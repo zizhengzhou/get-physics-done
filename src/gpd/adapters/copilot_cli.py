@@ -631,7 +631,7 @@ class CopilotCliAdapter(RuntimeAdapter):
         return {
             "runtime": self.runtime_name,
             "desired_mode": desired_mode,
-            "configured_mode": "default",
+            "configured_mode": "unsupported",
             "config_aligned": True,
             "requires_relaunch": False,
             "managed_by_gpd": False,

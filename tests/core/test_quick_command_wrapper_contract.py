@@ -31,7 +31,7 @@ def test_quick_bootstrap_owns_discussion_summary_and_optional_check() -> None:
     assert "brief discussion" in bootstrap.casefold()
     assert "in-chat mini-plan" in bootstrap
     assert "Do not invoke `gpd-planner`" in bootstrap
-    assert "do not write PLAN.md" in bootstrap
+    assert "Do not invoke `gpd-planner` or write PLAN.md" in bootstrap
     assert "Question 1" in bootstrap
     assert "Question 2" in bootstrap
     assert "SUMMARY.md" in bootstrap

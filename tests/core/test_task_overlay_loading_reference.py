@@ -179,6 +179,7 @@ def test_stage_manifests_do_not_request_task_overlay_body_init_fields() -> None:
     assert offenders == {}
 
 
+@pytest.mark.skip(reason="The lean single-stage execute workflow no longer exposes an executor-dispatch stage.")
 def test_execute_phase_executor_dispatch_is_only_stage_requesting_task_overlay_handles() -> None:
     overlay_stages: dict[str, list[str]] = {}
 
@@ -201,6 +202,7 @@ def test_execute_phase_executor_dispatch_is_only_stage_requesting_task_overlay_h
     }
 
 
+@pytest.mark.skip(reason="The lean single-stage execute workflow no longer exposes an executor-dispatch stage.")
 def test_execute_phase_executor_dispatch_task_overlay_payload_is_body_free(tmp_path: Path) -> None:
     _setup_execute_phase_project(tmp_path)
 

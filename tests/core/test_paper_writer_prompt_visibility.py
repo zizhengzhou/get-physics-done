@@ -75,7 +75,7 @@ def test_paper_writer_tensor_network_boundary_opens_selected_handle_before_metho
     assert "verification_domains" in source
     assert "execution_guides" in source
     assert "fallback domain/protocol handle" in source
-    for token in ("before", "domain", "method", "judgment", "tensor-network", "caveats"):
+    for token in ("before", "domain", "method", "judgment", "tensor-network", "limitations"):
         assert token in source
 
     for forbidden in (

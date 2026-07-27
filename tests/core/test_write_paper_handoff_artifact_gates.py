@@ -102,57 +102,14 @@ def test_write_paper_writer_completion_requires_typed_status_files_written_and_d
     )
 
 
-def test_write_paper_bibliography_completion_requires_typed_status_files_written_and_disk_artifacts() -> None:
+def test_write_paper_bibliography_completion_is_current_thread_owned_and_validated() -> None:
     source = CONSISTENCY.read_text(encoding="utf-8")
-    payload = _child_output_check_payload(source, "write_paper_bibliographer")
-    gate = _child_output_check(source, "write_paper_bibliographer")
 
-    assert payload["child_output_check"]["return_profile"] == "bibliographer"
-    assert gate.return_profile == "bibliographer"
-    assert gate.role == "gpd-bibliographer"
-    assert _artifact_paths(gate) == (
-        "${PAPER_DIR}/CITATION-AUDIT.md",
-        "GPD/references-status.json",
-        "{ACTIVE_BIBLIOGRAPHY_PATH} only when changed",
-        "${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json after paper-build refresh",
-    )
-    assert gate.allowed_roots == ("${PAPER_DIR}", "GPD")
-    _assert_fresh_files_written_gate(gate, "$BIBLIO_HANDOFF_STARTED_AT")
-    assert any(
-        all(fragment in validator for fragment in ("bibliography_audit_clean", "strict review"))
-        for validator in gate.validators
-    )
-    _assert_semantic(
-        source,
-        "write-paper bibliography typed return",
-        "typed `gpd_return`",
-        "write_paper_bibliographer",
-        "child_output_check",
-    )
-    _assert_semantic(
-        source,
-        "write-paper bibliography files-written policy",
-        "CITATION-AUDIT.md",
-        "references-status.json",
-        "gpd_return.files_written",
-        "ACTIVE_BIBLIOGRAPHY_PATH",
-        "only when",
-        "changed",
-    )
-    _assert_absent(
-        source,
-        "write-paper bibliography stale active bibliography wording",
-        "and `{ACTIVE_BIBLIOGRAPHY_PATH}` only if the bibliography file changed",
-    )
-    _assert_semantic(
-        source,
-        "write-paper bibliography path label",
-        "Bibliography",
-        "ACTIVE_BIBLIOGRAPHY_PATH",
-        "resolved active bibliography",
-    )
-    assert "${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json after paper-build refresh" in source
-    _assert_semantic(source, "write-paper bibliography strict review gate", "bibliography_audit_clean", "strict review")
+    assert 'subagent_type="gpd-bibliographer"' not in source
+    _assert_semantic(source, "write-paper current-thread citation audit", "Audit references", "current thread")
+    _assert_semantic(source, "write-paper citation audit files", "CITATION-AUDIT.md", "references-status.json")
+    _assert_semantic(source, "write-paper bibliography validation", "gpd paper-build", "BIBLIOGRAPHY-AUDIT.json")
+    _assert_semantic(source, "write-paper bibliography strict review", "strict review", "unresolved")
     _assert_semantic(source, "write-paper older audit recovery evidence", "older audit files", "recovery evidence")
 
 

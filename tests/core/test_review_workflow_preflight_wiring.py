@@ -310,8 +310,9 @@ def test_peer_review_prompts_do_not_route_managed_subjects_to_global_review_root
     round_reference = _publication_reference_text("publication-review-round-artifacts.md")
     reliability_reference = _publication_reference_text("peer-review-reliability.md")
 
-    assert "centralized preflight's selected publication/review roots" in command
-    assert "Never write managed-subject review artifacts to the global `GPD/review` fallback." in command
+    assert "Use the selected publication/review roots" in command
+    assert "never send managed-subject review" in command
+    assert "global `GPD/review`" in command
     assert "not under the default global `GPD/review` path" in command
     _assert_forbidden_semantic(
         reliability_reference,
@@ -352,7 +353,7 @@ def test_publication_review_workflows_reference_shared_manuscript_root_contract(
 def test_verify_work_requires_user_confirmed_risk_matched_scope() -> None:
     workflow = workflow_authority_text(WORKFLOWS_DIR, "verify-work")
 
-    assert "Build a compact risk\ninventory" in workflow
+    assert "Inventory claim type" in " ".join(workflow.split())
     assert "Options (select all that apply):" in workflow
     assert "Do not execute or delegate checks until the user selects A" in workflow
 

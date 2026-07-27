@@ -15,8 +15,8 @@ from gpd.adapters.install_utils import (
     project_markdown_for_runtime,
 )
 from gpd.adapters.runtime_catalog import get_runtime_descriptor
-from gpd.core.context import init_execute_phase, init_plan_phase, init_quick, init_verify_work
 from gpd.core.cli_replacements import CLI_REDIRECTS
+from gpd.core.context import init_execute_phase, init_plan_phase, init_quick, init_verify_work
 from gpd.core.model_visible_text import (
     agent_visibility_note,
     review_contract_visibility_note,
@@ -322,8 +322,8 @@ RESULT_AGENT_SURFACES = {
     ),
 }
 PEER_REVIEW_PUBLICATION_LANE_FRAGMENTS = (
-    "Use centralized preflight's selected publication/review roots for GPD-authored review artifacts.",
-    "Keep the manuscript and manuscript-local publication manifests rooted at the resolved manuscript directory.",
+    "Use the selected publication/review roots",
+    "Keep in-project manuscript-root discovery on the manifest/config-resolved",
 )
 
 

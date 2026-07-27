@@ -332,8 +332,8 @@ def test_execute_phase_keeps_convention_repair_out_of_execution() -> None:
     _assert_semantic(
         workflow,
         "execute-phase notation repair boundary",
-        "execute performs no automatic notation repair",
-        "Route any repair that changes the convention authority",
+        "do not create or repair plans during execution",
+        "Ask before changing the research contract",
     )
     _assert_forbidden(workflow, "execute-phase no stale convention markers", "CONVENTION UPDATE", "CONVENTION CONFLICT")
 

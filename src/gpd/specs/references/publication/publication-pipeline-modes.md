@@ -6,14 +6,14 @@ load_when:
   - "explore exploit"
   - "paper writing mode"
   - "referee strictness"
-  - "bibliographer search"
+  - "citation search"
 tier: 2
 context_cost: medium
 ---
 
 # Publication Pipeline Mode Adaptation
 
-How the bibliographer, referee, and paper-writer agents adapt their behavior based on the project's **autonomy mode** (`config.autonomy`) and **research mode** (`config.research_mode`). These modes are orthogonal — any autonomy mode can combine with any research mode.
+How current-thread citation verification, the referee, and the paper-writer adapt their behavior based on the project's **autonomy mode** (`config.autonomy`) and **research mode** (`config.research_mode`). These modes are orthogonal — any autonomy mode can combine with any research mode.
 
 **Load when:** Starting a paper-writing phase, configuring project modes, or calibrating publication pipeline behavior.
 
@@ -57,9 +57,9 @@ The same autonomy and research-mode knobs still apply inside that bounded lane, 
 
 ---
 
-## Bibliographer Mode Adaptation
+## Citation Verification Mode Adaptation
 
-The bibliographer's search breadth, verification depth, and citation completeness expectations change with research mode.
+The current thread adapts citation-search breadth, verification depth, and citation-completeness checks to the research mode. NotebookLM may help discover candidates, but only authoritative source records and openable locators can verify a claim.
 
 ### By Research Mode
 

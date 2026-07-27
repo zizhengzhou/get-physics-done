@@ -11,7 +11,7 @@ Do not load this index as a stage authority.
 - `scope_locked` -> `workflows/literature-review/scope-locked.md`
   Scoped reference artifact loading, literature-reviewer handoff, review and citation-sidecar artifact gate, and checkpoint routing.
 - `review_handoff` -> `workflows/literature-review/review-handoff.md`
-  Bibliographer handoff, citation audit, citation repair, and fresh audit gate.
+  Current-thread citation verification, citation audit, citation repair, and a fresh audit result.
 - `completion_gate` -> `workflows/literature-review/completion-gate.md`
   Final review, sidecar, and citation-audit existence/freshness gate before returning status.
 </stage_authorities>

@@ -38,7 +38,6 @@ PHASE5_LARGE_AGENT_DROP_THRESHOLD_CHARS = 2_000
 PHASE5_MIN_LARGE_NON_EXECUTOR_DROPS = 3
 
 AGENT_BASELINES = {
-    "gpd-bibliographer": (136, 5_800),
     "gpd-check-proof": (81, 6_231),
     "gpd-consistency-checker": (69, 4_112),
     "gpd-debugger": (245, 9_482),
@@ -84,7 +83,6 @@ LIGHTWEIGHT_SHARED_PROTOCOL_AGENTS = (
 )
 
 MODE_TABLE_ALLOWLIST = {
-    "gpd-bibliographer",
     "gpd-executor",
     "gpd-paper-writer",
     "gpd-planner",

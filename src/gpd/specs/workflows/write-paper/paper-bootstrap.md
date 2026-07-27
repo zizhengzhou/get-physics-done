@@ -63,7 +63,7 @@ gpd validate review-preflight write-paper --strict -- "$WRITE_PAPER_ARGUMENTS"
 Apply `{GPD_INSTALL_DIR}/references/publication/publication-bootstrap-preflight.md`
 and `{GPD_INSTALL_DIR}/templates/paper/publication-manuscript-root-preflight.md`.
 If strict preflight reports project-backed or intake gaps, stop before any
-scaffold, writer, bibliographer, or referee prompt can load.
+scaffold, writer, citation-verification, or referee work can begin.
 </lane_and_preflight>
 
 <manuscript_root_gate>

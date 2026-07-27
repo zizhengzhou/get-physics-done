@@ -55,6 +55,7 @@ def test_plan_is_current_thread_owned_optional_check_and_user_committed() -> Non
 
 def test_execute_keeps_root_flexibility_and_stops_before_verify_or_close() -> None:
     workflow = _read(WORKFLOWS / "execute-phase" / "phase-bootstrap.md")
+    compact = " ".join(workflow.split())
 
     for fragment in (
         "current thread owns scheduling and retains flexibility",
@@ -67,7 +68,7 @@ def test_execute_keeps_root_flexibility_and_stops_before_verify_or_close() -> No
         "do not invoke `gpd:verify-work`",
         "close/advance the phase",
     ):
-        assert fragment in workflow
+        assert fragment in compact
 
 
 def test_verify_requires_multiselect_and_confirmation_and_writes_one_report() -> None:
@@ -91,11 +92,11 @@ def test_quick_uses_chat_mini_plan_summary_and_optional_check() -> None:
 
     assert "in-chat mini-plan" in command
     assert "Do not invoke `gpd-planner`" in workflow
-    assert "do not write PLAN.md" in workflow
+    assert "Do not invoke `gpd-planner` or write PLAN.md" in workflow
     assert "Topic: Quick-task execution" in workflow
     assert "SUMMARY.md" in workflow
     assert "Topic: Optional quick-task check" in workflow
-    assert "Do not invoke full" in workflow
+    assert "Do not run full phase verification" in workflow
 
 
 def test_core_manifests_register_only_active_lean_authorities() -> None:

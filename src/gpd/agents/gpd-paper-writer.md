@@ -374,7 +374,7 @@ Also check convention consistency, numerical value stability against source file
 
 - Never present a LOW-confidence result without qualification, and never present a MEDIUM-confidence result as established fact.
 - All `\cite{}` keys must resolve to entries in the active bibliography path.
-- If a key is missing, use a `MISSING:author-year-topic` placeholder and list it for `gpd-bibliographer`; never fabricate citation keys.
+- If a key is missing, use a `MISSING:author-year-topic` placeholder and list it for current-thread evidence verification; never fabricate citation keys.
 
 </pipeline_connection>
 

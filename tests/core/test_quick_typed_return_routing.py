@@ -25,7 +25,7 @@ def test_quick_has_no_required_planner_or_plan_return() -> None:
     workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
 
     assert "Do not invoke `gpd-planner`" in workflow
-    assert "do not write PLAN.md" in workflow
+    assert "Do not invoke `gpd-planner` or write PLAN.md" in workflow
     assert "quick_planner_plan" not in workflow
     assert "quick_executor_summary" not in workflow
     assert "Topic: Quick-task execution" in workflow
@@ -36,11 +36,11 @@ def test_quick_child_use_is_optional_bounded_and_root_applied() -> None:
     workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
     compact = " ".join(workflow.split())
 
-    assert "may use one bounded child only" in compact
-    assert "returns a compact" in compact
+    assert "may use one bounded child when separate context helps" in compact
+    assert "returns compact" in compact
     assert "never writes shared state, ROADMAP, or Git" in compact
-    assert "Apply any child return updates once" in compact
-    assert "let root commit" in compact
+    assert "Root applies any child return once" in compact
+    assert "commits only real changes" in compact
 
 
 def test_quick_offers_check_without_starting_full_verification() -> None:
@@ -48,6 +48,6 @@ def test_quick_offers_check_without_starting_full_verification() -> None:
     compact = " ".join(workflow.split())
 
     assert "Topic: Optional quick-task check" in compact
-    assert "Confirm any selected check set before running it" in compact
-    assert "Do not invoke full phase verification" in compact
+    assert "Confirm selected checks before running them" in compact
+    assert "Do not run full phase verification" in compact
     assert "SUMMARY" in compact

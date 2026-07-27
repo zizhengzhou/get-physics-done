@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
-from gpd.core.mutation import atomic_write_with_backup, files_revision
-from gpd.core.utils import atomic_write, file_lock
+from gpd.core.mutation import files_revision
+from gpd.core.utils import atomic_write_bytes, file_lock
 
 _GPD_COMMIT_RE = re.compile(
     r"^(?:docs|fix|feat|chore|test)\((?:gpd|phase-[^)]+)\):|^undo:|\((?:gpd|phase-[^)]+)\)",
@@ -187,6 +186,46 @@ def _maintenance_revision(config_dir: Path, metadata: Path, patches_dir: Path) -
     return files_revision((config_dir / "gpd-file-manifest.json", metadata, patches_dir / "backup-meta.json"))
 
 
+def _reapply_revision(config_dir: Path, patch_root: Path, paths: list[Path]) -> str:
+    revision_paths = [config_dir / "gpd-file-manifest.json", patch_root / "backup-meta.json"]
+    revision_paths.extend(patch_root / path for path in paths)
+    revision_paths.extend(config_dir / path for path in paths)
+    return files_revision(revision_paths)
+
+
+def _reapply_rows(config_dir: Path, patch_root: Path, paths: list[Path]) -> tuple[list[dict[str, object]], bool]:
+    rows: list[dict[str, object]] = []
+    conflicts = False
+    for rel_path in paths:
+        rel = rel_path.as_posix()
+        source = patch_root / rel_path
+        target = config_dir / rel_path
+        if not source.is_file():
+            rows.append({"file": rel, "status": "missing_backup"})
+            conflicts = True
+        elif not target.exists():
+            rows.append({"file": rel, "status": "merged", "target": target.as_posix()})
+        elif target.read_bytes() == source.read_bytes():
+            rows.append({"file": rel, "status": "skipped"})
+        else:
+            rows.append({"file": rel, "status": "conflict"})
+            conflicts = True
+    return rows, conflicts
+
+
+def _restore_patch_targets(snapshots: dict[Path, bytes | None]) -> list[str]:
+    errors: list[str] = []
+    for target, content in snapshots.items():
+        try:
+            if content is None:
+                target.unlink(missing_ok=True)
+            else:
+                atomic_write_bytes(target, content)
+        except OSError as exc:
+            errors.append(f"failed to restore {target}: {exc}")
+    return errors
+
+
 def reapply_patches(
     *,
     config_dir: Path,
@@ -205,11 +244,6 @@ def reapply_patches(
     patch_root = (patches_dir or config_dir / PATCHES_DIR_NAME).expanduser().resolve(strict=False)
     metadata = patch_root / "backup-meta.json"
     revision_before = _maintenance_revision(config_dir, metadata, patch_root)
-    if expected_revision is not None and expected_revision != revision_before:
-        return _payload(
-            operation="reapply-patches", revision_before=revision_before, changed=False,
-            error={"code": "revision_conflict", "message": "expected revision does not match patch metadata"},
-        )
     if not metadata.exists():
         return _payload(
             operation="reapply-patches", revision_before=revision_before, changed=False,
@@ -229,8 +263,7 @@ def reapply_patches(
             operation="reapply-patches", revision_before=revision_before, changed=False,
             error={"code": "schema_error", "message": "backup-meta.json files must be a list of paths"},
         )
-    rows: list[dict[str, object]] = []
-    conflicts = False
+    rel_paths: list[Path] = []
     for rel in raw_files:
         rel_path = Path(rel)
         if rel_path.is_absolute() or ".." in rel_path.parts:
@@ -238,18 +271,24 @@ def reapply_patches(
                 operation="reapply-patches", revision_before=revision_before, changed=False,
                 error={"code": "schema_error", "message": f"unsafe patch path: {rel}"},
             )
-        source = patch_root / rel_path
-        target = config_dir / rel_path
-        if not source.is_file():
-            rows.append({"file": rel, "status": "missing_backup"})
-            conflicts = True
-        elif not target.exists():
-            rows.append({"file": rel, "status": "merged", "target": target.as_posix()})
-        elif target.read_bytes() == source.read_bytes():
-            rows.append({"file": rel, "status": "skipped"})
-        else:
-            rows.append({"file": rel, "status": "conflict"})
-            conflicts = True
+        if not (patch_root / rel_path).resolve(strict=False).is_relative_to(patch_root):
+            return _payload(
+                operation="reapply-patches", revision_before=revision_before, changed=False,
+                error={"code": "schema_error", "message": f"patch source escapes patch directory: {rel}"},
+            )
+        if not (config_dir / rel_path).resolve(strict=False).is_relative_to(config_dir):
+            return _payload(
+                operation="reapply-patches", revision_before=revision_before, changed=False,
+                error={"code": "schema_error", "message": f"patch target escapes runtime directory: {rel}"},
+            )
+        rel_paths.append(rel_path)
+    revision_before = _reapply_revision(config_dir, patch_root, rel_paths)
+    if expected_revision is not None and expected_revision != revision_before:
+        return _payload(
+            operation="reapply-patches", revision_before=revision_before, changed=False,
+            error={"code": "revision_conflict", "message": "expected revision does not match patch inputs or targets"},
+        )
+    rows, conflicts = _reapply_rows(config_dir, patch_root, rel_paths)
     if conflicts and not replace_conflicts:
         return _payload(
             operation="reapply-patches", revision_before=revision_before, changed=False,
@@ -265,12 +304,40 @@ def reapply_patches(
             dry_run=dry_run,
         )
     with file_lock(patch_root / ".reapply"):
-        for rel in changed_files:
-            source = patch_root / rel
-            target = config_dir / rel
-            atomic_write(target, source.read_text(encoding="utf-8") if source.suffix.lower() in {".md", ".json", ".txt", ".yaml", ".yml"} else source.read_bytes().decode("utf-8"))
-    if clean:
-        shutil.rmtree(patch_root)
+        current_revision = _reapply_revision(config_dir, patch_root, rel_paths)
+        if current_revision != revision_before:
+            return _payload(
+                operation="reapply-patches", revision_before=revision_before, changed=False,
+                revision_after=current_revision,
+                error={"code": "revision_conflict", "message": "patch inputs or targets changed after preview"},
+            )
+        locked_rows, locked_conflicts = _reapply_rows(config_dir, patch_root, rel_paths)
+        if locked_conflicts and not replace_conflicts:
+            return _payload(
+                operation="reapply-patches", revision_before=revision_before, changed=False,
+                details={"patches_dir": patch_root.as_posix(), "files": locked_rows},
+                error={"code": "domain_invariant", "message": "Patch conflicts require explicit --replace"},
+            )
+        locked_changed = [
+            str(row["file"])
+            for row in locked_rows
+            if row["status"] == "merged" or (row["status"] == "conflict" and replace_conflicts)
+        ]
+        snapshots = {config_dir / rel: (config_dir / rel).read_bytes() if (config_dir / rel).exists() else None for rel in locked_changed}
+        try:
+            for rel in locked_changed:
+                atomic_write_bytes(config_dir / rel, (patch_root / rel).read_bytes())
+        except OSError as exc:
+            restore_errors = _restore_patch_targets(snapshots)
+            return _payload(
+                operation="reapply-patches", revision_before=revision_before, changed=False,
+                warnings=restore_errors,
+                error={"code": "filesystem_error", "message": f"failed to apply patches: {exc}"},
+            )
+        changed_files = locked_changed
+        rows = locked_rows
+        if clean:
+            shutil.rmtree(patch_root)
     return _payload(
         operation="reapply-patches", revision_before=revision_before, changed=bool(changed_files), files=changed_files,
         revision_after=_maintenance_revision(config_dir, metadata, patch_root),

@@ -55,7 +55,7 @@ REVIEW_DISPOSITION = frozenset(
     }
 )
 AGENT_REDIRECT_DISPOSITION = frozenset()
-AGENT_REVIEW_DISPOSITION = frozenset({"gpd-bibliographer"})
+AGENT_REVIEW_DISPOSITION: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)

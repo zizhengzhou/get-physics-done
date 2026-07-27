@@ -49,7 +49,6 @@ from gpd.core.public_surface_contract import (
     local_cli_install_local_example_command,
     local_cli_permissions_status_command,
     local_cli_permissions_sync_command,
-    local_cli_plan_preflight_command,
     local_cli_resume_command,
     local_cli_resume_recent_command,
     local_cli_unattended_readiness_command,
@@ -483,7 +482,7 @@ def _assert_cost_posture_semantics(output: str) -> None:
     assert _COST_TEST_RUNTIME in output
     assert "review" in output
     assert "runtime defaults" in output
-    assert "tier-1=13, tier-2=10, tier-3=1" in output
+    assert all(tier in output for tier in ("tier-1=12", "tier-2=8", "tier-3=1"))
     assert "Advisory only; counts profile-to-tier assignments" in output
     assert "set-tier-models" in output
 
@@ -2551,7 +2550,8 @@ def test_proof_redteam_skeleton_write_force_overwrites_target(
     assert payload["target_path"] == str(target_path)
     assert len(payload["validation_commands"]) == 1
     assert payload["validation_commands"][0].startswith("gpd validate proof-redteam ")
-    assert payload["validation_commands"][0].replace("\\", "/").endswith("/PROOF-REDTEAM.md")
+    validation_command = payload["validation_commands"][0].rstrip("'\"").replace("\\", "/")
+    assert validation_command.endswith("/PROOF-REDTEAM.md")
     content = target_path.read_text(encoding="utf-8")
     assert content.startswith("---\nstatus: gaps_found")
     assert "Exact claim / theorem text: For every r_0 > 0" in content
@@ -9152,7 +9152,7 @@ def test_validate_return_falls_back_to_project_relative_file_from_nested_cwd(moc
     mock_validate.assert_called_once_with(project_return.resolve())
 
 
-@patch("gpd.core.commands.cmd_apply_return_updates")
+@patch("gpd.core.commands.cmd_apply_return_updates_batch")
 def test_apply_return_updates_uses_project_root_and_project_relative_file_from_nested_cwd(
     mock_apply,
     tmp_path: Path,
@@ -9161,14 +9161,31 @@ def test_apply_return_updates_uses_project_root_and_project_relative_file_from_n
     project_return = project_root / "GPD" / "phases" / "01" / "RETURN.md"
     project_return.parent.mkdir(parents=True, exist_ok=True)
     project_return.write_text("project return\n", encoding="utf-8")
-    mock_result = _cli_model_result({"passed": True, "status": "applied"})
+    mock_result = _cli_model_result(
+        {
+            "passed": True,
+            "status": "applied",
+            "mutated": False,
+            "files_written": [],
+            "errors": [],
+            "warnings": [],
+            "revision_before": "before",
+            "revision_after": "before",
+        }
+    )
     mock_result.passed = True
     mock_apply.return_value = mock_result
 
     result = runner.invoke(app, ["--cwd", str(nested_cwd), "apply-return-updates", "GPD/phases/01/RETURN.md"])
 
     assert result.exit_code == 0, result.output
-    mock_apply.assert_called_once_with(project_root.resolve(), project_return.resolve())
+    mock_apply.assert_called_once_with(
+        project_root.resolve(),
+        [project_return.resolve()],
+        checkpoint_resume_files=[None],
+        dry_run=False,
+        expected_revision=None,
+    )
 
 
 def test_apply_return_updates_threads_checkpoint_resume_file_when_core_accepts_kwarg(tmp_path: Path) -> None:
@@ -9178,15 +9195,35 @@ def test_apply_return_updates_threads_checkpoint_resume_file_when_core_accepts_k
     project_return.write_text("project return\n", encoding="utf-8")
     captured: dict[str, object] = {}
 
-    def fake_apply(cwd: Path, file_path: Path, *, checkpoint_resume_file: str | None = None):
+    def fake_apply(
+        cwd: Path,
+        file_paths: list[Path],
+        *,
+        checkpoint_resume_files: list[str | None],
+        dry_run: bool,
+        expected_revision: str | None,
+    ):
         captured["cwd"] = cwd
-        captured["file_path"] = file_path
-        captured["checkpoint_resume_file"] = checkpoint_resume_file
-        result = _cli_model_result({"passed": True, "status": "checkpoint"})
+        captured["file_paths"] = file_paths
+        captured["checkpoint_resume_files"] = checkpoint_resume_files
+        captured["dry_run"] = dry_run
+        captured["expected_revision"] = expected_revision
+        result = _cli_model_result(
+            {
+                "passed": True,
+                "status": "checkpoint",
+                "mutated": False,
+                "files_written": [],
+                "errors": [],
+                "warnings": [],
+                "revision_before": "before",
+                "revision_after": "before",
+            }
+        )
         result.passed = True
         return result
 
-    with patch("gpd.core.commands.cmd_apply_return_updates", new=fake_apply):
+    with patch("gpd.core.commands.cmd_apply_return_updates_batch", new=fake_apply):
         result = runner.invoke(
             app,
             [
@@ -9202,8 +9239,10 @@ def test_apply_return_updates_threads_checkpoint_resume_file_when_core_accepts_k
     assert result.exit_code == 0, result.output
     assert captured == {
         "cwd": project_root.resolve(),
-        "file_path": project_return.resolve(),
-        "checkpoint_resume_file": "GPD/phases/01/.continue-here.md",
+        "file_paths": [project_return.resolve()],
+        "checkpoint_resume_files": ["GPD/phases/01/.continue-here.md"],
+        "dry_run": False,
+        "expected_revision": None,
     }
 
 

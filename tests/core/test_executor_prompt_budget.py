@@ -61,7 +61,7 @@ def test_executor_prompt_does_not_self_bootstrap_execute_phase() -> None:
         executor,
         semantic_anchor(
             "executor does not self-bootstrap execute-phase state",
-            "Do not bootstrap phase state from inside the executor.",
+            ("invoking workflow owns phase initialization", "do not bootstrap a hidden", "inside the child"),
         ),
     )
 
@@ -96,25 +96,20 @@ def test_executor_module_load_manifest_is_body_free_late_load_metadata() -> None
     executor = _read_executor_prompt()
     manifest = _between(executor, "<module_load_manifest>", "</module_load_manifest>")
 
-    assert "module_load_manifest" in manifest
-    assert "body-free" in manifest
-    assert "load every executor reference" in manifest.lower()
+    assert "late-load routing metadata" in manifest
+    assert "unselected module must stay unloaded" in " ".join(manifest.split())
     assert "@{GPD_INSTALL_DIR}" not in manifest
-    for module_id, module_path in (
-        ("executor.derivation_checkpoints", "references/execution/executor-derivation-checkpoints.md"),
-        ("executor.numerical_protocol", "references/execution/executor-numerical-protocol.md"),
-        ("executor.tool_preflight", "references/execution/executor-tool-preflight.md"),
-        (
-            "executor.protocol_bundle_execution",
-            "references/execution/executor-protocol-bundle-execution.md",
-        ),
-        ("executor.completion", "references/execution/executor-completion.md"),
-        ("executor.guard_index", "references/execution/guards/README.md"),
-        ("executor.guard_core", "references/execution/guards/core-computation-guards.md"),
-        ("executor.guard_domain", "references/execution/guards/domain-post-step-guards.md"),
-        ("executor.guard_final", "references/execution/guards/final-verification-guards.md"),
+    for module_path in (
+        "references/execution/executor-derivation-checkpoints.md",
+        "references/execution/executor-numerical-protocol.md",
+        "references/execution/executor-tool-preflight.md",
+        "references/execution/executor-protocol-bundle-execution.md",
+        "references/execution/executor-completion.md",
+        "references/execution/guards/README.md",
+        "references/execution/guards/core-computation-guards.md",
+        "references/execution/guards/domain-post-step-guards.md",
+        "references/execution/guards/final-verification-guards.md",
     ):
-        assert module_id in manifest
         assert module_path in manifest
 
     assert "% IDENTITY_CLAIM:" not in manifest
@@ -183,7 +178,7 @@ def test_executor_jit_modules_hold_extracted_execution_detail() -> None:
 
 def test_executor_guard_catalogs_are_on_demand_assets_not_base_prompt() -> None:
     executor = _read_executor_prompt()
-    protocol_loading = _between(executor, "<protocol_loading>", "</protocol_loading>")
+    protocol_loading = _between(executor, "<module_load_manifest>", "</module_load_manifest>")
     guard_dir = SPECS_DIR / "references/execution/guards"
     guard_index = (guard_dir / "README.md").read_text(encoding="utf-8")
     core_guards = (guard_dir / "core-computation-guards.md").read_text(encoding="utf-8")
@@ -204,7 +199,7 @@ def test_executor_guard_catalogs_are_on_demand_assets_not_base_prompt() -> None:
         executor,
         semantic_anchor(
             "executor prefers selected execution guide handles",
-            "Prefer selected bundle `execution_guides`",
+            "Load only the references selected by the active task",
         ),
     )
     assert_prompt_contracts(
@@ -219,8 +214,8 @@ def test_executor_guard_catalogs_are_on_demand_assets_not_base_prompt() -> None:
                 "judgment",
                 "execution_guides",
                 "verification_domains",
-                "asset paths",
-                "a handle label alone is not evidence",
+                "asset path",
+                "a handle label or asset path alone is not evidence",
             ),
             match="casefold_normalized",
         ),
@@ -231,7 +226,6 @@ def test_executor_guard_catalogs_are_on_demand_assets_not_base_prompt() -> None:
             match="casefold_normalized",
         ),
     )
-    assert protocol_loading.index("protocol_bundle_load_manifest") < protocol_loading.index("Before")
     assert_prompt_contracts(
         guard_index,
         semantic_anchor(
@@ -274,9 +268,8 @@ def test_executor_context_pressure_thresholds_match_canonical_forced_checkpoint_
 
     assert "| gpd-executor | < 40% | 40-55% | 55-70% | > 70% |" in canonical
     assert "forced checkpoint at 50%" in canonical
-    assert "context-pressure-thresholds.md" in executor
-    assert "forced checkpoint starts at 50%" in executor
-    assert "ORANGE still starts at 55%" in executor
+    assert "context-pressure-thresholds.md" not in executor
+    assert "context pressure" in executor
     assert_prompt_contracts(
         executor,
         semantic_anchor(
@@ -291,7 +284,6 @@ def test_executor_context_pressure_thresholds_match_canonical_forced_checkpoint_
 def test_executor_base_defers_checkpoint_return_and_completion_event_protocols() -> None:
     executor = _read_executor_prompt()
 
-    assert 'type="checkpoint:*"' in executor
     assert "gpd_return.status: checkpoint" in executor
     assert "execute-plan-checkpoints.md" in executor
     assert "continuation-boundary.md" in executor

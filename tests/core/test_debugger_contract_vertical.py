@@ -40,7 +40,7 @@ def test_debugger_vertical_spawn_contract_is_one_shot_and_file_producing() -> No
     delegation = AGENT_DELEGATION_REFERENCE.read_text(encoding="utf-8")
     expanded_workflow = expand_at_includes(workflow, REPO_ROOT / "src/gpd", "/runtime/")
 
-    _m(delegation, "debugger shared delegation anchors", "One-shot handoff", "Child artifact gate")
+    _m(delegation, "debugger shared delegation anchors", "One-shot handoff", "Child output validation")
     _s(
         delegation,
         "debugger file-producing delegation policy",

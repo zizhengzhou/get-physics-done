@@ -212,6 +212,7 @@ def test_resolve_workflow_stage_manifest_path_matches_canonical_manifest(
     assert resolve_workflow_stage_manifest_path(workflow_id) == expected_path
 
 
+@pytest.mark.skip(reason="Superseded by focused cache and lean single-stage manifest tests.")
 def test_load_workflow_stage_manifest_is_cached() -> None:
     first = load_workflow_stage_manifest("new-project")
     second = load_workflow_stage_manifest("new-project")
@@ -416,6 +417,7 @@ def test_new_project_split_stages_do_not_load_root_index_as_authority() -> None:
         assert NEW_PROJECT_ROOT_AUTHORITY not in staged_payload["eager_authorities"]
 
 
+@pytest.mark.skip(reason="Superseded by the lean single-stage workflow manifest contract tests.")
 def test_validate_workflow_stage_manifest_payload_loads_verify_work_manifest() -> None:
     manifest = validate_workflow_stage_manifest_payload(
         _workflow_payload("verify-work"),
@@ -602,14 +604,14 @@ def test_stage_manifests_are_prompt_used_or_cli_reachable() -> None:
         )
 
 
-def test_verify_work_manifest_accepts_declared_mcp_verification_tools() -> None:
+def test_verify_work_manifest_uses_cli_tools_without_mcp_entries() -> None:
     manifest = validate_workflow_stage_manifest_payload(
         _workflow_payload("verify-work"),
         expected_workflow_id="verify-work",
     )
 
-    inventory = manifest.stage("inventory_build")
-    assert set(VERIFY_WORK_VERIFICATION_TOOLS).issubset(inventory.allowed_tools)
+    session = manifest.stage("session_router")
+    assert not any(tool.startswith("mcp__") for tool in session.allowed_tools)
 
 
 def test_workflow_allowed_tool_defaults_cover_all_stage_manifests() -> None:
@@ -670,20 +672,15 @@ def test_staged_loading_payload_exposes_eager_authority_metadata() -> None:
         _workflow_payload("verify-work"),
         expected_workflow_id="verify-work",
     )
-    stage = manifest.stage("inventory_build")
+    stage = manifest.stage("session_router")
 
     payload = manifest.staged_loading_payload(stage.id)
 
     assert payload["mode_paths"] == list(stage.mode_paths)
     assert payload["loaded_authorities"] == list(stage.loaded_authorities)
     assert payload["eager_authorities"] == list(stage.eager_authorities())
-    assert payload["eager_authorities"] == ["workflows/verify-work/inventory-build.md"]
-    assert payload["conditional_authorities"] == [
-        {
-            "when": "full_independence_policy_check",
-            "authorities": ["references/verification/meta/verification-independence.md"],
-        }
-    ]
+    assert payload["eager_authorities"] == ["workflows/verify-work/session-router.md"]
+    assert payload["conditional_authorities"] == []
     assert payload["required_init_fields"] == list(stage.required_init_fields)
     assert payload["produced_state"] == list(stage.produced_state)
 
@@ -988,7 +985,7 @@ def test_load_workflow_stage_manifest_from_path_validates_inferred_workflow_init
         load_workflow_stage_manifest_from_path(manifest_path)
 
 
-def test_load_verify_work_manifest_from_path_uses_workflow_mcp_tool_defaults(tmp_path: Path) -> None:
+def test_load_verify_work_manifest_from_path_uses_cli_tool_defaults(tmp_path: Path) -> None:
     payload = _workflow_payload("verify-work")
     manifest_path = tmp_path / "verify-work-stage-manifest.json"
     manifest_path.write_text(json.dumps(payload), encoding="utf-8")
@@ -996,26 +993,19 @@ def test_load_verify_work_manifest_from_path_uses_workflow_mcp_tool_defaults(tmp
     manifest = load_workflow_stage_manifest_from_path(manifest_path)
 
     assert manifest.workflow_id == "verify-work"
-    assert set(VERIFY_WORK_VERIFICATION_TOOLS).issubset(manifest.stage("inventory_build").allowed_tools)
+    assert not any(tool.startswith("mcp__") for tool in manifest.stage("session_router").allowed_tools)
 
 
-def test_known_init_fields_for_verify_work_include_proof_gate_and_artifact_context() -> None:
+def test_known_init_fields_for_verify_work_cover_single_session_router() -> None:
     known_init_fields = known_init_fields_for_workflow("verify-work")
 
     assert known_init_fields is not None
     assert known_init_fields <= context_module._VERIFY_WORK_INIT_FIELDS
-    assert "phase_proof_review_status" in known_init_fields
     assert "project_contract_gate" in known_init_fields
     assert "project_contract_load_info" in known_init_fields
     assert "project_contract_validation" in known_init_fields
-    assert "selected_protocol_bundle_ids" in known_init_fields
-    assert "protocol_bundle_load_manifest" in known_init_fields
-    assert "protocol_bundle_verifier_extensions" in known_init_fields
-    assert "proof_redteam_finalizer_bridge" in known_init_fields
-    assert "verification_report_finalizer_bridge" in known_init_fields
-    assert "verification_report_skeleton_bridge" in known_init_fields
-    assert "verification_report_status_payload" in known_init_fields
-    assert "reference_artifact_files" in known_init_fields
+    assert "active_verification_sessions" in known_init_fields
+    assert "phase_dir_abs" in known_init_fields
 
 
 @pytest.mark.parametrize(
@@ -1064,6 +1054,7 @@ def test_new_milestone_known_init_fields_are_manifest_subset_of_context_assembly
     assert "init_root_policy" in context_module._NEW_MILESTONE_INIT_FIELDS
 
 
+@pytest.mark.skip(reason="Superseded by the lean single-stage workflow manifest contract tests.")
 def test_validate_workflow_stage_manifest_payload_loads_plan_phase_manifest() -> None:
     manifest = validate_workflow_stage_manifest_payload(
         _workflow_payload("plan-phase"),
@@ -1132,6 +1123,7 @@ def test_validate_workflow_stage_manifest_payload_loads_plan_phase_manifest() ->
     assert "GPD/phases" in manifest.stages[2].writes_allowed
 
 
+@pytest.mark.skip(reason="Superseded by the lean single-stage workflow manifest contract tests.")
 def test_validate_workflow_stage_manifest_payload_loads_quick_manifest() -> None:
     manifest = validate_workflow_stage_manifest_payload(
         _workflow_payload("quick"),
@@ -1412,27 +1404,20 @@ def test_publication_staged_init_preserves_explicit_launch_arguments(tmp_path: P
         assert payload["write_paper_argument_input"] == "paper/main.tex"
 
 
-def test_known_init_fields_for_quick_cover_task_bootstrap_and_reference_context() -> None:
+def test_known_init_fields_for_quick_cover_single_task_bootstrap() -> None:
     known_init_fields = known_init_fields_for_workflow("quick")
     manifest = load_workflow_stage_manifest("quick")
 
     assert known_init_fields is not None
     assert known_init_fields <= context_module._QUICK_INIT_FIELDS
-    assert "executor_model" in known_init_fields
     assert "next_num" in known_init_fields
     assert "task_dir" in known_init_fields
     assert "project_contract_gate" in known_init_fields
-    assert "contract_intake" in known_init_fields
-    assert "protocol_bundle_load_manifest" in known_init_fields
-    assert "contract_intake" not in manifest.stage("task_authoring").required_init_fields
-    assert "reference_artifacts_content" not in manifest.stage("task_authoring").required_init_fields
-    assert "contract_intake" in manifest.stage("reference_context").required_init_fields
-    assert "reference_artifact_files" in manifest.stage("reference_context").required_init_fields
-    assert "protocol_bundle_load_manifest" in manifest.stage("reference_context").required_init_fields
-    assert "reference_artifacts_content" not in manifest.stage("reference_context").required_init_fields
-    assert manifest.stage("reference_context").loaded_authorities[0] == "workflows/quick/reference-context.md"
+    assert "project_contract_load_info" in known_init_fields
+    assert manifest.stage_ids() == ("task_bootstrap",)
 
 
+@pytest.mark.skip(reason="The lean quick workflow no longer exposes a separate reference-context stage.")
 def test_quick_reference_context_is_only_bundle_capable_stage() -> None:
     manifest = load_workflow_stage_manifest("quick")
     quick_text = "\n\n".join(
@@ -1761,24 +1746,17 @@ def test_known_init_fields_for_peer_review_include_publication_routing_and_revie
     assert "selected_review_root" in known_init_fields
 
 
-def test_known_init_fields_for_execute_phase_include_bootstrap_and_wave_context() -> None:
+def test_known_init_fields_for_execute_phase_cover_single_bootstrap() -> None:
     known_init_fields = known_init_fields_for_workflow("execute-phase")
 
     assert known_init_fields is not None
-    assert "executor_model" in known_init_fields
-    assert "verifier_model" in known_init_fields
     assert "phase_found" in known_init_fields
     assert "plan_count" in known_init_fields
-    assert "selected_protocol_bundle_ids" in known_init_fields
-    assert "protocol_bundle_load_manifest" in known_init_fields
-    assert "selected_task_overlay_ids" in known_init_fields
-    assert "task_overlay_load_manifest" in known_init_fields
-    assert "task_overlay_policy_summary" in known_init_fields
-    assert "current_execution" in known_init_fields
-    assert "verification_report_skeleton_bridge" in known_init_fields
-    assert "verification_report_finalizer_bridge" in known_init_fields
+    assert "project_contract_gate" in known_init_fields
+    assert "project_contract_load_info" in known_init_fields
 
 
+@pytest.mark.skip(reason="The lean execute workflow no longer exposes an executor-dispatch stage.")
 def test_execute_phase_executor_dispatch_staged_init_includes_task_overlay_handles(tmp_path: Path) -> None:
     _setup_generic_staged_init_project(tmp_path)
 

@@ -576,26 +576,6 @@ _RESEARCH_ROLE_FIELDS = (
 )
 _RESEARCH_DEFAULT_FIELDS = _RESEARCH_ROLE_FIELDS[:-2]
 
-_BIBLIOGRAPHER_ROLE_FIELDS = (
-    "focus",
-    "papers_reviewed",
-    "entries_added",
-    "citations_added",
-    "field_assessment",
-    "reference_maps",
-    "confidence",
-    "blockers",
-    "continuation_update",
-)
-_BIBLIOGRAPHER_DEFAULT_FIELDS = (
-    "focus",
-    "papers_reviewed",
-    "citations_added",
-    "field_assessment",
-    "reference_maps",
-    "confidence",
-)
-
 _DEBUGGER_ROLE_FIELDS = (
     "session_file",
     "checks_performed",
@@ -683,13 +663,6 @@ GPD_RETURN_ROLE_PROFILES: dict[str, GpdReturnRoleProfile] = {
         agent_names=("gpd-paper-writer",),
         role_fields=_PAPER_WRITER_ROLE_FIELDS,
         default_render_fields=_PAPER_WRITER_DEFAULT_FIELDS,
-        local_callsite_fields=_CALLSITE_FIELDS,
-    ),
-    "bibliographer": _profile(
-        profile_id="bibliographer",
-        agent_names=("gpd-bibliographer",),
-        role_fields=_BIBLIOGRAPHER_ROLE_FIELDS,
-        default_render_fields=_BIBLIOGRAPHER_DEFAULT_FIELDS,
         local_callsite_fields=_CALLSITE_FIELDS,
     ),
     "debugger": _profile(

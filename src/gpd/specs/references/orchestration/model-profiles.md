@@ -32,7 +32,6 @@ If no override is configured for the active runtime, `gpd resolve-model` returns
 | gpd-consistency-checker  | tier-1        | tier-2      | tier-2        | tier-1   | tier-2          |
 | gpd-paper-writer         | tier-1        | tier-2      | tier-2        | tier-2   | tier-1          |
 | gpd-literature-reviewer  | tier-1        | tier-2      | tier-1        | tier-2   | tier-2          |
-| gpd-bibliographer        | tier-2        | tier-3      | tier-3        | tier-2   | tier-1          |
 | gpd-review-reader        | tier-2        | tier-2      | tier-2        | tier-2   | tier-2          |
 | gpd-review-literature    | tier-1        | tier-2      | tier-1        | tier-1   | tier-2          |
 | gpd-review-math          | tier-1        | tier-1      | tier-2        | tier-1   | tier-1          |
@@ -165,7 +164,7 @@ Profiles affect agent behavior, not just model selection. When a profile is acti
 | **review**        | Critical review. Evaluates the strength of evidence for each claim in the literature. Identifies papers with weak methodology, unchecked assumptions, or results that have not been independently reproduced. |
 | **paper-writing** | Citation-completeness review. Ensures all relevant prior work is identified for proper attribution. Focuses on what must be cited vs what is useful context. Identifies the key 5-10 references to discuss in detail. |
 
-### gpd-bibliographer
+### Current-thread citation verification
 
 | Profile           | Behavioral Change                                                                                                                                                                      |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

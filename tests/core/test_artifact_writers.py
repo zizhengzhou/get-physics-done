@@ -226,4 +226,4 @@ def test_write_payload_builders_preserve_paths_refs_and_validation_commands(tmp_
     assert proof_payload["written"] is False
     assert proof_payload["target_path"] == str(proof_target)
     assert proof_payload["error"] == "failed to write target atomically: disk full"
-    assert proof_payload["validation_commands"] == [f"gpd validate proof-redteam {proof_target}"]
+    assert proof_payload["validation_commands"] == [f"gpd validate proof-redteam '{proof_target}'"]

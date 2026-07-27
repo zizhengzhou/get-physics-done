@@ -9,6 +9,14 @@ from pathlib import Path
 import pytest
 import yaml
 
+from gpd.core.child_output import (
+    ChildOutputApplicator,
+    ChildOutputArtifact,
+    ChildOutputCheck,
+    ChildOutputFreshness,
+    child_output_check_from_payload,
+    parse_child_output_check_markdown,
+)
 from gpd.core.child_output_check_snippets import (
     CombinedChildOutputCheck,
     combined_child_output_check_from_payload,
@@ -18,14 +26,6 @@ from gpd.core.child_output_check_snippets import (
     parse_combined_child_output_check_markdown,
     render_child_output_check_inline_summary,
     render_child_output_check_markdown,
-)
-from gpd.core.child_output import (
-    ChildOutputApplicator,
-    ChildOutputArtifact,
-    ChildOutputFreshness,
-    ChildOutputCheck,
-    child_output_check_from_payload,
-    parse_child_output_check_markdown,
 )
 from gpd.core.handoff_artifacts import HandoffFailureClass
 
@@ -214,7 +214,6 @@ _EXPECTED_WORKFLOW_CHILD_GATE_SOURCES = {
     "verify_work_proof_critic": "verify-work/phase-bootstrap.md",
     "verify_work_verifier_report": "verify-work/inventory-build.md",
     "wave_executor_plan_result": "execute-phase/wave-return-checkpoint.md",
-    "write_paper_bibliographer": "write-paper/consistency-references.md",
     "write_paper_response_pair": "write-paper/publication-review-finalization.md",
     "write_paper_section_writer": "write-paper/authoring.md",
 }
@@ -258,7 +257,6 @@ _EXPECTED_WORKFLOW_CHILD_GATE_ROLE_PROFILE = {
     "verify_work_proof_critic": ("gpd-check-proof", "verifier"),
     "verify_work_verifier_report": ("gpd-verifier", "verifier"),
     "wave_executor_plan_result": ("gpd-executor", "executor"),
-    "write_paper_bibliographer": ("gpd-bibliographer", "bibliographer"),
     "write_paper_response_pair": ("gpd-paper-writer", "paper_writer"),
     "write_paper_section_writer": ("gpd-paper-writer", "paper_writer"),
 }
@@ -310,12 +308,6 @@ _EXPECTED_WORKFLOW_CHILD_GATE_ARTIFACTS = {
     "verify_work_proof_critic": (("${PHASE_DIR_ABS}/${phase_number}-PROOF-REDTEAM.md", "path", True, True),),
     "verify_work_verifier_report": (("${PHASE_DIR_ABS}/${phase_number}-VERIFICATION.md", "path", True, True),),
     "wave_executor_plan_result": (("${SUMMARY_FILE}", "path", True, True),),
-    "write_paper_bibliographer": (
-        ("${PAPER_DIR}/CITATION-AUDIT.md", "path", True, True),
-        ("GPD/references-status.json", "path", True, True),
-        ("{ACTIVE_BIBLIOGRAPHY_PATH} only when changed", "path", True, True),
-        ("${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json after paper-build refresh", "path", True, True),
-    ),
     "write_paper_response_pair": (
         ("${selected_publication_root}/AUTHOR-RESPONSE{round_suffix}.md", "path", True, True),
         ("${selected_review_root}/REFEREE_RESPONSE{round_suffix}.md", "path", True, True),
@@ -346,7 +338,6 @@ _EXPECTED_WORKFLOW_CHILD_GATE_ROOTS = {
     "verify_work_proof_critic": ("${PHASE_DIR_ABS}",),
     "verify_work_verifier_report": ("${PHASE_DIR_ABS}",),
     "wave_executor_plan_result": ("{phase_dir}",),
-    "write_paper_bibliographer": ("${PAPER_DIR}", "GPD"),
     "write_paper_response_pair": ("${selected_publication_root}", "${selected_review_root}"),
     "write_paper_section_writer": ("${PAPER_DIR}",),
 }
@@ -374,7 +365,6 @@ _EXPECTED_WORKFLOW_CHILD_GATE_FRESHNESS_MARKERS = {
     "verify_work_proof_critic": "$PROOF_HANDOFF_STARTED_AT",
     "verify_work_verifier_report": "$VERIFIER_HANDOFF_STARTED_AT",
     "wave_executor_plan_result": "$EXECUTOR_HANDOFF_STARTED_AT",
-    "write_paper_bibliographer": "$BIBLIO_HANDOFF_STARTED_AT",
     "write_paper_response_pair": "$RESPONSE_HANDOFF_STARTED_AT",
     "write_paper_section_writer": "$SECTION_WRITER_HANDOFF_STARTED_AT",
 }
@@ -402,7 +392,6 @@ _EXPECTED_WORKFLOW_CHILD_GATE_VALIDATOR_COUNTS = {
     "verify_work_proof_critic": 3,
     "verify_work_verifier_report": 4,
     "wave_executor_plan_result": 4,
-    "write_paper_bibliographer": 3,
     "write_paper_response_pair": 2,
     "write_paper_section_writer": 3,
 }
@@ -439,7 +428,6 @@ _EXPECTED_WORKFLOW_CHILD_GATE_APPLICATORS = {
     "verify_work_proof_critic": ("none", False),
     "verify_work_verifier_report": ("sync_verifier_output only after tuple passes", False),
     "wave_executor_plan_result": ("gpd --raw apply-return-updates ${SUMMARY_FILE}", True),
-    "write_paper_bibliographer": ("none", False),
     "write_paper_response_pair": ("none", False),
     "write_paper_section_writer": ("none", False),
 }

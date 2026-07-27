@@ -6,7 +6,12 @@ import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from gpd.core.child_output import ChildOutputArtifact, ChildOutputCheck, parse_child_output_check_markdown, validate_child_output
+from gpd.core.child_output import (
+    ChildOutputArtifact,
+    ChildOutputCheck,
+    parse_child_output_check_markdown,
+    validate_child_output,
+)
 from gpd.core.return_skeleton import build_gpd_return_skeleton
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

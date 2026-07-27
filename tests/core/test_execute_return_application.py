@@ -40,9 +40,9 @@ def test_execute_phase_keeps_artifact_acceptance_root_owned_without_auto_proof_g
 
     assert "proof_redteam_gate" not in text
     assert "gpd-check-proof" not in text
-    assert "validate returned files and scientific claims before accepting them" in " ".join(text.split())
+    assert "Validate returned files and claims before acceptance" in " ".join(text.split())
     assert "apply-return-updates" in text
-    assert "Root alone performs the resulting shared-state write" in text
+    assert "Root alone writes shared state and Git" in text
 
 
 def test_execute_plan_update_current_position_uses_canonical_applicator() -> None:

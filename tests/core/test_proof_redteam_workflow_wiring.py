@@ -199,7 +199,7 @@ def test_quick_publication_and_settings_surfaces_block_proof_bypass() -> None:
     peer_review_raw = _peer_review_stage_text()
     settings = _read("settings.md")
 
-    _assert_semantic(quick, "quick promotes proof-bearing work", "Promote proof-bearing", "Choose a proof, math")
+    _assert_semantic(quick, "quick promotes proof-bearing work", "Promote proof", "Choose a proof, math")
 
     _assert_semantic(
         write_paper,
@@ -324,8 +324,7 @@ def test_proof_obligation_detection_distinguishes_generic_manuscript_claims() ->
     _assert_semantic(
         quick,
         "quick reroute distinguishes generic claims from proof obligations",
-        "generic use of the word \"claim\"",
-        "not proof-bearing by itself",
-        "explicit theorem, lemma, proposition, proof obligation",
-        "hypothesis-to-conclusion structure",
+        "Treat work as proof-bearing only",
+        "theorem, lemma, proposition, proof",
+        "hypothesis-to-conclusion form",
     )

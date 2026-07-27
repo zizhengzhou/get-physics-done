@@ -6,7 +6,7 @@ The repository graph below is checked in because graph guardrail tests read it d
 
 Default `uv run pytest` runs the full checked-in suite, and `uv run pytest -q` does the same with quieter output. Both inherit `-n auto --dist=worksteal` from `pyproject.toml`. For local full-suite runs, `tests/conftest.py` raises xdist auto-worker selection toward the current CI shard fanout without changing collection. For serial debugging, override that default explicitly with `uv run pytest -n 0`.
 
-The 180 second full-suite shard budget is enforced per CI pytest shard; the 10 minute job timeout remains the outer failure boundary. Shard target resolution has its own 3 minute timeout and logs elapsed seconds before pytest starts, git inventory calls have a 30 second timeout, and each collect-only subprocess has a 150 second timeout. Shard target resolution collects only the requested category. In-process repeated resolutions reuse the same immutable collection result, while CI matrix jobs stay isolated and do not share collection state across jobs. For a focused smoke pass, run `uv run pytest -n 0 tests/core/test_contract_schema_prompt_parity.py tests/core/test_review_contract_prompt_visibility.py tests/core/test_verifier_prompt_contract_visibility.py tests/core/test_verification_surface_alignment_regressions.py -q`.
+The 180 second full-suite shard budget is enforced per CI pytest shard; the 10 minute job timeout remains the outer failure boundary. Shard target resolution has its own 3 minute timeout and logs elapsed seconds before pytest starts, git inventory calls have a 30 second timeout, and each collect-only subprocess has a 150 second timeout. Shard target resolution collects only the requested category. In-process repeated resolutions reuse the same immutable collection result, while CI matrix jobs stay isolated and do not share collection state across jobs. For a focused smoke pass, run `uv run pytest -n 0 tests/test_runtime_abstraction_boundaries.py tests/core/test_contract_schema_prompt_parity.py tests/core/test_review_contract_prompt_visibility.py tests/core/test_verifier_prompt_contract_visibility.py tests/core/test_verification_surface_alignment_regressions.py -q`.
 
 The GitHub Actions workflow runs that same full suite as category-named runtime-informed shards: `root 1/9` through `root 9/9`, `adapters 1/2` through `adapters 2/2`, `hooks 1/2` through `hooks 2/2`, and `core 1/5` through `core 5/5`. `tests/ci_sharding.py` weights files by collected test counts, boosts root modules that have been slow on GitHub Actions, splits known hotspot modules such as `tests/test_runtime_cli.py`, `tests/test_registry.py`, `tests/test_update_workflow.py`, and `tests/hooks/test_runtime_detect.py`, and greedily rebalances those work units inside each category while pytest keeps the default work-stealing parallelism policy.
 
@@ -33,7 +33,7 @@ It covers:
 <!-- repo-graph-scope:start -->
 
 - `src/gpd/commands/*.md`: `72`
-- `src/gpd/agents/*.md`: `22`
+- `src/gpd/agents/*.md`: `21`
 - `src/gpd/specs/workflows/*.md`: `73`
 - `src/gpd/specs/templates/**/*.md`: `81`
 - `src/gpd/specs/references/**/*.md`: `242`
@@ -555,16 +555,10 @@ flowchart TD
 - `src/gpd/commands/map-research.md -> src/gpd/agents/gpd-research-mapper.md`
   `spawn`
 
-- `src/gpd/commands/plan-phase.md -> src/gpd/agents/{gpd-planner,gpd-plan-checker}.md`
-  `spawn`
-
-- `src/gpd/commands/quick.md -> src/gpd/agents/{gpd-planner,gpd-executor}.md`
-  `spawn`
-
 - `src/gpd/commands/research-phase.md -> src/gpd/agents/gpd-phase-researcher.md`
   `spawn`
 
-- `src/gpd/commands/write-paper.md -> src/gpd/agents/{gpd-paper-writer,gpd-bibliographer,gpd-review-reader,gpd-review-literature,gpd-review-math,gpd-review-physics,gpd-review-significance,gpd-referee}.md`
+- `src/gpd/commands/write-paper.md -> src/gpd/agents/{gpd-paper-writer,gpd-review-reader,gpd-review-literature,gpd-review-math,gpd-review-physics,gpd-review-significance,gpd-referee}.md`
   `spawn`
 
 - `src/gpd/commands/write-paper.md -> gpd paper-build paper/PAPER-CONFIG.json`
@@ -659,19 +653,19 @@ flowchart TD
 - `src/gpd/agents/gpd-planner.md -> src/gpd/specs/templates/planner-subagent-prompt.md`
   `include`
 
-- `src/gpd/agents/{gpd-bibliographer,gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-experiment-designer,gpd-literature-reviewer,gpd-notation-coordinator,gpd-paper-writer,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-project-researcher,gpd-referee,gpd-roadmapper,gpd-research-mapper,gpd-verifier}.md -> src/gpd/specs/references/shared/shared-protocols.md`
+- `src/gpd/agents/{gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-experiment-designer,gpd-literature-reviewer,gpd-notation-coordinator,gpd-paper-writer,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-project-researcher,gpd-referee,gpd-roadmapper,gpd-research-mapper,gpd-verifier}.md -> src/gpd/specs/references/shared/shared-protocols.md`
   `include`
 
 - `src/gpd/agents/{gpd-review-reader,gpd-review-literature,gpd-review-math,gpd-check-proof,gpd-review-physics,gpd-review-significance}.md -> src/gpd/specs/references/shared/shared-protocols.md`
   `include`
 
-- `src/gpd/agents/{gpd-bibliographer,gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-experiment-designer,gpd-literature-reviewer,gpd-notation-coordinator,gpd-paper-writer,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-project-researcher,gpd-referee,gpd-roadmapper,gpd-research-mapper}.md -> src/gpd/specs/references/orchestration/agent-infrastructure.md`
+- `src/gpd/agents/{gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-experiment-designer,gpd-literature-reviewer,gpd-notation-coordinator,gpd-paper-writer,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-project-researcher,gpd-referee,gpd-roadmapper,gpd-research-mapper}.md -> src/gpd/specs/references/orchestration/agent-infrastructure.md`
   `include`
 
 - `src/gpd/agents/{gpd-review-reader,gpd-review-literature,gpd-check-proof,gpd-review-significance}.md -> src/gpd/specs/references/orchestration/agent-infrastructure.md`
   `include`
 
-- `src/gpd/agents/{gpd-bibliographer,gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-referee,gpd-research-mapper,gpd-verifier}.md -> src/gpd/specs/references/physics-subfields.md`
+- `src/gpd/agents/{gpd-consistency-checker,gpd-debugger,gpd-executor,gpd-phase-researcher,gpd-plan-checker,gpd-planner,gpd-referee,gpd-research-mapper,gpd-verifier}.md -> src/gpd/specs/references/physics-subfields.md`
   `include`
 
 - `src/gpd/agents/{gpd-review-math,gpd-check-proof,gpd-review-physics}.md -> src/gpd/specs/references/physics-subfields.md`
@@ -683,7 +677,7 @@ flowchart TD
 - `src/gpd/agents/{gpd-review-math,gpd-check-proof,gpd-review-physics}.md -> src/gpd/specs/references/verification/core/verification-core.md`
   `include`
 
-- `src/gpd/agents/{gpd-bibliographer,gpd-paper-writer,gpd-referee}.md -> src/gpd/specs/references/publication/publication-pipeline-modes.md`
+- `src/gpd/agents/{gpd-paper-writer,gpd-referee}.md -> src/gpd/specs/references/publication/publication-pipeline-modes.md`
   `include`
 
 - `src/gpd/agents/{gpd-review-literature,gpd-review-significance}.md -> src/gpd/specs/references/publication/publication-pipeline-modes.md`
@@ -696,9 +690,6 @@ flowchart TD
   `include`
 
 - `src/gpd/agents/{gpd-consistency-checker,gpd-debugger,gpd-executor}.md -> src/gpd/specs/references/shared/cross-project-patterns.md`
-  `include`
-
-- `src/gpd/agents/gpd-bibliographer.md -> src/gpd/specs/{templates/notation-glossary.md,references/publication/bibtex-standards.md}`
   `include`
 
 - `src/gpd/agents/gpd-consistency-checker.md -> src/gpd/specs/{references/examples/contradiction-resolution-example.md,references/verification/meta/verification-hierarchy-mapping.md,templates/uncertainty-budget.md,templates/conventions.md}`
@@ -814,9 +805,6 @@ flowchart TD
   `conditional-spawn`
   Gap-closure branch, not unconditional base flow.
 
-- `src/gpd/specs/workflows/verify-work.md -> src/gpd/agents/gpd-plan-checker.md`
-  `conditional-spawn`
-
 - `src/gpd/specs/workflows/error-propagation.md -> src/gpd/specs/references/protocols/error-propagation-protocol.md`
   `include`
 
@@ -827,9 +815,6 @@ flowchart TD
   `include`
 
 - `src/gpd/specs/workflows/write-paper.md -> src/gpd/agents/gpd-paper-writer.md`
-  `spawn`
-
-- `src/gpd/specs/workflows/write-paper.md -> src/gpd/agents/gpd-bibliographer.md`
   `spawn`
 
 - `src/gpd/specs/workflows/write-paper.md -> src/gpd/agents/{gpd-review-reader,gpd-review-literature,gpd-review-math,gpd-review-physics,gpd-review-significance,gpd-referee}.md`
@@ -889,12 +874,6 @@ flowchart TD
 - `src/gpd/specs/workflows/validate-conventions.md -> src/gpd/agents/gpd-consistency-checker.md`
   `spawn`
 
-- `src/gpd/specs/workflows/quick.md -> src/gpd/agents/gpd-planner.md`
-  `spawn`
-
-- `src/gpd/specs/workflows/quick.md -> src/gpd/agents/gpd-executor.md`
-  `spawn`
-
 - `src/gpd/specs/workflows/new-project.md -> src/gpd/specs/templates/project.md`
   `include`
 
@@ -938,9 +917,6 @@ flowchart TD
   `selector-input`
 
 - `src/gpd/specs/workflows/map-research.md -> src/gpd/agents/gpd-research-mapper.md`
-  `spawn`
-
-- `src/gpd/specs/workflows/literature-review.md -> src/gpd/agents/gpd-bibliographer.md`
   `spawn`
 
 - `src/gpd/specs/workflows/parameter-sweep.md -> src/gpd/specs/{workflows/execute-plan.md,templates/summary.md}`

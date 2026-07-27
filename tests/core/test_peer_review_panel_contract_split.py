@@ -71,7 +71,7 @@ def test_peer_review_panel_contract_is_compact_index_and_playbook_is_lazy_rubric
     assert "Journal Calibration" not in contract
 
     assert "# Peer Review Panel Playbook" in playbook
-    assert "Recommendation Guardrails" in playbook
+    assert "Recommendation Criteria" in playbook
     assert "Claim Discipline" in playbook
     assert "Journal Calibration" in playbook
     assert "does not define artifact schemas" in playbook

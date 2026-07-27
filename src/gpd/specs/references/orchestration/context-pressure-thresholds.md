@@ -26,7 +26,7 @@ Agents override defaults based on their context consumption patterns. Agents tha
 | gpd-review-physics | < 35% | 35-50% | 50-60% | > 60% | physical claim cluster | Focus on regime-of-validity and claim-support tables rather than full derivation history |
 | gpd-review-significance | < 35% | 35-50% | 50-60% | > 60% | venue-fit dimension | Compare contribution vs venue bar explicitly; avoid retaining unnecessary derivation detail |
 | gpd-referee | < 40% | 40-50% | 50-65% | > 65% | evaluation dimension | Start with 5 critical dimensions, expand if budget allows |
-| gpd-bibliographer | < 40% | 40-55% | 55-70% | > 70% | reference verification | Each reference verified ~1-2%; batch verifications |
+| Current-thread citation verification | < 40% | 40-55% | 55-70% | > 70% | reference verification | Each reference verified ~1-2%; batch verifications |
 | gpd-experiment-designer | < 40% | 40-55% | 55-70% | > 70% | design section | Standard consumption pattern |
 | gpd-paper-writer | < 40% | 40-55% | 55-65% | > 65% | paper section | Each section ~5-10%; focus on assigned sections only |
 | gpd-roadmapper | < 40% | 40-60% | 60-75% | > 75% | phase design | Standard consumption; for 8+ phases use concise descriptions |
@@ -42,7 +42,7 @@ Three clusters based on how aggressively agents must manage context:
 - consistency-checker, debugger, literature-reviewer, phase-researcher, project-researcher, planner, plan-checker
 
 **Standard (GREEN < 40%):** Agents with typical read/write patterns.
-- executor, referee, bibliographer, experiment-designer, paper-writer, roadmapper, research-mapper
+- executor, referee, experiment-designer, paper-writer, roadmapper, research-mapper
 
 **Lenient (GREEN 40-45%):** Agents that produce short outputs or work with focused inputs.
 - notation-coordinator

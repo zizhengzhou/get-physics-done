@@ -52,7 +52,7 @@ Explore and adaptive modes widen comparison and tangent surfacing, but they do *
 | **exploit** | Full relevant universal verification plus every required contract-aware check, with STRICTER thresholds. Require INDEPENDENTLY CONFIRMED for all key results (even in non-deep-theory profiles). Publication-grade rigor because the approach is assumed correct — errors are in execution, not methodology. |
 | **adaptive** | Keep the same contract-critical floor at all times. Use explore-style skepticism until prior decisive evidence or an explicit approach lock exists, then narrow only optional breadth and apply exploit-style strictness to the locked method. |
 
-### gpd-bibliographer
+### Current-thread citation verification
 
 | Mode | Behavior |
 |---|---|

@@ -23,8 +23,8 @@ def test_plan_phase_command_stays_thin_and_has_no_planner_binding() -> None:
     assert metrics.expanded_char_count < 8_000
     assert "@{GPD_INSTALL_DIR}/workflows/plan-phase/phase-bootstrap.md" in command_text
     assert "agent" not in metadata
-    assert "Do not\ninvoke a planner" in command_text
-    assert "final user approval" in command_text
+    assert "do not invoke a planner" in command_text
+    assert "user\napproval" in command_text
 
     expanded = expanded_prompt_text(COMMAND, src_root=SOURCE_ROOT, path_prefix="/runtime/")
     assert "templates/planner-subagent-prompt.md" not in expanded

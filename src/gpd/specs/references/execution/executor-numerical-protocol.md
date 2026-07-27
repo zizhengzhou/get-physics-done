@@ -66,7 +66,7 @@ Never silently replace `NaN` or `Inf`, ignore numerical exceptions, skip failed 
 
 Before using a numerical benchmark value as ground truth:
 
-1. Mark it `[UNVERIFIED - training data]` unless it comes from an already verified file, bibliographer output, verifier output, or cited source in the workspace.
+1. Mark it `[UNVERIFIED - training data]` unless it comes from an already verified file, evidence record, verifier output, or cited source in the workspace.
 2. Record claimed source, exact value, units, uncertainty, and convention.
 3. Prefer authoritative sources for downstream verification: PDG for particle physics, NIST CODATA for constants, DLMF for special functions, and explicit review articles.
 4. Reduce confidence by one level for any result that depends on an unverified benchmark.

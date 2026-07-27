@@ -168,15 +168,15 @@ def test_sync_state_workflow_has_fail_closed_bad_backup_branch() -> None:
         branch_lower,
         machine_exact(
             "bad-backup branch keeps repair-sync prohibition exact",
-            "no `state repair-sync`",
+            "do not run `state repair-sync`",
             owner="sync-state staged contract",
             rationale="bad backup recovery must not run repair-sync",
         ),
         semantic_anchor(
             "bad-backup branch is read-only and write-free",
-            ("stop in read-only diagnosis", "writes"),
+            ("stop in read-only diagnosis", "write nothing"),
         ),
     )
-    assert re.search(r"writes:?\s+none", branch_lower)
-    assert re.search(r"\b(no|not|never|must not|do not)\b[^\n.]*backup promotion", branch_lower)
-    assert re.search(r"\b(no|not|never|must not|do not)\b[^\n.]*state rewrite", branch_lower)
+    assert "write nothing" in branch_lower
+    assert re.search(r"\b(no|not|never|must not|do not)\b[^\n.]*promote a backup", branch_lower)
+    assert re.search(r"\b(no|not|never|must not|do not)\b[^\n.]*rewrite state", branch_lower)

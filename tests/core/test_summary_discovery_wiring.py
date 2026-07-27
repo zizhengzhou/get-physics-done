@@ -30,7 +30,7 @@ def test_regression_check_searches_canonical_phase_summary_artifacts() -> None:
 def test_verify_work_searches_canonical_phase_summary_artifacts() -> None:
     workflow_text = workflow_authority_text(WORKFLOWS_DIR, "verify-work")
 
-    assert "Read CONTEXT, PLAN, SUMMARY, existing\nVERIFICATION" in workflow_text
+    assert "Read CONTEXT, PLAN, SUMMARY,\nexisting VERIFICATION" in workflow_text
     assert "write one authoritative VERIFICATION.md" in workflow_text
 
 
@@ -40,7 +40,8 @@ def test_verify_work_searches_canonical_phase_verification_artifacts() -> None:
     _assert_contains_fragments(
         workflow_text,
         'gpd --raw init verify-work "$PHASE" --stage session_router',
-        "Build a compact risk\ninventory",
+        "Inventory",
+        "claim type",
         "final status: `passed`, `gaps_found`, `expert_needed`, or `human_needed`",
     )
 
@@ -102,8 +103,8 @@ def test_summary_driven_workflows_search_canonical_summary_artifacts() -> None:
     assert "ls GPD/phases/*/*SUMMARY.md 2>/dev/null" in graph
     assert "GPD/phases/*/*SUMMARY.md" in write_paper
     assert "Read summary artifacts (`SUMMARY.md` and `*-SUMMARY.md`)" in write_paper
-    assert "relevant prior SUMMARY/VERIFICATION" in plan_phase
-    assert "Carry\ndecisive comparisons, forbidden proxies, and fast falsifiers" in plan_phase
+    assert "relevant SUMMARY/VERIFICATION" in plan_phase
+    assert "Carry decisive comparisons and falsifiers" in " ".join(plan_phase.split())
 
 
 def test_transition_workflow_surfaces_standalone_phase_artifact_support() -> None:

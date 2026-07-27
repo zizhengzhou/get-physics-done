@@ -12,7 +12,6 @@ import yaml
 from gpd.adapters.install_utils import (
     COMPACT_WORKFLOW_COMMAND_SHIM_SENTINEL,
     MANIFEST_NAME,
-    hook_python_interpreter,
     split_markdown_frontmatter,
 )
 from gpd.adapters.opencode import (
@@ -1169,7 +1168,7 @@ class TestUninstall:
         config.setdefault("mcp", {})["external-server"] = {"type": "local", "command": ["node", "custom.js"]}
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
 
-        result = adapter.uninstall(target)
+        adapter.uninstall(target)
 
         cleaned = json.loads(config_path.read_text(encoding="utf-8"))
         read_permissions = cleaned.get("permission", {}).get("read", {})

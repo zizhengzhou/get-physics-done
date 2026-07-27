@@ -2509,12 +2509,14 @@ class TestValidateReturn:
 
         result = _invoke("--raw", "apply-return-updates", str(return_file))
         parsed = json_output_from_result(result)
-        assert parsed["passed"] is True
-        assert parsed["status"] == "checkpoint"
-        assert parsed["applied_decisions"] == 1
-        assert parsed["applied_blockers"] == 1
-        assert parsed["applied_continuation_operations"] == ["set_bounded_segment"]
-        assert parsed["contract_updates"] == {"project_contract": "retained"}
+        item = parsed["details"]["items"][0]
+        assert parsed["ok"] is True
+        assert item["passed"] is True
+        assert item["status"] == "checkpoint"
+        assert item["applied_decisions"] == 1
+        assert item["applied_blockers"] == 1
+        assert item["applied_continuation_operations"] == ["set_bounded_segment"]
+        assert item["contract_updates"] == {"project_contract": "retained"}
         assert state_path.read_text(encoding="utf-8") != before
         updated_state = state_path.read_text(encoding="utf-8")
         assert "Prefer canonical CLI application" in updated_state
@@ -2537,10 +2539,12 @@ class TestValidateReturn:
         )
 
         result = _invoke("--raw", "apply-return-updates", str(return_file), expect_ok=False)
-        parsed = json_output_from_result(result, expect_exit=1)
-        assert parsed["passed"] is False
-        assert parsed["status"] == "failed"
-        assert any("state_updates" in error and "unexpected_operation" in error for error in parsed["errors"])
+        parsed = json_output_from_result(result, expect_exit=5)
+        item = parsed["details"]["items"][0]
+        assert parsed["ok"] is False
+        assert item["passed"] is False
+        assert item["status"] == "failed"
+        assert any("state_updates" in error and "unexpected_operation" in error for error in item["errors"])
         assert state_path.read_text(encoding="utf-8") == before
 
     def test_validate_handoff_artifacts_raw_failure_classes_when_available(self, gpd_project: Path) -> None:

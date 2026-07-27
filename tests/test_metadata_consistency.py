@@ -7,8 +7,6 @@ import re
 import tomllib
 from pathlib import Path
 
-import pytest
-
 from gpd import registry as content_registry
 from gpd._python_compat import (
     MIN_SUPPORTED_PYTHON,

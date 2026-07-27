@@ -62,7 +62,6 @@ def test_agent_return_examples_use_canonical_status_profile_reference() -> None:
 def test_prompt_visible_role_extensions_are_profile_visible() -> None:
     expected_extensions = (
         (REPO_ROOT / "src" / "gpd" / "agents" / "gpd-roadmapper.md", "roadmapper", "phases_created"),
-        (REPO_ROOT / "src" / "gpd" / "agents" / "gpd-bibliographer.md", "bibliographer", "entries_added"),
         (REPO_ROOT / "src" / "gpd" / "agents" / "gpd-debugger.md", "debugger", "session_file"),
     )
 

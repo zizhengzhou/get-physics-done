@@ -123,7 +123,14 @@ def test_non_publication_staged_roots_are_indexes_not_authority_catalogs() -> No
         manifest = load_workflow_stage_manifest(workflow_id)
 
         assert "<canonical_references>" not in root
-        assert "only the stage map" in root or "Do not load this index as a stage authority" in root
+        assert any(
+            marker in root
+            for marker in (
+                "only the stage map",
+                "Do not load this index as a stage authority",
+                "Compatibility index for the single-stage",
+            )
+        )
         for stage in manifest.stages:
             assert f"`{stage.id}`" in root
             assert stage.mode_paths[0] in root
@@ -157,24 +164,19 @@ def test_set_profile_updates_only_model_profile_through_config_cli() -> None:
     assert "Write updated config back to `GPD/config.json`" not in set_profile
 
 
-def test_planner_workflows_expand_the_shared_planner_template_once_per_route() -> None:
-    plan_phase_raw = _read("plan-phase.md")
-    quick_raw = _read("quick.md")
-    verify_work_raw = _read_authority("verify-work")
+def test_lean_workflows_do_not_load_the_planner_subagent_template() -> None:
+    plan_phase_raw = (WORKFLOWS_DIR / "plan-phase" / "phase-bootstrap.md").read_text(encoding="utf-8")
+    quick_raw = (WORKFLOWS_DIR / "quick" / "task-bootstrap.md").read_text(encoding="utf-8")
+    verify_work_raw = (WORKFLOWS_DIR / "verify-work" / "session-router.md").read_text(encoding="utf-8")
     planner_agent_raw = (AGENTS_DIR / "gpd-planner.md").read_text(encoding="utf-8")
-
-    quick = _expand("quick.md")
-    verify_work = _expand_authority("verify-work")
     planner_template = (TEMPLATES_DIR / "planner-subagent-prompt.md").read_text(encoding="utf-8")
 
-    assert "templates/planner-subagent-prompt.md" in plan_phase_raw
-    assert "# Planner Subagent Prompt Template" not in plan_phase_raw
-    assert "templates/planner-subagent-prompt.md" in verify_work_raw
-    assert "# Planner Subagent Prompt Template" not in verify_work_raw
-
-    assert plan_phase_raw.count("templates/planner-subagent-prompt.md") == 2
-    assert verify_work_raw.count("templates/planner-subagent-prompt.md") == 2
-    assert "templates/planner-subagent-prompt.md" not in quick_raw
+    for workflow in (plan_phase_raw, quick_raw, verify_work_raw):
+        assert "templates/planner-subagent-prompt.md" not in workflow
+        assert "# Planner Subagent Prompt Template" not in workflow
+    assert "Do not spawn a planner" in plan_phase_raw
+    assert "Do not invoke `gpd-planner`" in quick_raw
+    assert "Do not invoke a planner" in verify_work_raw
     assert_prompt_contracts(
         planner_agent_raw,
         forbidden_duplicate(
@@ -200,26 +202,15 @@ def test_planner_workflows_expand_the_shared_planner_template_once_per_route() -
     assert planner_template.count("## Standard Planning Template") == 1
     assert planner_template.count("## Revision Template") == 1
     assert planner_template.count("@{GPD_INSTALL_DIR}/templates/plan-contract-schema.md") == 1
-    assert "project_contract_gate.authoritative" in quick
-    assert "# Planner Subagent Prompt Template" not in verify_work
-    assert "## Standard Planning Template" not in verify_work
-    assert "## Revision Template" not in verify_work
-    assert "project_contract_load_info" in verify_work
-    assert "project_contract_load_info" in verify_work_raw
+    assert "project_contract_gate.authoritative" in quick_raw
+    assert "contract load and validation findings" in verify_work_raw
 
     assert "project_contract_gate.authoritative" in planner_template
-    plan_phase_prompt = _between(plan_phase_raw, "Planner prompt:", "task(")
-    assert "project_contract_gate.authoritative" not in plan_phase_prompt
-    assert "{GPD_INSTALL_DIR}/templates/phase-prompt.md" not in plan_phase_prompt
-    assert "{GPD_INSTALL_DIR}/templates/plan-contract-schema.md" not in plan_phase_prompt
-    assert "<physics_planning_requirements>" not in plan_phase_prompt
-    assert "<downstream_consumer>" not in plan_phase_prompt
-    assert "<quality_gate>" not in plan_phase_prompt
 
 
 def test_planner_workflows_do_not_embed_the_removed_long_policy_blocks() -> None:
-    plan_phase = _read("plan-phase.md")
-    quick = _read("quick.md")
+    plan_phase = _read_authority("plan-phase")
+    quick = _read_authority("quick")
     verify_work = _read_authority("verify-work")
 
     for removed_phrase in (
@@ -233,15 +224,9 @@ def test_planner_workflows_do_not_embed_the_removed_long_policy_blocks() -> None
         assert removed_phrase not in plan_phase
         assert removed_phrase not in verify_work
 
-    assert has_line_with_terms(plan_phase, "## Standard Planning Template", "filled_prompt")
-    assert has_line_with_terms(plan_phase, "## Revision Template", "revision_prompt")
-    assert has_line_with_terms(plan_phase, "template-owned", "contract gates")
-    assert not has_line_with_terms(
-        plan_phase,
-        "shared planner template",
-        "phase template",
-        "templates/plan-contract-schema.md",
-    )
+    assert "**Fixed requirements**" in plan_phase
+    assert "**Suggested approach**" in plan_phase
+    assert "Do not spawn a planner" in plan_phase
     assert not has_line_with_terms(
         quick,
         "before planning",
@@ -394,13 +379,12 @@ def test_notation_coordinator_references_subfield_defaults_without_inlining_tabl
         assert canonical_row not in notation_coordinator
 
 
-def test_planner_workflows_keep_tangent_policy_single_sourced() -> None:
-    plan_phase = _read("plan-phase.md")
+def test_plan_phase_does_not_inline_tangent_policy() -> None:
+    plan_phase = _read_authority("plan-phase")
 
-    assert plan_phase.count("Tangent invariant:") == 1
-    assert plan_phase.count("gpd:tangent") == 1
-    assert plan_phase.count("gpd:branch-hypothesis") == 2
-    assert not has_line_with_terms(plan_phase, "required", "4-way", "tangent", "decision model", casefold=True)
+    assert "Tangent invariant:" not in plan_phase
+    assert "gpd:tangent" not in plan_phase
+    assert "4-way decision model" not in plan_phase
 
 
 def test_context_pressure_default_threshold_table_is_single_sourced() -> None:
@@ -459,8 +443,9 @@ def test_state_portability_uses_canonical_continuation_prose() -> None:
 def test_execute_phase_runtime_delegation_rules_are_single_sourced() -> None:
     execute_phase = _read_authority("execute-phase")
 
-    assert execute_phase.count("references/orchestration/runtime-delegation-note.md") == 1
-    assert has_line_with_terms(execute_phase, "runtime-neutral", "handoff gates")
+    assert "references/orchestration/runtime-delegation-note.md" not in execute_phase
+    assert "references/orchestration/agent-role-index.md" in execute_phase
+    assert has_line_with_terms(execute_phase, "current thread owns scheduling", "retains flexibility")
     assert not has_line_with_terms(execute_phase, "shared note", "empty-model omission", casefold=True)
     assert not has_line_with_terms(
         execute_phase,
@@ -478,7 +463,6 @@ def test_runtime_delegation_note_is_loaded_once_per_workflow() -> None:
         "audit-milestone.md",
         "explain.md",
         "new-milestone.md",
-        "quick.md",
     }
     workflows_using_manifest_conditional_references = {
         "write-paper.md": "{GPD_INSTALL_DIR}/references/orchestration/runtime-delegation-note.md",
@@ -491,8 +475,7 @@ def test_runtime_delegation_note_is_loaded_once_per_workflow() -> None:
             assert text.count(include) <= 1, authority_path.relative_to(WORKFLOWS_DIR)
         if path.name in workflows_using_short_references:
             text = _read_authority(path.stem)
-            expected_count = 2 if path.name == "quick.md" else 1
-            assert text.count(include) == expected_count, path.name
+            assert text.count(include) == 1, path.name
             assert has_line_with_terms(text, "runtime delegation convention", "loaded above"), path.name
         if path.name in workflows_using_manifest_conditional_references:
             text = _read_authority(path.stem)
@@ -562,7 +545,8 @@ def test_numeric_context_budget_guidance_is_single_sourced() -> None:
     )
     assert has_line_with_terms(meta, "strategic routing", "budget table")
     assert "references/orchestration/context-budget.md` as the canonical numeric source" in infra
-    assert "references/orchestration/context-budget.md" in execute_phase
+    assert "references/orchestration/context-budget.md" not in execute_phase
+    assert "Do not impose a fixed wave count" in execute_phase
 
 
 def test_executor_uses_plain_paths_for_inline_references_and_at_includes_only_for_real_includes() -> None:
@@ -591,7 +575,6 @@ def test_agent_specific_return_examples_include_complete_valid_base_envelope_fie
         "gpd-verifier.md",
         "gpd-executor.md",
         "gpd-referee.md",
-        "gpd-bibliographer.md",
         "gpd-debugger.md",
         "gpd-literature-reviewer.md",
         "gpd-planner.md",
@@ -608,23 +591,6 @@ def test_agent_specific_return_examples_include_complete_valid_base_envelope_fie
             result = validate_gpd_return_markdown(f"```yaml\n{yaml_block}\n```")
             assert result.passed, (agent_name, result.errors, yaml_block)
         assert "The four base fields (`status`, `files_written`, `issues`, `next_actions`)" not in text, agent_name
-
-
-def test_bibliographer_delegates_return_boilerplate_to_agent_infrastructure() -> None:
-    text = (AGENTS_DIR / "gpd-bibliographer.md").read_text(encoding="utf-8")
-
-    assert has_line_with_terms(text, "agent-infrastructure.md", "return-envelope")
-    assert "status: completed" in text
-    assert "files_written:\n    - paper/references.bib\n    - GPD/references-status.json" in text
-
-    for removed_phrase in (
-        "Checkpoint ownership is orchestrator-side",
-        "Runtime delegation rule:",
-        "The headings in this section are presentation only.",
-        "Use `gpd_return.status: checkpoint` as the control surface.",
-        "Return `gpd_return.status: completed`, `checkpoint`, `blocked`, or `failed`.",
-    ):
-        assert removed_phrase not in text
 
 
 def test_research_agents_delegate_file_templates_to_canonical_templates() -> None:

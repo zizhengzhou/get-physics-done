@@ -17,6 +17,7 @@ SOURCE_ROOT = REPO_ROOT / "src/gpd"
 
 RUNTIME_LABEL_RULE = "Runtime label: Show `gpd:` as native labels;"
 OWNED_WORKFLOWS = ("help", "start", "tour", "new-project", "map-research", "resume-work")
+PROJECTED_PROMPT_WORKFLOWS = ("start", "new-project", "map-research", "resume-work")
 _RUNTIME_WITH_NATIVE_INCLUDE_SUPPORT = next(
     descriptor for descriptor in iter_runtime_descriptors() if descriptor.native_include_support
 )
@@ -77,7 +78,7 @@ def test_owned_workflows_tell_agents_to_render_native_runtime_command_labels() -
 @pytest.mark.parametrize(
     "descriptor", tuple(iter_runtime_descriptors()), ids=lambda descriptor: descriptor.runtime_name
 )
-@pytest.mark.parametrize("command_name", OWNED_WORKFLOWS)
+@pytest.mark.parametrize("command_name", PROJECTED_PROMPT_WORKFLOWS)
 def test_projected_owned_commands_use_descriptor_public_runtime_label_prefix(command_name: str, descriptor) -> None:
     projected = _project_owned_workflow(command_name, descriptor)
     public_prefix = validated_public_command_prefix(descriptor)

@@ -36,7 +36,7 @@ This is **not** the final referee-decision policy. A manuscript can score well o
 | All `\cite{}` keys resolve in .bib file | 3 | Compile check — no undefined citations |
 | No `MISSING:` placeholder citations remain | 3 | Use `search_files` for `MISSING:` in .tex files |
 | Key prior work cited (not just self-citations) | 2 | Check introduction references breadth |
-| No hallucinated citations (bibliographer verified) | 2 | `BIBLIOGRAPHY-AUDIT.json` clean or passing status |
+| No hallucinated citations (authoritative metadata verified) | 2 | `BIBLIOGRAPHY-AUDIT.json` clean or passing status |
 
 ### 4. Conventions (15 points)
 

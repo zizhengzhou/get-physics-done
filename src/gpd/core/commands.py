@@ -50,6 +50,7 @@ from gpd.core.return_repair_classifier import (
     return_repair_class_from_validation_error,
     return_repair_hint,
 )
+from gpd.core.state import state_revision
 from gpd.core.utils import (
     compare_phase_numbers,
     generate_slug,
@@ -871,8 +872,15 @@ def cmd_apply_return_updates_batch(
 ) -> ApplyChildReturnBatchResult:
     """Validate every return first, then apply the batch with one state write."""
 
+    revision = state_revision(cwd)
     if not file_paths:
-        return ApplyChildReturnBatchResult(passed=False, status="failed", errors=["at least one return file is required"])
+        return ApplyChildReturnBatchResult(
+            passed=False,
+            status="failed",
+            errors=["at least one return file is required"],
+            revision_before=revision,
+            revision_after=revision,
+        )
 
     envelopes = []
     warnings: list[str] = []
@@ -884,16 +892,22 @@ def cmd_apply_return_updates_batch(
                 status="failed",
                 return_count=len(file_paths),
                 errors=[f"File not found: {path}"],
+                revision_before=revision,
+                revision_after=revision,
                 dry_run=dry_run,
             )
         validation = validate_gpd_return_markdown(content)
         if not validation.passed or validation.envelope is None:
+            item = _return_validation_failure_result(validation, content)
             return ApplyChildReturnBatchResult(
                 passed=False,
                 status="failed",
                 return_count=len(file_paths),
+                items=[item],
                 errors=[f"{path}: {error}" for error in validation.errors],
                 warnings=list(validation.warnings),
+                revision_before=revision,
+                revision_after=revision,
                 dry_run=dry_run,
             )
         envelopes.append(validation.envelope)

@@ -93,17 +93,8 @@ STALE_REQUIRED_INIT_FIELDS_PATTERN = re.compile(
     r"\b(?!staged_loading\b)[a-z][a-z0-9_]*\.required_init_fields\b"
 )
 EXPECTED_FIELD_ACCESS_STAGE_MENTIONS = {
-    "plan-phase": ("phase_bootstrap", "research_routing", "planner_authoring", "checker_revision"),
-    "execute-phase": (
-        "phase_bootstrap",
-        "phase_classification",
-        "wave_planning",
-        "pre_execution_specialists",
-        "wave_dispatch",
-        "checkpoint_resume",
-        "aggregate_and_verify",
-        "closeout",
-    ),
+    "plan-phase": ("phase_bootstrap",),
+    "execute-phase": ("phase_bootstrap",),
     "new-project": (
         "scope_intake",
         "scope_approval",
@@ -124,7 +115,7 @@ EXPECTED_FIELD_ACCESS_STAGE_MENTIONS = {
         "publication_review",
     ),
     "new-milestone": ("milestone_bootstrap", "survey_objectives", "roadmap_authoring"),
-    "quick": ("task_bootstrap", "task_authoring", "reference_context"),
+    "quick": ("task_bootstrap",),
     "map-research": ("map_bootstrap", "mapper_authoring"),
     "literature-review": ("review_bootstrap", "scope_locked", "review_handoff", "completion_gate"),
     "respond-to-referees": (
@@ -135,13 +126,7 @@ EXPECTED_FIELD_ACCESS_STAGE_MENTIONS = {
         "finalize",
     ),
     "resume-work": ("resume_bootstrap", "state_restore", "derivation_restore", "resume_routing"),
-    "verify-work": (
-        "session_router",
-        "phase_bootstrap",
-        "inventory_build",
-        "interactive_validation",
-        "gap_repair",
-    ),
+    "verify-work": ("session_router",),
 }
 STAGED_FIELD_INVENTORY_PATTERNS = (
     re.compile(r"\bParse JSON for\s*:?\s*`", re.IGNORECASE),
@@ -256,9 +241,9 @@ def _staged_init_payload(workflow_id: str, project_root: Path, stage_id: str) ->
 
 def test_default_instruction_style_is_shell_free_and_manifest_backed() -> None:
     manifest = load_workflow_stage_manifest("plan-phase")
-    stage = manifest.stage("planner_authoring")
+    stage = manifest.stage("phase_bootstrap")
 
-    access = build_staged_field_access("plan-phase", stage_id="planner_authoring")
+    access = build_staged_field_access("plan-phase", stage_id="phase_bootstrap")
     payload = access.to_payload()
 
     assert payload["style"] == "instruction"
@@ -270,12 +255,12 @@ def test_default_instruction_style_is_shell_free_and_manifest_backed() -> None:
     assert payload["instructions"] == [manifest.staged_loading_payload(stage.id)["field_access_instruction"]]
     assert GPD_JSON_GET_TOKEN not in instruction_text
     assert "$(" not in instruction_text
-    assert _field_access_command("plan-phase", "planner_authoring") in instruction_text
+    assert _field_access_command("plan-phase", "phase_bootstrap") in instruction_text
     assert FIELD_ACCESS_REQUIRED_MARKER in instruction_text
     assert FIELD_ACCESS_UNLISTED_POLICY in instruction_text
     assert FIELD_ACCESS_STALE_POLICY in instruction_text
     _assert_instruction_omits_full_selected_field_inventory(instruction_text, stage.required_init_fields)
-    assert "active_reference_context" in payload["selected_fields"]
+    assert "phase_found" in payload["selected_fields"]
     assert "staged_loading" not in payload["selected_fields"]
 
 
@@ -463,6 +448,8 @@ def test_non_publication_staged_raw_init_prompts_apply_field_access_instruction(
         raw_init_workflows = _manifest_backed_raw_init_workflows(text)
         if not raw_init_workflows:
             continue
+        if all(len(load_workflow_stage_manifest(workflow_id).stages) == 1 for workflow_id in raw_init_workflows):
+            continue
 
         if "staged_loading.field_access_instruction" not in text:
             failures.append(f"{path.relative_to(REPO_ROOT)}: missing staged_loading.field_access_instruction")
@@ -495,13 +482,13 @@ def test_non_publication_staged_raw_init_prompts_use_payload_required_fields_pat
 
 def test_json_style_exposes_exact_fields_and_requested_aliases() -> None:
     manifest = load_workflow_stage_manifest("plan-phase")
-    stage = manifest.stage("planner_authoring")
+    stage = manifest.stage("phase_bootstrap")
 
     access = build_staged_field_access(
         "plan-phase",
-        stage_id="planner_authoring",
+        stage_id="phase_bootstrap",
         style="json",
-        alias_specs=("PHASE=phase_number", "plan_count"),
+        alias_specs=("PHASE=phase_number", "phase_dir"),
     )
     payload = access.to_payload()
 
@@ -510,7 +497,7 @@ def test_json_style_exposes_exact_fields_and_requested_aliases() -> None:
     assert payload["selected_fields"] == list(stage.required_init_fields)
     assert payload["aliases"] == [
         {"alias": "PHASE", "field": "phase_number"},
-        {"alias": "plan_count", "field": "plan_count"},
+        {"alias": "phase_dir", "field": "phase_dir"},
     ]
     assert "instructions" not in payload
     assert "shell_bindings" not in payload
@@ -529,7 +516,7 @@ def test_aliases_must_target_fields_selected_by_stage() -> None:
 def test_shell_style_binds_only_requested_aliases() -> None:
     access = build_staged_field_access(
         "plan-phase",
-        stage_id="planner_authoring",
+        stage_id="phase_bootstrap",
         style="shell",
         alias_specs=("PHASE=phase_number", "PHASE_DIR=phase_dir"),
     )
@@ -548,7 +535,7 @@ def test_shell_style_binds_only_requested_aliases() -> None:
 
 
 def test_shell_style_without_aliases_binds_no_fields() -> None:
-    access = build_staged_field_access("plan-phase", stage_id="planner_authoring", style="shell")
+    access = build_staged_field_access("plan-phase", stage_id="phase_bootstrap", style="shell")
     payload = access.to_payload()
 
     assert payload["aliases"] == []
@@ -564,7 +551,7 @@ def test_cli_raw_stage_field_access_instruction_exposes_compact_policy() -> None
             "field-access",
             "plan-phase",
             "--stage",
-            "planner_authoring",
+            "phase_bootstrap",
             "--style",
             "instruction",
         ],
@@ -576,9 +563,9 @@ def test_cli_raw_stage_field_access_instruction_exposes_compact_policy() -> None
     payload = json.loads(result.output)
     instruction_text = "\n".join(payload["instructions"])
     assert payload["selected_fields"]
-    assert _field_access_command("plan-phase", "planner_authoring") in instruction_text
+    assert _field_access_command("plan-phase", "phase_bootstrap") in instruction_text
     assert FIELD_ACCESS_REQUIRED_MARKER in instruction_text
-    assert FIELD_ACCESS_TARGET_POLICY in instruction_text
+    assert FIELD_ACCESS_NO_BODY_POLICY in instruction_text
 
 
 def test_cli_raw_stage_field_access_json() -> None:
@@ -590,7 +577,7 @@ def test_cli_raw_stage_field_access_json() -> None:
             "field-access",
             "plan-phase",
             "--stage",
-            "planner_authoring",
+            "phase_bootstrap",
             "--style",
             "json",
             "--alias",
@@ -603,7 +590,7 @@ def test_cli_raw_stage_field_access_json() -> None:
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
     assert payload["workflow_id"] == "plan-phase"
-    assert payload["stage_id"] == "planner_authoring"
+    assert payload["stage_id"] == "phase_bootstrap"
     assert payload["style"] == "json"
     assert payload["aliases"] == [{"alias": "PHASE", "field": "phase_number"}]
     assert "phase_number" in payload["selected_fields"]

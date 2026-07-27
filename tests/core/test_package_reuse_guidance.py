@@ -62,4 +62,5 @@ def test_planner_and_executor_consume_research_package_guidance_without_new_sche
         ),
     )
     assert "surface it in `tool_requirements` or `researcher_setup`" in planner
-    assert "Prefer established packages/frameworks identified in RESEARCH.md or the plan" in executor
+    assert "Prefer established packages or frameworks named in" in executor
+    assert "RESEARCH.md or the approved plan" in executor

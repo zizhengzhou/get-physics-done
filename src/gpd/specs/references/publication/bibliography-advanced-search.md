@@ -11,7 +11,7 @@ Load this reference only when the bibliography task requires more than ordinary 
 - citation-network analysis
 - related-work section generation
 
-For routine `.bib` maintenance, hallucination checks, retraction checks, and citation-completeness audits, stay on the core bibliographer prompt instead of loading this pack.
+For routine `.bib` maintenance, hallucination checks, retraction checks, and citation-completeness audits, use the current-thread citation-verification procedure instead of loading this pack.
 
 ## INSPIRE-HEP Quick Protocol
 

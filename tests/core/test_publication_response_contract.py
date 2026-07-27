@@ -283,7 +283,8 @@ def test_referee_revision_mode_requires_a_paired_response_package() -> None:
 def test_paper_writer_and_referee_load_the_canonical_publication_response_contracts() -> None:
     paper_writer = (AGENTS_DIR / "gpd-paper-writer.md").read_text(encoding="utf-8")
     referee = (AGENTS_DIR / "gpd-referee.md").read_text(encoding="utf-8")
-    write_paper = _workflow_authority("write-paper")
+    write_paper = (WORKFLOWS_DIR / "write-paper" / "publication-review-finalization.md").read_text(encoding="utf-8")
+    write_paper_bootstrap = (WORKFLOWS_DIR / "write-paper" / "paper-bootstrap.md").read_text(encoding="utf-8")
     respond = _workflow_authority("respond-to-referees")
 
     for source in (paper_writer, referee):
@@ -298,10 +299,11 @@ def test_paper_writer_and_referee_load_the_canonical_publication_response_contra
     assert "publication-review-round-artifacts.md" in referee
     _assert_semantic(paper_writer, "paper writer fixed response paths", "fixed", "on disk")
     _assert_semantic(referee, "referee fixed response paths", "fixed", "on disk")
-    assert "gpd_return.files_written" in write_paper
+    assert 'return_profile: "paper_writer"' in write_paper
+    assert "expected_artifacts:" in write_paper
     assert "gpd validate handoff-artifacts for both response paths" in write_paper
     assert "publication-response-writer-handoff.md frontmatter, round, and manuscript binding" in write_paper
-    assert "publication-bootstrap-preflight.md" in write_paper
+    assert "publication-bootstrap-preflight.md" in write_paper_bootstrap
     assert "publication-response-writer-handoff.md" in write_paper
     assert "publication-bootstrap-preflight.md" in respond
     assert "publication-response-writer-handoff.md" in respond

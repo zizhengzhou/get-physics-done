@@ -9,19 +9,18 @@ completion, passing tests, or generated files.</scientific_contract>
 ## 1. Resolve and inventory risk
 
 Run `gpd --raw init verify-work "$PHASE" --stage session_router`, or ask the
-user to choose an executed phase. Stop on missing research files, non-authoritative
-state, or an unexecuted phase. Read CONTEXT, PLAN, SUMMARY, existing
-VERIFICATION, referenced results/code, and conventions. Build a compact risk
-inventory of claim type, sign/unit/limit/convergence sensitivity, evidence gaps,
-cost, and information gain. Do not run checks yet.
+user to choose an executed phase. Stop on missing research files,
+non-authoritative state, or an unexecuted phase. Read CONTEXT, PLAN, SUMMARY,
+existing VERIFICATION, results/code, and conventions. Inventory claim type,
+sign/unit/limit/convergence risks, evidence gaps, cost, and information gain.
+Do not run checks yet.
 
 Use the approved `project_contract` only when
 `project_contract_gate.authoritative` is true. Otherwise stop before selecting
 or running checks and report the contract load and validation findings.
 
-Stable knowledge documents are advisory synthesis only: they cannot override
-direct evidence or primary sources. Missing contract-critical
-benchmark/reference anchors remain a verification gap.
+Knowledge synthesis cannot override direct evidence or primary sources;
+missing contract-critical anchors are gaps.
 
 ## 2. User selects verification scope
 
@@ -92,5 +91,5 @@ ends after the report and the user's choice of next action.
 
 </process>
 
-<success_criteria>The confirmed checks alone ran; one report records evidence,
-limits, and gaps; no automatic repair or lifecycle transition occurred.</success_criteria>
+<success_criteria>Only confirmed checks ran; report records evidence and
+gaps; no automatic repair or transition occurred.</success_criteria>

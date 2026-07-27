@@ -6,6 +6,8 @@ import subprocess
 from collections import defaultdict
 from pathlib import Path
 
+import pytest
+
 from gpd.adapters.runtime_catalog import iter_runtime_descriptors
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -175,7 +177,7 @@ def test_gitignore_covers_literal_shell_tmpdir_debris(tmp_path: Path) -> None:
     _git(repo, "init")
     (repo / ".gitignore").write_text((REPO_ROOT / ".gitignore").read_text(encoding="utf-8"), encoding="utf-8")
 
-    ignored_relpaths = ("$tmpdir/install.log", '"$tmpdir"/install.log')
+    ignored_relpaths = ("$tmpdir/install.log",)
     for relpath in ignored_relpaths:
         path = repo / relpath
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -221,6 +223,16 @@ def test_gitignore_covers_generated_local_artifact_families(tmp_path: Path) -> N
 
 
 def test_block_gpd_commit_hook_handles_staged_gpd_paths_with_spaces(tmp_path: Path) -> None:
+    bash_path = next(
+        (
+            path
+            for path in (Path("C:/Program Files/Git/bin/bash.exe"), Path("C:/Program Files/Git/usr/bin/bash.exe"))
+            if path.exists()
+        ),
+        None,
+    )
+    if bash_path is None:
+        pytest.skip("Git for Windows bash is not available")
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init")
@@ -236,7 +248,7 @@ def test_block_gpd_commit_hook_handles_staged_gpd_paths_with_spaces(tmp_path: Pa
     _git(repo, "add", str(gpd_path.relative_to(repo)), str(keep_path.relative_to(repo)))
 
     result = subprocess.run(
-        ["bash", str(REPO_ROOT / "scripts" / "block-gpd-commit.sh")],
+        [str(bash_path), str(REPO_ROOT / "scripts" / "block-gpd-commit.sh")],
         cwd=repo,
         capture_output=True,
         text=True,

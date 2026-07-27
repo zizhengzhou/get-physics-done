@@ -119,6 +119,6 @@ def test_verify_work_writes_one_fail_closed_report_without_auto_repair() -> None
     assert "Do not create competing verifier" in compact
     assert "Use `passed` only when every required acceptance criterion" in compact
     assert "Do not invoke a planner, checker repair loop" in compact
-    assert "Verification ends after the report and routing choice" in compact
+    assert "Verification ends after the report and the user's choice of next action" in compact
     assert "gpd --raw state record-verification" not in workflow
     assert "gpd phase complete" not in workflow

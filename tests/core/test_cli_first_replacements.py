@@ -5,13 +5,22 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
 
 from typer.testing import CliRunner
 
-from gpd.cli import app
-from gpd.core.state import default_state_dict, save_state_json, state_revision
 from gpd.adapters.runtime_catalog import iter_runtime_descriptors
+from gpd.cli import app
+from gpd.core.child_return_application import apply_child_return_updates_batch
+from gpd.core.maintenance import reapply_patches
+from gpd.core.return_contract import GpdReturnEnvelope
+from gpd.core.state import (
+    default_state_dict,
+    generate_state_markdown,
+    save_state_json,
+    state_revision,
+)
 
 RUNNER = CliRunner()
 RUNTIME_NAME = next(iter(iter_runtime_descriptors())).runtime_name
@@ -37,6 +46,80 @@ def _file_snapshot(*paths: Path) -> dict[str, tuple[bytes, int] | None]:
             (path.read_bytes(), path.stat().st_mtime_ns) if path.exists() else None
         )
     return snapshot
+
+
+def _write_state_pair(root: Path) -> tuple[Path, Path]:
+    planning = root / "GPD"
+    planning.mkdir(parents=True, exist_ok=True)
+    state = default_state_dict()
+    state_json = planning / "state.json"
+    state_md = planning / "STATE.md"
+    state_json.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    state_md.write_text(generate_state_markdown(state), encoding="utf-8")
+    return state_json, state_md
+
+
+def test_apply_return_updates_single_noop_uses_unified_envelope_without_writes(tmp_path: Path) -> None:
+    state_json, state_md = _write_state_pair(tmp_path)
+    return_file = tmp_path / "RETURN.md"
+    return_file.write_text(
+        "# Return\n\n```yaml\n"
+        "gpd_return:\n"
+        "  status: completed\n"
+        "  files_written: []\n"
+        "  issues: []\n"
+        "  next_actions: []\n"
+        "```\n",
+        encoding="utf-8",
+    )
+    before = _file_snapshot(state_json, state_md)
+
+    payload = _payload(
+        RUNNER.invoke(app, ["--raw", "--cwd", str(tmp_path), "apply-return-updates", str(return_file)])
+    )
+
+    assert payload["ok"] is True
+    assert payload["changed"] is False
+    assert payload["operation"] == "apply-return-updates"
+    assert payload["files"] == []
+    assert payload["revision_before"] == payload["revision_after"]
+    assert _file_snapshot(state_json, state_md) == before
+    assert not state_json.with_suffix(".json.bak").exists()
+
+
+def test_apply_return_updates_batch_rejects_state_change_after_preview(tmp_path: Path, monkeypatch) -> None:
+    state_json, state_md = _write_state_pair(tmp_path)
+    envelope = GpdReturnEnvelope(
+        status="completed",
+        files_written=[],
+        issues=[],
+        next_actions=[],
+        decisions=[{"summary": "child decision"}],
+    )
+    from gpd.core import child_return_application as application
+
+    real_file_lock = application.file_lock
+    injected = False
+
+    @contextmanager
+    def inject_before_commit(path: Path):
+        nonlocal injected
+        with real_file_lock(path):
+            if path.resolve(strict=False) == state_json.resolve(strict=False):
+                live = json.loads(state_json.read_text(encoding="utf-8"))
+                live["concurrent_marker"] = "must-survive"
+                state_json.write_text(json.dumps(live, indent=2) + "\n", encoding="utf-8")
+                state_md.write_text(generate_state_markdown(live), encoding="utf-8")
+                injected = True
+            yield
+
+    monkeypatch.setattr(application, "file_lock", inject_before_commit)
+    result = apply_child_return_updates_batch(tmp_path, [envelope])
+
+    assert injected is True
+    assert result.passed is False
+    assert result.errors == ["revision_conflict"]
+    assert json.loads(state_json.read_text(encoding="utf-8"))["concurrent_marker"] == "must-survive"
 
 
 def test_todo_add_list_duplicate_utf8_and_dry_run_are_deterministic(tmp_path: Path) -> None:
@@ -607,6 +690,70 @@ def test_reapply_patches_requires_explicit_confirmation_and_reports_conflicts(tm
     conflict_payload = _payload(conflict, exit_code=5)
     assert conflict_payload["error"]["code"] == "domain_invariant"
     assert target.read_text(encoding="utf-8") == "upstream changed\n"
+
+
+def test_reapply_patches_preserves_binary_bytes(tmp_path: Path) -> None:
+    config_dir = tmp_path / "runtime"
+    patches_dir = tmp_path / "patches"
+    rel = Path("get-physics-done") / "assets" / "sample.bin"
+    source = patches_dir / rel
+    source.parent.mkdir(parents=True)
+    expected = b"\x89PNG\r\n\x1a\n\xff\x00"
+    source.write_bytes(expected)
+    (patches_dir / "backup-meta.json").write_text(
+        json.dumps({"from_version": "old", "files": [rel.as_posix()]}),
+        encoding="utf-8",
+    )
+
+    result = reapply_patches(config_dir=config_dir, patches_dir=patches_dir, confirm=True)
+
+    assert result["ok"] is True
+    assert result["changed"] is True
+    assert (config_dir / rel).read_bytes() == expected
+
+
+def test_reapply_patches_restores_all_targets_when_one_write_fails(tmp_path: Path, monkeypatch) -> None:
+    from gpd.core import maintenance
+
+    config_dir = tmp_path / "runtime"
+    patches_dir = tmp_path / "patches"
+    rel_a = Path("get-physics-done") / "assets" / "a.bin"
+    rel_b = Path("get-physics-done") / "assets" / "b.bin"
+    for rel, content in ((rel_a, b"patch-a"), (rel_b, b"patch-b")):
+        source = patches_dir / rel
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_bytes(content)
+    target_a = config_dir / rel_a
+    target_b = config_dir / rel_b
+    target_a.parent.mkdir(parents=True, exist_ok=True)
+    target_a.write_bytes(b"original-a")
+    target_b.write_bytes(b"original-b")
+    (patches_dir / "backup-meta.json").write_text(
+        json.dumps({"files": [rel_a.as_posix(), rel_b.as_posix()]}),
+        encoding="utf-8",
+    )
+    real_atomic_write_bytes = maintenance.atomic_write_bytes
+    failed = False
+
+    def fail_second_target(path: Path, content: bytes) -> None:
+        nonlocal failed
+        if path == target_b and not failed:
+            failed = True
+            raise OSError("simulated write failure")
+        real_atomic_write_bytes(path, content)
+
+    monkeypatch.setattr(maintenance, "atomic_write_bytes", fail_second_target)
+    result = reapply_patches(
+        config_dir=config_dir,
+        patches_dir=patches_dir,
+        confirm=True,
+        replace_conflicts=True,
+    )
+
+    assert result["ok"] is False
+    assert result["error"]["code"] == "filesystem_error"
+    assert target_a.read_bytes() == b"original-a"
+    assert target_b.read_bytes() == b"original-b"
 
 
 def test_update_requires_trusted_install_provenance_and_supports_dry_run(tmp_path: Path) -> None:

@@ -79,7 +79,9 @@ def test_resolve_current_manuscript_artifacts_prefers_manifest_declared_entrypoi
                 "paper_title": "Curvature Flow Bounds",
                 "journal": "prl",
                 "created_at": "2026-04-02T00:00:00+00:00",
-                "manuscript_sha256": _sha256_text(manuscript_content),
+                "manuscript_sha256": hashlib.sha256(
+                    (tmp_path / "paper" / "curvature_flow_bounds.tex").read_bytes()
+                ).hexdigest(),
                 "manuscript_mtime_ns": (tmp_path / "paper" / "curvature_flow_bounds.tex").stat().st_mtime_ns,
                 "artifacts": [
                     {

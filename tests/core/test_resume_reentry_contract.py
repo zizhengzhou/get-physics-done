@@ -93,6 +93,6 @@ def test_init_resume_ignores_empty_nested_gpd_stub_when_workspace_has_real_ances
 
     ctx = init_resume(nested_workspace)
 
-    assert ctx["project_root"] == str(project_root.resolve(strict=False))
+    assert ctx["project_root"] == project_root.resolve(strict=False).as_posix()
     assert ctx["project_root_source"] == "current_workspace"
-    assert ctx["workspace_root"] == str(nested_workspace.resolve(strict=False))
+    assert ctx["workspace_root"] == nested_workspace.resolve(strict=False).as_posix()

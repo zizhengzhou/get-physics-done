@@ -21,7 +21,6 @@ from tests.adapters.review_contract_test_utils import (
 )
 
 
-
 @pytest.fixture()
 def adapter() -> ClaudeCodeAdapter:
     return ClaudeCodeAdapter()

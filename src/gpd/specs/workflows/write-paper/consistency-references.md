@@ -5,8 +5,8 @@ manifest generation.
 </purpose>
 
 <stage_boundary>
-This is the first write-paper stage allowed to run the bibliography audit child
-gate. It does not run the embedded peer-review panel or referee adjudication.
+This stage performs the bibliography audit in the current thread. It does not
+run the embedded peer-review panel or referee adjudication.
 </stage_boundary>
 
 <init>
@@ -83,73 +83,23 @@ that the consistency checks compared the paper against itself.
 </notation_audit>
 
 <verify_references>
-Resolve the bibliographer model override before spawning the bibliography audit.
-Apply the canonical runtime delegation convention already loaded above.
+Audit references in the current thread using the active bibliography, all cited
+manuscript files, `GPD/literature/*-CITATION-SOURCES.json`, local evidence packs,
+and authoritative metadata sources. The optional `nlm` bridge may assist source
+analysis, but its answers require a verified local source and locator.
 
-```
-task(
-  subagent_type="gpd-bibliographer",
-  model="{biblio_model}",
-  readonly=false,
-  prompt="First, read {GPD_AGENTS_DIR}/gpd-bibliographer.md for your role and instructions.\n\n<autonomy_mode>{AUTONOMY}</autonomy_mode>\n<research_mode>{RESEARCH_MODE}</research_mode>
+1. Verify every bibliography entry against authoritative metadata.
+2. Check that every `\cite{}` key resolves and detect orphaned entries.
+3. Identify named results, theorems, or methods that require citations.
+4. Check target-journal BibTeX requirements and published versions of preprints.
+5. Preserve the citation-source sidecars that seeded the bibliography.
+6. Write `${PAPER_DIR}/CITATION-AUDIT.md` and update
+   `GPD/references-status.json` directly.
+7. Run `gpd paper-build` and require a current
+   `${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json` before strict review.
 
-Verify all references in the paper and audit citation completeness.
-
-Mode: Audit bibliography + Audit manuscript
-
-Paper directory: ${PAPER_DIR}/
-Bibliography: `{ACTIVE_BIBLIOGRAPHY_PATH}` (the resolved active bibliography for this manuscript)
-Citation sources: `GPD/literature/*-CITATION-SOURCES.json` when literature-review has already assembled a machine-readable citation list for the current topic
-Manuscript tree: all `.tex` files under `${PAPER_DIR}` recursively, rooted at the manifest-resolved manuscript directory
-Target journal: {target_journal}
-
-Tasks:
-1. Verify every entry in the active bibliography file against authoritative databases (INSPIRE, ADS, arXiv)
-2. Check all \cite{} keys in .tex files resolve to bibliography entries
-3. Detect orphaned bibliography entries
-4. Scan for uncited named results, theorems, or methods that should have citations
-5. Verify BibTeX formatting matches {target_journal} requirements
-6. Check arXiv preprints for published versions
-7. Preserve `GPD/literature/*-CITATION-SOURCES.json` as the source artifact that seeded the bibliography
-
-Write audit report to ${PAPER_DIR}/CITATION-AUDIT.md
-
-Return a typed `gpd_return` envelope for the `write_paper_bibliographer` child_output_check. Always list `${PAPER_DIR}/CITATION-AUDIT.md` and `GPD/references-status.json` in `gpd_return.files_written`; list `{ACTIVE_BIBLIOGRAPHY_PATH}` only when the bibliography file changed. The active bibliography file must exist on disk before the bibliography pass is accepted."
-)
-```
-
-Bibliographer child gate:
-
-```yaml
-child_output_check:
-  id: "write_paper_bibliographer"
-  role: "gpd-bibliographer"
-  return_profile: "bibliographer"
-  required_status: "completed"
-  expected_artifacts:
-    - "${PAPER_DIR}/CITATION-AUDIT.md"
-    - "GPD/references-status.json"
-    - "{ACTIVE_BIBLIOGRAPHY_PATH} only when changed"
-    - "${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json after paper-build refresh"
-  allowed_roots:
-    - "${PAPER_DIR}"
-    - "GPD"
-  freshness_marker: "after $BIBLIO_HANDOFF_STARTED_AT"
-  validators:
-    - "gpd validate handoff-artifacts for child-written audit, status, and changed bibliography paths"
-    - "gpd paper-build refresh emits ${PAPER_DIR}/BIBLIOGRAPHY-AUDIT.json"
-    - "bibliography_audit_clean before strict review"
-  applicator: "none"
-  on_failure: "stage-recovery-gate -> retry bibliographer | main-context audit | stop unverified"
-```
-
-Do not mark bibliography verification complete or proceed to strict review,
-reproducibility-manifest generation, or final review until this tuple passes.
-Older audit files are recovery evidence only.
-If the bibliographer completed with issues recorded in the audit report or
-`GPD/references-status.json`, keep the paper blocked on citation repair. If the
-bibliographer completed cleanly with no remaining citation issues, continue only
-after `gpd paper-build` refreshes the bibliography audit.
+Do not report `citation_state: verified` while the audit contains unresolved
+items. Older audit files are recovery evidence only.
 
 Run strict reproducibility-manifest validation before strict review. If validation fails, do not enter review until the manifest is repaired.
 

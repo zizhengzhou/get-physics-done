@@ -108,7 +108,7 @@ When using an equation, result, or method from a published source:
 1. Check the active bibliography path for an existing citation key.
 2. If the key exists, use `\cite{key}`.
 3. If the key is missing, insert `\cite{MISSING:author-year-topic}` and add a nearby LaTeX comment naming the needed source.
-4. At section end, add a `%% CITATIONS NEEDED` comment block for `gpd-bibliographer`.
+4. At section end, add a `%% CITATIONS NEEDED` comment block for current-thread evidence verification.
 5. Never guess citation keys. A `MISSING:` placeholder is safer than a fabricated key.
 
 ## Incomplete-Result Examples

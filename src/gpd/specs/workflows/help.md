@@ -197,7 +197,7 @@ Resume research from previous session with full context restoration
 Notes: `state.json.continuation` is the durable authority. Canonical continuation fields define the public resume vocabulary: `active_resume_kind`, `active_resume_origin`, `active_resume_pointer`, `active_bounded_segment`, `derived_execution_head`, `active_resume_result`, `continuity_handoff_file`, `recorded_continuity_handoff_file`, `missing_continuity_handoff_file`, `resume_candidates`.
 
 **`gpd:pause-work`**
-Create continuation handoff when pausing research mid-phase
+Record the information needed to continue research after pausing mid-phase
 
 **`gpd:progress [--brief | --full | --reconcile]`**
 Check research progress, show context, and route to next action (execute or plan)
@@ -285,9 +285,9 @@ Usage: `gpd:review-knowledge GPD/knowledge/K-example.md`
 Notes: Reviews a canonical current-workspace knowledge document using typed approval evidence. Approval can promote stable knowledge; stable and superseded states remain addressable and traceable by canonical path or knowledge id. Writes review artifacts under GPD/knowledge/reviews/.
 
 **`gpd:evidence [init|source|screen|link|pack|check|nlm ...]`**
-Maintain auditable source, screening, claim-link, and evidence-pack records, with optional NotebookLM CLI access
+Maintain auditable source, screening, claim-link, and evidence-pack records, with an optional nlm CLI bridge
 Usage: `gpd:evidence init`; `gpd:evidence source add --locator https://arxiv.org/html/...`; `gpd:evidence pack`
-Notes: NotebookLM is an optional external CLI adapter; its answers are not evidence until linked to a verified local source and locator.
+Notes: NotebookLM is an external nlm-skill/notebooklm-mcp-cli bridge; answers are not evidence until linked to a verified local source and locator.
 
 **`gpd:literature-review [topic or research question]`**
 Structured literature review for a physics research topic with citation network analysis and open question identification
@@ -295,7 +295,7 @@ Usage: `gpd:literature-review "holographic superconductors"`
 Notes: Runs on the current project or an explicit topic: a physics research topic or research question, and writes under GPD/literature/ in the current workspace.
 
 **`gpd:write-paper [--intake path/to/write-paper-authoring-input.json]`**
-Structure and write a physics paper from project research results or a bounded external-authoring intake
+Structure and write a physics paper from project research results or a bounded explicit authoring input
 Usage: `gpd:write-paper`; `gpd:write-paper --intake intake/write-paper-authoring-input.json`
 Notes: Uses a bounded external-authoring lane driven by an explicit intake manifest only. GPD-authored outputs live under `GPD/publication/{subject_slug}/...`; `GPD/publication/{subject_slug}/intake/` stores intake/provenance state only. It does not mine arbitrary folders, and embedded external staged-review parity is out of scope. Project-backed review/response/package outputs remain in the resolved GPD manuscript lane.
 

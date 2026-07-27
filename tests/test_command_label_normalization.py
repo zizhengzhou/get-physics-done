@@ -8,9 +8,9 @@ from gpd import registry
 from gpd.adapters.runtime_catalog import iter_runtime_descriptors
 from gpd.cli import _canonical_command_name
 from gpd.command_labels import (
-    canonicalize_skill_command_surfaces,
     canonical_command_label,
     canonical_skill_label,
+    canonicalize_skill_command_surfaces,
     command_slug_from_label,
     parse_command_label,
     rewrite_runtime_command_surfaces,

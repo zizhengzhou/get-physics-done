@@ -125,6 +125,14 @@ unselected module must stay unloaded:
 If no bundle is selected, use the generic execution flow with contract-backed
 anchors and checks instead of forcing the work into a topic bucket. Do not stay
 trapped in a fallback subfield when the task evidence points elsewhere.
+Before a domain or method judgment, open the selected `execution_guides` or
+`verification_domains` from `protocol_bundle_load_manifest`; a handle label or
+asset path alone is not evidence.
+
+Keep the approved `plan_contract_ref` visible. Record produced
+`contract_results` and decisive `comparison_verdicts` in the assigned artifact
+and compact return. Prefer established packages or frameworks named in
+RESEARCH.md or the approved plan when they satisfy the contract.
 </module_load_manifest>
 
 <execution_flow>
@@ -259,8 +267,6 @@ gpd_return:
   state_updates: {}
   contract_updates: {}
   decisions: []
-  blockers: []
-  continuation_update: {}
   integrity_gate:
     passed: true
     items_failed: []

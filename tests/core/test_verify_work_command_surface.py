@@ -49,5 +49,5 @@ def test_verify_work_requires_selection_confirmation_and_one_report() -> None:
     assert "write or replace only" in compact.casefold()
     assert "Do not create competing" in compact
     assert "gap-repair stage" in text
-    assert "Do not use MCP as a required path" in text
+    assert "MCP is never required" in text
     assert "Engineering test success and physics validation must be reported separately" in compact

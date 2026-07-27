@@ -48,7 +48,6 @@ CI_HOT_TEST_FILE_SPLITS = {
     "hooks/test_statusline.py": 2,
     "hooks/test_todo_resolution.py": 2,
     "hooks/test_update_resolution.py": 2,
-    "core/test_provider_free_persona_canary_acceptance.py": 2,
     "core/test_cli.py": 3,
     "core/test_contract_validation.py": 3,
     "core/test_frontmatter.py": 3,
@@ -78,7 +77,6 @@ CI_HOT_TEST_FILE_WEIGHT_MULTIPLIERS = {
     "hooks/test_statusline.py": 1.5,
     "hooks/test_todo_resolution.py": 2.0,
     "hooks/test_update_resolution.py": 2.0,
-    "core/test_provider_free_persona_canary_acceptance.py": 6.0,
 }
 
 

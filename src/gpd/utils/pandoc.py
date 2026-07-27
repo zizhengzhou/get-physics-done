@@ -85,7 +85,7 @@ class PandocStatus:
             )
 
 
-_VERSION_RE = re.compile(r"pandoc(?:\.exe)?\s+(\d+)\.(\d+)(?:\.(\d+))?")
+_VERSION_RE = re.compile(r"pandoc(?:\.exe)?\s+(\d+)\.(\d+)(?:\.(\d+))?", re.IGNORECASE)
 
 
 def _parse_version(output: str) -> tuple[tuple[int, int, int] | None, str | None]:

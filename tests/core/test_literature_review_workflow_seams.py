@@ -37,12 +37,12 @@ def test_literature_review_command_stays_thin_and_leaves_routing_to_the_workflow
     assert "gpd commit" not in command
 
 
-def test_literature_review_workflow_requires_reviewer_and_bibliographer_spawn_contracts() -> None:
+def test_literature_review_workflow_uses_reviewer_and_current_thread_citation_audit() -> None:
     workflow = workflow_authority_text(WORKFLOWS_DIR, "literature-review")
 
     assert 'subagent_type="gpd-literature-reviewer"' in workflow
-    assert 'subagent_type="gpd-bibliographer"' in workflow
-    assert workflow.count("<spawn_contract>") >= 2
+    assert 'subagent_type="gpd-bibliographer"' not in workflow
+    assert workflow.count("<spawn_contract>") >= 1
     assert "shared_state_policy: return_only" in workflow
     assert "GPD/literature/{slug}-REVIEW.md" in workflow
     assert "GPD/literature/{slug}-CITATION-SOURCES.json" in workflow
@@ -50,10 +50,10 @@ def test_literature_review_workflow_requires_reviewer_and_bibliographer_spawn_co
     _assert_semantic(
         workflow,
         "literature review citation audit handoff names local artifact",
-        "typed handoff",
-        "completed",
+        "current thread",
+        "authoritative source",
         "GPD/literature/{slug}-CITATION-AUDIT.md",
-        "files_written",
+        "GPD/literature/{slug}-CITATION-SOURCES.json",
     )
     assert "references/orchestration/continuation-boundary.md" in workflow
     assert "checkpoint_response" in workflow

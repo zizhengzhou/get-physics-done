@@ -702,9 +702,11 @@ def apply_child_return_updates_batch(
                     dry_run=dry_run,
                 )
 
-        if not dry_run:
+        mutated = any(item.mutated for item in items)
+        if not dry_run and mutated:
             with file_lock(actual_paths[0]):
-                if expected_revision is not None and state_revision(cwd) != revision_before:
+                current_revision = state_revision(cwd)
+                if current_revision != revision_before:
                     return ApplyChildReturnBatchResult(
                         passed=False,
                         status="failed",
@@ -712,19 +714,19 @@ def apply_child_return_updates_batch(
                         items=items,
                         errors=["revision_conflict"],
                         revision_before=revision_before,
-                        revision_after=state_revision(cwd),
+                        revision_after=current_revision,
                         dry_run=dry_run,
                     )
                 _write_state_pair_locked(cwd, state_obj=final_state, md_content=final_md)
 
-    mutated = any(item.mutated for item in items)
+    state_files = ["GPD/state.json", "GPD/STATE.md", "GPD/state.json.bak"] if mutated and not dry_run else []
     return ApplyChildReturnBatchResult(
         passed=True,
         status="completed",
         mutated=mutated,
         return_count=len(envelopes),
         items=items,
-        files_written=list(dict.fromkeys([*files_written, "GPD/state.json", "GPD/STATE.md", "GPD/state.json.bak"])),
+        files_written=list(dict.fromkeys([*files_written, *state_files])),
         errors=errors,
         warnings=list(dict.fromkeys(warnings)),
         revision_before=revision_before,

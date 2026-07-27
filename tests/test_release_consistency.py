@@ -58,6 +58,8 @@ from tests.helpers.release import (
     assert_setup_uv_step_pins_expected_version,
 )
 
+HAS_POSIX_SH = shutil.which("sh") is not None
+
 
 def _repo_root() -> Path:
     return Path(__file__).resolve().parent.parent
@@ -1725,6 +1727,7 @@ def test_block_gpd_commit_hook_unstages_gpd_files(tmp_path: Path) -> None:
     assert "GPD/STATE.md" not in staged_files
 
 
+@pytest.mark.skipif(not HAS_POSIX_SH, reason="POSIX sh is not available")
 def test_human_author_check_rejects_lowercase_codex_coauthor_in_range(tmp_path: Path) -> None:
     repo_root = _repo_root()
     hook_script = repo_root / "scripts" / "check-human-authors.sh"
@@ -1750,6 +1753,7 @@ def test_human_author_check_rejects_lowercase_codex_coauthor_in_range(tmp_path: 
     assert "change" in result.stderr
 
 
+@pytest.mark.skipif(not HAS_POSIX_SH, reason="POSIX sh is not available")
 def test_human_author_check_rejects_nonhuman_author_and_committer_in_range(tmp_path: Path) -> None:
     repo_root = _repo_root()
     hook_script = repo_root / "scripts" / "check-human-authors.sh"
@@ -1783,6 +1787,7 @@ def test_human_author_check_rejects_nonhuman_author_and_committer_in_range(tmp_p
     assert "committer: Copilot Bot <copilot@example.com>" in result.stderr
 
 
+@pytest.mark.skipif(not HAS_POSIX_SH, reason="POSIX sh is not available")
 def test_human_author_check_allows_explicit_repository_automation_identities(tmp_path: Path) -> None:
     repo_root = _repo_root()
     hook_script = repo_root / "scripts" / "check-human-authors.sh"
@@ -1840,6 +1845,7 @@ def test_human_author_check_allows_explicit_repository_automation_identities(tmp
     _assert_semantic_fragments(result.stdout, "human author hook success notice", "Human author attribution check passed")
 
 
+@pytest.mark.skipif(not HAS_POSIX_SH, reason="POSIX sh is not available")
 def test_human_author_commit_msg_hook_rejects_nonhuman_current_identity(tmp_path: Path) -> None:
     repo_root = _repo_root()
     hook_script = repo_root / "scripts" / "check-human-authors.sh"
@@ -1861,6 +1867,7 @@ def test_human_author_commit_msg_hook_rejects_nonhuman_current_identity(tmp_path
     assert "author: Codex Bot <codex@example.com>" in result.stderr
 
 
+@pytest.mark.skipif(not HAS_POSIX_SH, reason="POSIX sh is not available")
 def test_human_author_check_fails_closed_on_invalid_range(tmp_path: Path) -> None:
     repo_root = _repo_root()
     hook_script = repo_root / "scripts" / "check-human-authors.sh"

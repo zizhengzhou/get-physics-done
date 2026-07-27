@@ -374,7 +374,7 @@ COMMAND_SPAWN_TOKENS = {"debug.md": ["gpd-debugger"]}
 
 WORKFLOW_SPAWN_TOKENS = {
     "derive-equation.md": ["gpd-check-proof"],
-    "write-paper.md": ["gpd-paper-writer", "gpd-bibliographer", "gpd-referee"],
+    "write-paper.md": ["gpd-paper-writer", "gpd-referee"],
     "peer-review.md": [
         "gpd-review-reader",
         "gpd-review-literature",
@@ -393,15 +393,6 @@ WORKFLOW_SPAWN_TOKENS = {
 }
 
 AGENT_REFERENCE_TOKENS = {
-    "gpd-bibliographer.md": [
-        "references/shared/shared-protocols.md",
-        "references/orchestration/agent-infrastructure.md",
-        "references/physics-subfields.md",
-        "references/publication/publication-pipeline-modes.md",
-        "references/publication/bibliography-advanced-search.md",
-        "templates/notation-glossary.md",
-        "references/publication/bibtex-standards.md",
-    ],
     "gpd-debugger.md": [
         "Spawned by the debug orchestrator workflow.",
         "Public production boundary: public writable production agent specialized for discrepancy investigation and bounded repair work.",
@@ -765,24 +756,6 @@ def test_reward_hacking_self_check_reference_exists_and_is_wired() -> None:
     )
     assert "INTEGRITY-GATE.json" in publication_stage
     assert "overall_passed" in publication_stage
-
-
-def test_bibliographer_uses_lightweight_path_mentions_for_metadata_only_reference_packs() -> None:
-    bibliographer_text = (AGENTS_DIR / "gpd-bibliographer.md").read_text(encoding="utf-8")
-
-    for path in (
-        "references/shared/shared-protocols.md",
-        "references/physics-subfields.md",
-        "templates/notation-glossary.md",
-        "references/orchestration/agent-infrastructure.md",
-        "references/publication/bibtex-standards.md",
-        "references/publication/publication-pipeline-modes.md",
-        "references/publication/bibliography-advanced-search.md",
-    ):
-        lightweight = f"{{GPD_INSTALL_DIR}}/{path}"
-        eager = f"@{{GPD_INSTALL_DIR}}/{path}"
-        _mf(bibliographer_text, lightweight, context=f"bibliographer lightweight reference pack {path}")
-        _ff(bibliographer_text, eager, context=f"bibliographer eager reference pack {path}")
 
 
 def test_continuation_format_scopes_clear_to_resolved_runtime_followups() -> None:
@@ -1735,7 +1708,7 @@ def test_publication_commands_accept_documented_manuscript_layouts() -> None:
         peer_review,
         "peer-review documented manuscript layouts",
         "`paper/`, `manuscript/`, and `draft/`",
-        "{GPD_INSTALL_DIR}/references/publication/publication-pipeline-modes.md",
+        "Keep in-project manuscript-root discovery on the manifest/config-resolved",
     )
     _m(
         publication_modes,
@@ -2458,7 +2431,7 @@ def test_planning_and_phase_templates_surface_active_reference_context() -> None
         "approved CONTEXT.md",
         "non-authoritative project contract",
         "required prior outputs",
-        "benchmark/reference anchors",
+        "anchors",
         "direct evidence",
         context="plan-phase active reference context",
     )
@@ -2568,8 +2541,7 @@ def test_planning_prompts_keep_contract_gate_in_light_mode_and_all_modes() -> No
         "--light",
         "change breadth, not the scientific acceptance contract",
         "decisive comparisons",
-        "forbidden proxies",
-        "fast falsifiers",
+        "falsifiers",
         context="plan-phase all-mode contract completeness",
     )
     assert "gpd_return.status: completed" in planner_prompt
@@ -2606,16 +2578,15 @@ def test_stable_knowledge_remains_background_only_across_planning_verification_a
     )
     _sf(
         plan_phase,
-        "stable knowledge documents",
+        "Knowledge documents",
         "advisory",
-        "active conventions",
+        "conventions",
         "direct evidence",
         context="plan-phase stable knowledge boundary",
     )
     _sf(
         verify_workflow,
-        "stable knowledge documents",
-        "advisory synthesis only",
+        "Knowledge synthesis",
         "cannot override direct evidence",
         "primary sources",
         context="verify-work stable knowledge boundary",
@@ -2640,11 +2611,10 @@ def test_stable_knowledge_remains_background_only_across_planning_verification_a
     )
     _sf(
         execute_phase,
-        "stable knowledge documents",
-        "advisory background",
-        "never override",
-        "direct evidence",
-        "decisive prior results",
+        "Knowledge documents",
+        "advisory",
+        "never override evidence",
+        "decisive results",
         context="execute-phase stable knowledge boundary",
     )
 
@@ -2678,7 +2648,6 @@ def test_plan_checker_requires_contract_gate_and_reference_artifacts() -> None:
         workflow_text,
         "non-authoritative project contract",
         "decisive comparisons",
-        "forbidden proxies",
         "acceptance criteria",
         "validation evidence",
         context="plan-phase decisive acceptance and proxy checks",
@@ -2860,7 +2829,6 @@ def test_reference_workflows_require_anchor_registry_propagation() -> None:
     literature_workflow = _workflow_authority_text("literature-review")
     literature_command = (COMMANDS_DIR / "literature-review.md").read_text(encoding="utf-8")
     literature_agent = (AGENTS_DIR / "gpd-literature-reviewer.md").read_text(encoding="utf-8")
-    bibliographer_agent = (AGENTS_DIR / "gpd-bibliographer.md").read_text(encoding="utf-8")
     compare_workflow = (WORKFLOWS_DIR / "compare-results.md").read_text(encoding="utf-8")
     map_workflow = _workflow_authority_text("map-research")
     map_command = (COMMANDS_DIR / "map-research.md").read_text(encoding="utf-8")
@@ -2921,14 +2889,6 @@ def test_reference_workflows_require_anchor_registry_propagation() -> None:
         "`bibtex_key` as an optional preferred key",
         "Keep `bibtex_key` stable",
         context="literature reviewer bibtex key stability",
-    )
-    _assert_prompt_concepts(
-        bibliographer_agent,
-        {
-            "bibtex manuscript bridge": ("preferred `bibtex_key`", "manuscript bridge candidate"),
-            "mode matrix reference": ("mode specification matrix", "publication-pipeline-modes.md"),
-        },
-        context="bibliographer anchor propagation",
     )
     _mf(
         compare_workflow,
@@ -3164,7 +3124,7 @@ def test_workflows_use_raw_json_when_shell_snippets_pipe_cli_output_into_gpd_jso
             (
                 'gpd --raw init execute-phase "$PHASE" --stage phase_bootstrap',
                 "apply-return-updates RETURN_1.md RETURN_2.md",
-                "Root alone performs the resulting shared-state write",
+                "Root alone writes shared state and Git",
             ),
             "execute-phase raw json plumbing",
         ),
@@ -3381,7 +3341,7 @@ def test_phase_research_and_verification_surfaces_keep_anchor_checks_mandatory()
     _assert_prompt_concepts(
         verify_workflow,
         {
-            "mandatory contract anchors": ("contract-critical benchmark/reference anchors", "verification gap"),
+            "mandatory contract anchors": ("contract-critical anchors", "verification gap"),
             "blocked contract repair": ("blocking and non-blocking gaps", "gap plan", "do not invoke a planner"),
         },
         context="verify-work anchor checks",
@@ -3389,7 +3349,7 @@ def test_phase_research_and_verification_surfaces_keep_anchor_checks_mandatory()
     _assert_prompt_concepts(
         verify_workflow,
         {
-            "structured anchor source": ("CONTEXT", "PLAN", "SUMMARY", "referenced results/code"),
+            "structured anchor source": ("CONTEXT", "PLAN", "SUMMARY", "results/code"),
         },
         context="verify-work effective reference intake",
     )
@@ -3589,16 +3549,6 @@ def test_plan_tool_preflight_surfaces_across_planning_and_execution_prompts() ->
     executor_agent = (AGENTS_DIR / "gpd-executor.md").read_text(encoding="utf-8")
     execute_plan = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
     execute_phase = _workflow_authority_text("execute-phase")
-    tooling_ref = (REFERENCES_DIR / "tooling" / "tool-integration.md").read_text(encoding="utf-8")
-    summary_template = (TEMPLATES_DIR / "summary.md").read_text(encoding="utf-8")
-    verification_template = (TEMPLATES_DIR / "verification-report.md").read_text(encoding="utf-8")
-    research_verification = (TEMPLATES_DIR / "research-verification.md").read_text(encoding="utf-8")
-    verify_workflow = _workflow_authority_text("verify-work")
-    verify_phase = (WORKFLOWS_DIR / "verify-phase.md").read_text(encoding="utf-8")
-    verifier_agent = (AGENTS_DIR / "gpd-verifier.md").read_text(encoding="utf-8")
-    compare_workflow = (WORKFLOWS_DIR / "compare-experiment.md").read_text(encoding="utf-8")
-    comparison_template = (TEMPLATES_DIR / "paper" / "experimental-comparison.md").read_text(encoding="utf-8")
-    internal_comparison_template = (TEMPLATES_DIR / "paper" / "internal-comparison.md").read_text(encoding="utf-8")
 
     _mf(
         phase_prompt,
@@ -3629,8 +3579,8 @@ def test_plan_tool_preflight_surfaces_across_planning_and_execution_prompts() ->
     _s(phase_prompt, "phase-prompt tool fallback semantics", "fallback", "missing required tool", "non-blocking")
     _sf(
         execute_phase,
-        "Before execution-side computations, dispatches, or writes",
-        "Return an invalid plan to `gpd:plan-phase`",
+        "Before computation, delegation, or writes",
+        "Route invalid planning to `gpd:plan-phase`",
         context="execute-phase plan preflight",
     )
     _sf(
@@ -3651,9 +3601,8 @@ def test_plan_tool_preflight_surfaces_across_planning_and_execution_prompts() ->
     _sf(
         execute_phase,
         "SUMMARY.md",
-        "actual method",
-        "evidence and limitations",
-        "Do not claim verification merely because tests pass",
+        "method, result, evidence, limits",
+        "Tests or generated files alone do not establish verification",
         context="execute-phase summary evidence boundary",
     )
 
@@ -3678,9 +3627,9 @@ def test_execute_and_autonomous_gate_execution_before_plan_work() -> None:
 
     _sf(
         execute_phase,
-        "Before execution-side computations, dispatches, or writes",
-        "Return an invalid plan to `gpd:plan-phase`",
-        "Do not create or repair plans inside execute",
+        "Before computation, delegation, or writes",
+        "Route invalid planning to `gpd:plan-phase`",
+        "do not create or repair plans during execution",
         context="execute-phase selected-plan gate",
     )
     _sf(
@@ -3721,8 +3670,9 @@ def test_execute_phase_and_execute_plan_surface_required_reference_and_state_own
     _mf(execute_workflow, "gpd --raw apply-return-updates", context="execute-phase state ownership wiring")
     _sf(
         execute_workflow,
-        "do not write `STATE.md`, `state.json`, `ROADMAP.md`, or Git",
-        "Root alone performs the resulting shared-state write",
+        "do not write `STATE.md`, `state.json`",
+        "`ROADMAP.md`, or Git",
+        "Root alone writes shared state and Git",
         context="execute-phase state ownership wiring",
     )
     _mf(
@@ -3737,7 +3687,7 @@ def test_execute_phase_and_execute_plan_surface_required_reference_and_state_own
         context="execute-plan branch remote substitution guidance",
     )
     _s(execute_command, "execute command state ownership summary", "Root owns", "batched shared-state")
-    _sf(execute_workflow, "Apply all accepted child return updates once", context="execute-phase return update timing")
+    _sf(execute_workflow, "Apply accepted child returns once", context="execute-phase return update timing")
     _f(execute_command, "execute command stale state update prose", "STATE.md is updated after each wave completes")
     _f(execute_plan, "execute-plan stale session update key", "session_update")
 
@@ -4030,7 +3980,7 @@ def test_publication_workflows_describe_recursive_manuscript_tree_inputs() -> No
         context="arxiv submission recursive manuscript packaging",
     )
     _m(write_paper, "write-paper recursive manuscript tree tokens", "`.tex`", "`${PAPER_DIR}`")
-    _s(write_paper, "write-paper recursive manuscript tree semantics", "Manuscript tree", "recursively")
+    _s(write_paper, "write-paper manuscript tree semantics", "Manuscript tree", "all manuscript `.tex` files")
     _m(respond, "respond-to-referees manuscript tree root token", "`${PAPER_DIR}`")
     _s(
         respond,
@@ -4147,7 +4097,7 @@ def test_review_and_verification_prompts_explicitly_surface_schema_sources_and_c
     )
     _sf(
         verify_workflow,
-        "Build a compact risk inventory",
+        "Inventory claim type",
         "User selects verification scope",
         "one authoritative VERIFICATION.md",
         context="verify-work session router",
@@ -4327,7 +4277,7 @@ def test_peer_review_prompt_includes_concise_stage_map_for_users() -> None:
     _assert_prompt_concepts(
         peer_review_command,
         {
-            "user-facing stage map": ("announcing the panel", "each stage", "concise sentence"),
+            "user-facing stage map": ("Stage 1 maps claims", "Stage 6 adjudicates"),
         },
         context="peer-review command stage map",
     )
@@ -4340,16 +4290,27 @@ def test_peer_review_prompt_includes_concise_stage_map_for_users() -> None:
     )
     stage_map = {
         "Stage 1": ("Stage 1", "claims"),
-        "Stages 2-3": ("Stages 2-3", "prior work", "mathematical soundness", "parallel"),
-        "Stage 4": ("Stage 4", "physical interpretation", "supported"),
-        "Stage 5": ("Stage 5", "significance", "venue fit"),
-        "Stage 6": ("Stage 6", "synthesizes", "final recommendation"),
+        "Stages 2-3": ("Stages 2-3", "prior work", "math"),
+        "Stage 4": ("Stage 4", "physics"),
+        "Stage 5": ("Stage 5", "significance"),
+        "Stage 6": ("Stage 6",),
     }
-    _assert_prompt_concepts(peer_review_command, stage_map, context="peer-review command stage roles")
+    _assert_prompt_concepts(
+        peer_review_command,
+        {
+            "command review stages": (
+                "Stage 1 maps claims",
+                "Stages 2-3 check prior work and mathematics",
+                "Stages 4-5 assess physics and significance",
+                "Stage 6 adjudicates",
+            ),
+        },
+        context="peer-review command stage roles",
+    )
     _assert_prompt_concepts(peer_review_workflow, stage_map, context="peer-review workflow stage roles")
     _assert_ordered_prompt_fragments(
         peer_review_command,
-        ("Stage 1", "Stages 2-3", "Stage 4", "Stage 5", "Stage 6"),
+        ("Stage 1", "Stages 2-3", "Stages 4-5", "Stage 6"),
         context="peer-review command stage order",
     )
     _assert_ordered_prompt_fragments(
@@ -4375,14 +4336,14 @@ def test_peer_review_command_limits_default_manuscript_targets_to_canonical_root
 
     _sf(
         peer_review_command,
-        "Explicit external artifact intake",
+        "External intake",
         "`.tex`",
         "`.md`",
         "`.pdf`",
         "`.docx`",
         "`.xlsx`",
         "manifest/config-resolved",
-        "Do not use ad hoc wildcard discovery",
+        "never\nwidens to wildcard discovery",
         "specific artifact path",
         context="peer-review command manuscript roots",
     )
@@ -4904,21 +4865,6 @@ def test_peer_review_spawned_stage_prompts_keep_stage_identity_callsite_owned() 
     _assert_contains_fragments(peer_review, *expected_stage_contracts)
 
 
-def test_bibliographer_skill_surface_stays_direct_only() -> None:
-    bibliographer = registry.get_skill("gpd-bibliographer")
-    direct_reference_suffixes = {
-        "references/shared/shared-protocols.md",
-        "references/physics-subfields.md",
-        "references/orchestration/agent-infrastructure.md",
-        "templates/notation-glossary.md",
-        "references/publication/bibtex-standards.md",
-        "references/publication/publication-pipeline-modes.md",
-        "references/publication/bibliography-advanced-search.md",
-    }
-
-    assert all(reference in bibliographer.content for reference in direct_reference_suffixes)
-
-
 def test_review_and_execution_prompts_expand_required_schema_sources() -> None:
     src_root = REPO_ROOT / "src/gpd/specs"
 
@@ -5295,7 +5241,6 @@ def test_contract_models_match_prompted_schema_contracts() -> None:
 
 def test_execution_surfaces_keep_flexible_scheduling_and_optional_checks() -> None:
     execute_phase = _workflow_authority_text("execute-phase")
-    execute_plan = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
     resume_work = expand_at_includes(
         _workflow_authority_text("resume-work"),
         REPO_ROOT / "src/gpd",
@@ -5738,7 +5683,7 @@ def test_quick_keeps_reference_context_and_planner_stages_out_of_default_route()
     quick = _workflow_authority_text("quick")
 
     _ff(quick, "reference_context", "task_authoring", context="quick removed stages")
-    _sf(quick, "Read the minimum project context", "Do not invoke `gpd-planner`", context="quick lean context")
+    _sf(quick, "Read the minimum context", "Do not invoke `gpd-planner`", context="quick lean context")
 
 
 def test_executor_bundle_fallback_stays_generic_when_no_bundle_fits() -> None:
@@ -5783,7 +5728,7 @@ def test_runtime_parity_docs_use_canonical_model_resolution_and_generic_handoff_
     _s(
         execute_phase,
         "execute-phase false failure guard",
-        "validate returned files and scientific claims",
+        "Validate returned files and claims",
         "compact `gpd_return`",
     )
     _sf(quick, "Do not invoke `gpd-planner`", "one SUMMARY", context="quick lean handoff")
@@ -5844,7 +5789,7 @@ def test_decisive_comparisons_paper_quality_artifacts_and_profile_invariants_are
     _mf(new_project, '"review_cadence": "dense"', "Dense review cadence", context="dense review default")
     _sf(
         execute_phase,
-        "decisive prior results",
+        "decisive results",
         "explicit approach lock",
         "SUMMARY.md",
         context="execute-phase decisive prior evidence",
@@ -6057,7 +6002,7 @@ def test_adaptive_mode_and_review_cadence_docs_stay_aligned() -> None:
     _assert_semantic_concept(
         plan_phase,
         "plan-phase adaptive mode evidence gate",
-        required=("decisive evidence", "explicitly locks one"),
+        required=("Let evidence choose an approach", "user or authority fixes"),
         forbidden=("phase 1-2", "phase 3+", "N≥3"),
         context="plan-phase adaptive mode stale thresholds",
     )
@@ -6183,7 +6128,6 @@ def test_help_and_execution_surfaces_wire_tangent_control_path() -> None:
     help_workflow = (WORKFLOWS_DIR / "help.md").read_text(encoding="utf-8")
     plan_phase = _workflow_authority_text("plan-phase")
     execute_phase = _workflow_authority_text("execute-phase")
-    execute_plan = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
     tangent_workflow = (WORKFLOWS_DIR / "tangent.md").read_text(encoding="utf-8")
 
     _p(help_workflow, "help tangent command surface", "gpd:tangent")
@@ -6266,7 +6210,7 @@ def test_planner_and_plan_phase_keep_no_silent_branching_and_exploit_tangent_sup
         },
         context="planner optional tangent suppression",
     )
-    _sf(plan_phase, "Do not silently widen scope", "user", context="plan-phase tangent suppression")
+    _sf(plan_phase, "Ask before widening scope", context="plan-phase tangent suppression")
     _ff(plan_phase, "gpd:branch-hypothesis", "git.branching_strategy", context="plan-phase no branch machinery")
 
 

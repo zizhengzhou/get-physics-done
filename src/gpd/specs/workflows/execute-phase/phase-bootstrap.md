@@ -11,18 +11,16 @@ to evidence. Ask before changing the research contract.</authority>
 Run `gpd --raw init execute-phase "$PHASE" --stage phase_bootstrap`. Stop on
 missing plans, invalid plan contracts, conflicts, or a non-authoritative project
 contract. Read approved CONTEXT/PLAN, required results, conventions, and needed
-references. Before execution-side computations, dispatches, or writes, run the
-focused plan/reference/tool preflight. Return an invalid plan to
-`gpd:plan-phase`; return invalid planning to `gpd:plan-phase`. Do not create
-or repair plans inside execute.
+references. Before computation, delegation, or writes, run the focused
+plan/reference/tool preflight. Route invalid planning to `gpd:plan-phase`; do
+not create or repair plans during execution.
 
 Use `project_contract` only when `project_contract_gate.authoritative` is true;
 otherwise stop before computation, delegation, or writes and report the
 contract load and validation findings.
 
-Stable knowledge documents are advisory background: they never override direct
-evidence, active conventions, decisive prior results, or an explicit approach
-lock. Ask before widening scope.
+Knowledge documents are advisory and never override evidence, conventions,
+decisive results, or an explicit approach lock. Ask before widening scope.
 
 ## 2. Choose execution strategy
 
@@ -42,18 +40,18 @@ write exclusive research outputs, but do not write `STATE.md`, `state.json`,
 
 ## 3. Execute and assess outputs
 
-Run necessary checks with assumptions, signs, normalization, units, uncertainty,
-and limits visible. Always validate returned files and scientific claims before accepting them. Apply all accepted child return updates once at a group boundary:
+Run necessary checks with assumptions, signs, normalization, units,
+uncertainty, and limits visible. Validate returned files and claims before
+acceptance. Apply accepted child returns once at a group boundary:
 
 ```bash
 gpd --raw apply-return-updates RETURN_1.md RETURN_2.md
 ```
 
-Root alone performs the resulting shared-state write and Git commit. For each
-plan, write SUMMARY.md with actual method, result, evidence and limitations,
-open questions, and files changed. Separate derived results, numerical evidence,
-literature claims, and conjecture. Do not claim verification merely because
-tests pass or files exist.
+Root alone writes shared state and Git. For each plan, write SUMMARY.md with
+method, result, evidence, limits, open questions, and changed files. Separate
+derivations, numerical evidence, literature claims, and conjecture. Tests or
+generated files alone do not establish verification.
 
 ## 4. Completion boundary
 

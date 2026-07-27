@@ -46,9 +46,9 @@ Phase Type → Agent Selection (in order of invocation)
 ─────────────────────────────────────────────────────
 
 literature:
-  ALWAYS:  phase-researcher, bibliographer
+  ALWAYS:  phase-researcher; current thread verifies citations against authoritative sources
   IF explore: + project-researcher (broader context)
-  IF exploit: bibliographer only when current contract, anchors, and prior research already cover the method family
+  IF exploit: skip broad discovery only when the current contract, anchors, and prior research already cover the method family
   POST:    consistency-checker (convention import from literature)
 
 formulation:
@@ -73,7 +73,7 @@ validation:
   IF exploit: verifier only after the decisive comparison path is already well established
 
 writing:
-  ALWAYS:  paper-writer, bibliographer, notation-coordinator
+  ALWAYS:  paper-writer, current-thread citation verification, notation-coordinator
   OPTIONAL: referee (pre-submission review)
   POST:    consistency-checker (notation consistency)
 ```
@@ -82,8 +82,8 @@ writing:
 
 | Setting | Effect on Agent Selection |
 |---|---|
-| `research_mode: explore` | Add phase-researcher and research-mapper to formulation phases. Bibliographer uses broad search (20+ refs). Planner creates parallel plans. Verification can stage breadth over multiple passes, but contract-critical checks stay mandatory. |
-| `research_mode: exploit` | Skip phase-researcher only when the current contract, anchors, and prior outputs already make the method family obvious. Bibliographer uses narrow search (5-10 refs). Planner creates single focused plan. Verification stays full-strength on contract-critical checks and decisive comparisons. |
+| `research_mode: explore` | Add phase-researcher and research-mapper to formulation phases. Citation discovery is broad (20+ candidate references). Planner creates parallel plans. Verification can stage breadth over multiple passes, but contract-critical checks stay mandatory. |
+| `research_mode: exploit` | Skip phase-researcher only when the current contract, anchors, and prior outputs already make the method family obvious. Citation discovery is narrow (5-10 candidate references). Planner creates single focused plan. Verification stays full-strength on contract-critical checks and decisive comparisons. |
 | `research_mode: adaptive` | Start broad, then narrow only after prior decisive evidence or an explicit approach lock shows the method family is stable. Do not switch purely because the phase number increased, a wave completed, or a proxy comparison passed. |
 | `autonomy: supervised` | All agents produce detailed explanations. Orchestrator pauses for user review at every major phase transition, every required bounded gate, and each key decision, but not after every algebraic micro-step. |
 | `autonomy: balanced` | Standard depth. Orchestrator auto-runs routine work and pauses at major decision points, ambiguities, blocker states, or whenever decisive evidence is still missing and the next work would assume it. |
@@ -143,7 +143,7 @@ On verification failure:
 | Three different checks fail | Escalate: re-run full verification. The result may have a fundamental error |
 | Convention drift recurs after fix | Escalate: invoke notation-coordinator for global convention audit |
 | Numerical convergence fails after debugging | Escalate: reconsider the numerical method (invoke planner for alternative approach) |
-| Literature disagreement unresolved | Escalate: invoke bibliographer to find additional references; consider that both results may be correct in different regimes |
+| Literature disagreement unresolved | Escalate: search additional authoritative sources and record the competing regimes in the evidence pack |
 
 ### Maximum Iteration Limits
 
@@ -224,7 +224,7 @@ Guidance for the orchestrator on how to handle agent-specific patterns.
 | Researcher returns "insufficient literature" | Try: (a) broader search terms, (b) adjacent subfield, (c) web_search with different query. |
 | Planner produces > 8 tasks in one plan | Split: plans with > 8 tasks risk executor context overflow. Split into 2 plans at a natural boundary. |
 | Debugger returns "unknown failure mode" | Escalate to phase-researcher for alternative method. The current approach may be fundamentally unsuitable. |
-| Bibliographer returns < 3 references | For explore mode: re-invoke with broader search. For exploit: acceptable if the references are the canonical ones. |
+| Citation search returns < 3 references | In explore mode, broaden the search. In exploit mode, this is acceptable when the references are canonical and sufficient for the claims. |
 | Paper-writer output fails referee review | Re-invoke paper-writer with specific referee feedback. Do not re-invoke referee — that creates circular loops. |
 
 ### Agent Spawn Order Optimization

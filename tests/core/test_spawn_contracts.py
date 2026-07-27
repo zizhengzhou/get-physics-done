@@ -286,7 +286,7 @@ def test_representative_workflows_keep_runtime_note_and_agent_prompt_bootstrap()
     coverage = {
         "quick.md": ["gpd-planner", "gpd-executor"],
         "map-research.md": ["gpd-research-mapper"],
-        "write-paper.md": ["gpd-paper-writer", "gpd-bibliographer"],
+        "write-paper.md": ["gpd-paper-writer"],
         "respond-to-referees.md": ["gpd-paper-writer"],
         "validate-conventions.md": ["gpd-consistency-checker"],
         "new-project.md": [

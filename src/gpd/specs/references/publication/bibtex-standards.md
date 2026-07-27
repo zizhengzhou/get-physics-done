@@ -1,7 +1,7 @@
 ---
 reference_type: formatting-standards
 description: BibTeX formatting rules, journal abbreviations, and arXiv ID formats
-used_by: [gpd-bibliographer]
+used_by: [gpd-literature-review, gpd-write-paper]
 ---
 
 # BibTeX Formatting Standards

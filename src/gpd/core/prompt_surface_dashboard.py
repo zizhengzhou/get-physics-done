@@ -41,8 +41,8 @@ _FALLBACK_VALIDATION_TIMING_LINES = (
     "local full-suite command: uv run pytest tests/ -q",
     "local xdist default: pyproject pytest options select local parallelism for full-suite runs",
     "focused diagnostics command: uv run pytest tests/core/test_prompt_surface_diagnostics.py "
-    "tests/core/test_prompt_surface_diagnostics_cli.py tests/core/test_prompt_surface_diagnostics_budget.py "
-    "tests/core/test_prompt_exactness_budget.py tests/core/test_staged_init_assembly_budget.py -q",
+    "tests/core/test_prompt_surface_diagnostics_cli.py "
+    "tests/core/test_staged_init_assembly_budget.py -q",
     "CI pytest shard budget: 180s",
     "CI pytest job timeout: 10 minutes",
     "CI shard target resolution timeout: 3 minutes",

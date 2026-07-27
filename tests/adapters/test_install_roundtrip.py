@@ -544,11 +544,11 @@ def test_installed_peer_review_prompt_keeps_publication_lane_boundary(
         peer_review,
         semantic_anchor(
             "installed peer-review keeps centralized publication and review roots visible",
-            ("selected publication/review roots", "GPD-authored review artifacts"),
+            ("selected publication/review roots", "managed-subject review"),
         ),
         semantic_anchor(
             "installed peer-review keeps manuscript-local artifact boundary visible",
-            ("manuscript-local publication manifests", "resolved manuscript directory"),
+            ("manuscript-root discovery", "manifest/config-resolved"),
         ),
     )
 
@@ -1131,10 +1131,7 @@ class TestCodexRoundtrip:
         target, _ = installed
         agents_dir = target / "agents"
         assert agents_dir.is_dir()
-        compatibility = {"gpd-bibliographer.md"}
-        src_agents = sorted(
-            f.name for f in (REPO_GPD_ROOT / "agents").glob("*.md") if f.name not in compatibility
-        )
+        src_agents = sorted(f.name for f in (REPO_GPD_ROOT / "agents").glob("*.md"))
         dest_agents = sorted(f.name for f in agents_dir.glob("*.md"))
         assert dest_agents == src_agents
 
@@ -1142,10 +1139,7 @@ class TestCodexRoundtrip:
         """Each installed Codex agent also gets a role config TOML."""
         target, _ = installed
         agents_dir = target / "agents"
-        compatibility = {"gpd-bibliographer"}
-        src_agent_names = sorted(
-            f.stem for f in (REPO_GPD_ROOT / "agents").glob("*.md") if f.stem not in compatibility
-        )
+        src_agent_names = sorted(f.stem for f in (REPO_GPD_ROOT / "agents").glob("*.md"))
         dest_role_names = sorted(f.stem for f in agents_dir.glob("gpd-*.toml"))
         assert dest_role_names == src_agent_names
 

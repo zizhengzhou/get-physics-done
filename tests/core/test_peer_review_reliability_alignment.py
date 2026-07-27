@@ -120,17 +120,12 @@ def test_peer_review_surfaces_describe_dual_mode_project_and_external_artifact_r
     reliability = (REFERENCES_DIR / "publication" / "peer-review-reliability.md").read_text(encoding="utf-8")
     publication_modes = (REFERENCES_DIR / "publication" / "publication-pipeline-modes.md").read_text(encoding="utf-8")
 
-    _assert_machine(
-        command,
-        "peer-review command external artifact mode references",
-        "{GPD_INSTALL_DIR}/references/publication/publication-pipeline-modes.md",
-    )
     _assert_semantic(
         command,
         "peer-review command dual mode scope",
         "current GPD project or an explicit external artifact",
-        "standalone external artifact review",
-        "do not infer a full publication-tree relocation from that one continuation path",
+        "External review requires only the resolved target",
+        "Keep each round under the preflight-selected subject root",
     )
     _assert_semantic(
         publication_modes,
@@ -327,8 +322,8 @@ def test_peer_review_stage_six_boundary_aligns_reliability_workflow_panel_and_re
     _assert_semantic(
         panel,
         "peer-review panel routes Stage 6 inconsistency upstream",
-        "route the inconsistency back",
-        "earliest failing upstream stage",
+        "assign the inconsistency to the earliest stage",
+        "earliest stage that did not satisfy its requirements",
     )
     for label, source in (
         ("reliability", reliability),

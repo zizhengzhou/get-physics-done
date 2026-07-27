@@ -100,8 +100,9 @@ def test_quick_command_and_workflow_keep_the_project_gate_and_drop_the_custom_st
     _assert_semantic(
         quick_workflow,
         "quick workflow project gate without roadmap requirement",
-        "project is not initialized",
-        "contract gate is blocked",
+        "Require an initialized project",
+        "project_contract_gate.authoritative: true",
+        "stop before writing",
     )
     _assert_forbidden(
         quick_workflow,
@@ -267,7 +268,8 @@ def test_publication_commands_keep_shared_manuscript_root_preflight_out_of_wrapp
         assert text.count(PUBLICATION_RESPONSE_ARTIFACTS_INCLUDE) == 0, path
         assert text.count(PUBLICATION_REVIEW_RELIABILITY_INCLUDE) == 0, path
         if path.name in {"write-paper.md", "peer-review.md"}:
-            _assert_machine(text, f"{path.name} publication pipeline modes path", "publication-pipeline-modes.md")
+            if path.name == "write-paper.md":
+                _assert_machine(text, f"{path.name} publication pipeline modes path", "publication-pipeline-modes.md")
             _assert_forbidden(
                 text,
                 f"{path.name} no embedded review parity or global layout prose",

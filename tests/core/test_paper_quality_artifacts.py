@@ -862,8 +862,8 @@ def test_build_paper_quality_input_trusts_manifest_metadata_when_manuscript_hash
         "\\documentclass{article}\\begin{document}\\begin{abstract}A.\\end{abstract}"
         "\\section{Introduction}Intro.\\section{Conclusion}Done.\\end{document}\n"
     )
-    manuscript_sha256 = _sha256_text(manuscript)
     _write(tmp_path / "paper" / "active-entry.tex", manuscript)
+    manuscript_sha256 = hashlib.sha256((tmp_path / "paper" / "active-entry.tex").read_bytes()).hexdigest()
     _write(
         tmp_path / "paper" / "PAPER-CONFIG.json",
         json.dumps(_paper_config_payload("Config Title", "jhep", output_filename="active-entry")),

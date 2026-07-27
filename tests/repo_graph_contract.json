@@ -20,7 +20,7 @@
   ],
   "scope_counts": {
     "`src/gpd/commands/*.md`": 72,
-    "`src/gpd/agents/*.md`": 22,
+    "`src/gpd/agents/*.md`": 21,
     "`src/gpd/specs/workflows/*.md`": 73,
     "`src/gpd/specs/templates/**/*.md`": 81,
     "`src/gpd/specs/references/**/*.md`": 242,
