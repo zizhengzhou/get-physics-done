@@ -31,7 +31,7 @@ def test_verify_work_searches_canonical_phase_summary_artifacts() -> None:
     workflow_text = workflow_authority_text(WORKFLOWS_DIR, "verify-work")
 
     assert "Read CONTEXT, PLAN, SUMMARY,\nexisting VERIFICATION" in workflow_text
-    assert "write one authoritative VERIFICATION.md" in workflow_text
+    assert "write one VERIFICATION.md" in workflow_text
 
 
 def test_verify_work_searches_canonical_phase_verification_artifacts() -> None:
@@ -41,17 +41,19 @@ def test_verify_work_searches_canonical_phase_verification_artifacts() -> None:
         workflow_text,
         'gpd --raw init verify-work "$PHASE" --stage session_router',
         "Inventory",
-        "claim type",
-        "final status: `passed`, `gaps_found`, `expert_needed`, or `human_needed`",
+        "material risks",
+        "Use final status: `passed`,",
+        "`gaps_found`, `expert_needed`, or `human_needed`",
     )
 
 
 def test_execute_plan_searches_standalone_and_numbered_phase_artifacts() -> None:
     workflow_text = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
 
-    assert 'ls "${phase_dir}"/PLAN.md "${phase_dir}"/*-PLAN.md 2>/dev/null | sort' in workflow_text
-    assert 'ls "${phase_dir}"/SUMMARY.md "${phase_dir}"/*-SUMMARY.md 2>/dev/null | sort' in workflow_text
-    assert "Canonical standalone pairing is `PLAN.md` <-> `SUMMARY.md`" in workflow_text
+    assert "Read the assigned PLAN" in workflow_text
+    assert "owns a plan SUMMARY" in workflow_text
+    assert "templates/summary.md" in workflow_text
+    assert "validate summary-contract" in workflow_text
 
 
 def test_show_phase_and_verify_phase_surface_standalone_summary_semantics() -> None:

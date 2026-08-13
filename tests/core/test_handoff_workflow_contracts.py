@@ -77,7 +77,8 @@ def test_verify_work_uses_user_confirmed_scope_and_canonical_report_status() -> 
     assert "Topic: Verification scope" in workflow
     assert "Topic: Confirm verification run" in workflow
     assert "Do not execute or delegate checks until the user selects A" in workflow
-    assert "final status: `passed`, `gaps_found`, `expert_needed`, or `human_needed`" in workflow
+    assert "Use final status: `passed`," in workflow
+    assert "`gaps_found`, `expert_needed`, or `human_needed`" in workflow
     assert "gpd_return.status" not in workflow
     assert (
         "rg -l '^session_status: (validating|diagnosed)$' GPD/phases/*/*-VERIFICATION.md 2>/dev/null | sort | head-5"

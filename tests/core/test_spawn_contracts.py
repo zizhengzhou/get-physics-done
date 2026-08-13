@@ -461,7 +461,7 @@ def test_quick_and_write_paper_gate_handoffs_on_expected_artifacts() -> None:
         quick,
         "quick executor child output semantics",
         "compact `gpd_return`",
-        "never writes shared state",
+        "never writes shared state, ROADMAP, or Git",
     )
     _assert_machine(
         write_paper,
@@ -497,7 +497,7 @@ def test_execute_phase_requires_state_return_envelope_and_handoff_spot_checks() 
         "execute-phase root-owned scheduling and return envelope",
         "current thread owns scheduling",
         "gpd_return",
-        "do not write `STATE.md`",
+        "never write shared state, ROADMAP, or Git",
         "apply-return-updates",
         "Question 1",
     )
@@ -509,7 +509,7 @@ def test_execute_phase_requires_user_choice_before_optional_check() -> None:
     _assert_semantic(
         content,
         "execute-phase optional post-execution check boundary",
-        "never plan, automatically verify, or close",
+        "never plan, verify, or close",
         "Independent post-execution check",
         "Run the recommended risk-matched check(s)",
     )

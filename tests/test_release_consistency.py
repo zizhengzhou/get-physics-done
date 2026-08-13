@@ -1566,11 +1566,7 @@ def test_model_visible_command_note_does_not_depend_on_live_registry(monkeypatch
 
     note = model_visible_text.command_visibility_note()
 
-    _assert_semantic_fragments(
-        note,
-        "command visibility agent label exactness note",
-        "`agent` must match a built-in canonical agent label exactly",
-    )
+    _assert_semantic_fragments(note, "command visibility closed surface", "validated YAML below is authoritative")
     assert "gpd-planner" not in note
 
 

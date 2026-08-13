@@ -32,6 +32,11 @@ scientific acceptance contract.
 
 Do not spawn a planner. Draft the smallest sufficient plan and separate:
 
+Immediately before drafting or revising PLAN files, read
+`{GPD_INSTALL_DIR}/templates/plan.md`. Load
+`{GPD_INSTALL_DIR}/templates/plan-contract-schema.md` only if this PLAN needs a
+machine-readable `contract:` block.
+
 1. **Fixed requirements**: decisions, assumptions, conventions, inputs,
    expected outputs, exclusions, decisive comparisons, acceptance criteria, and
    validation evidence.

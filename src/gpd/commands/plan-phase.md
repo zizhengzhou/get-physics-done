@@ -31,6 +31,10 @@ from adaptable suggestions and do not invoke a planner.</objective>
 @{GPD_INSTALL_DIR}/workflows/plan-phase/phase-bootstrap.md
 </execution_context>
 
+Read `{GPD_INSTALL_DIR}/templates/plan.md` only when drafting or revising a PLAN.
+Read `{GPD_INSTALL_DIR}/templates/plan-contract-schema.md` only when the PLAN
+actually uses a machine-readable `contract:` block.
+
 <context>Phase: $ARGUMENTS (optional). Flags select research intake, documented
 gaps, optional plan-check decline, or light form; none waives proof audit.
 Proof plans state claim, hypotheses/domain, conclusion, and audit duty.</context>

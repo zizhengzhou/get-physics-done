@@ -35,7 +35,7 @@ def test_execute_phase_manifest_has_no_verification_handoff_stage() -> None:
     assert manifest.stage_ids() == ("phase_bootstrap",)
     assert "verification_report_skeleton_bridge" not in stage.required_init_fields
     assert "verification_report_finalizer_bridge" not in stage.required_init_fields
-    assert "workflows/execute-phase/verification-handoff.md" in stage.must_not_eager_load
+    assert not (EXECUTE_PHASE_STAGE_DIR / "verification-handoff.md").exists()
 
 
 def test_execute_phase_routes_verification_to_explicit_user_choice() -> None:
@@ -54,5 +54,5 @@ def test_legacy_verification_handoff_is_not_an_active_authority() -> None:
     legacy = EXECUTE_PHASE_STAGE_DIR / "verification-handoff.md"
     loaded = set(load_workflow_stage_manifest("execute-phase").stage("phase_bootstrap").loaded_authorities)
 
-    assert legacy.is_file()
+    assert not legacy.exists()
     assert "workflows/execute-phase/verification-handoff.md" not in loaded

@@ -15,17 +15,17 @@ def test_verification_report_strict_pass_mentions_required_reference_coverage() 
             (
                 "`status: passed` is strict",
                 "comparison_verdicts",
-                "structured `suggested_contract_checks`",
-                "Nested `contract_results` entries still use the canonical contract-result status vocabulary",
+                "suggested_contract_checks",
+                "contract_results",
             ),
         ),
         *semantic_concept(
             "verification report strict pass status semantics",
             required=(
-                "every required decisive comparison is decisive",
-                "Proof-backed claims follow the proof-audit rules in the canonical schema",
-                "If decisive work remains open, use `gaps_found`, `expert_needed`, or `human_needed`",
-                "including `partial` when a specific claim, deliverable, or acceptance test is only partly satisfied",
+                "every required acceptance criterion has evidence",
+                "required decisive comparison remains unresolved",
+                "A missing tool or inconclusive calculation is a gap",
+                "engineering validation separately from physics",
             ),
         ),
     )

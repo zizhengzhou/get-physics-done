@@ -31,12 +31,7 @@
       "purpose": "current-thread plan authoring, optional one-pass check, user approval, and commit",
       "mode_paths": ["workflows/plan-phase/phase-bootstrap.md"],
       "loaded_authorities": ["workflows/plan-phase/phase-bootstrap.md"],
-      "must_not_eager_load": [
-        "templates/planner-subagent-prompt.md",
-        "workflows/plan-phase/planner-authoring.md",
-        "workflows/plan-phase/checker-revision.md",
-        "workflows/plan-phase/revision-planner-handoff.md"
-      ],
+      "must_not_eager_load": [],
       "produced_state": ["user-approved PLAN.md"],
       "next_stages": [],
       "checkpoints": ["plan review route selected", "user approved PLAN before commit"]

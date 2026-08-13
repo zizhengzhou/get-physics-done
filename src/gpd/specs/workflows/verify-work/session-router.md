@@ -1,5 +1,4 @@
-<purpose>Use a user-confirmed, risk-matched check set to verify one executed
-phase and write one authoritative VERIFICATION.md.</purpose>
+<purpose>Run user-confirmed checks and write one VERIFICATION.md.</purpose>
 
 <scientific_contract>Verification is independent evidence, not execution
 completion, passing tests, or generated files.</scientific_contract>
@@ -11,16 +10,13 @@ completion, passing tests, or generated files.</scientific_contract>
 Run `gpd --raw init verify-work "$PHASE" --stage session_router`, or ask the
 user to choose an executed phase. Stop on missing research files,
 non-authoritative state, or an unexecuted phase. Read CONTEXT, PLAN, SUMMARY,
-existing VERIFICATION, results/code, and conventions. Inventory claim type,
-sign/unit/limit/convergence risks, evidence gaps, cost, and information gain.
-Do not run checks yet.
+existing VERIFICATION, results/code, and conventions. Inventory material risks,
+evidence gaps, cost, and information gain. Do not run checks yet.
 
-Use the approved `project_contract` only when
-`project_contract_gate.authoritative` is true. Otherwise stop before selecting
-or running checks and report the contract load and validation findings.
+Use `project_contract` only when `project_contract_gate.authoritative` is true;
+otherwise stop before checks and report why.
 
-Knowledge synthesis cannot override direct evidence or primary sources;
-missing contract-critical anchors are gaps.
+Knowledge synthesis cannot override direct evidence or primary sources.
 
 ## 2. User selects verification scope
 
@@ -39,8 +35,8 @@ Recommended: [letters selected from the risk inventory; normally at least A and 
 Reason: [why each recommendation addresses a concrete risk]
 ```
 
-Explicit command flags preselect matching options but never bypass
-confirmation. Restate the concrete evidence targets and ask:
+Flags may preselect options but never bypass confirmation. Restate the evidence
+targets and ask:
 
 ```text
 Question 2
@@ -58,8 +54,7 @@ Do not execute or delegate checks until the user selects A.
 ## 3. Run only the confirmed checks
 
 Work directly or dispatch one bounded verifier when independence helps. Use
-local CLI, tests, `wolframscript`, or explicit tools; MCP is never required.
-Apply only selected standards:
+available local tools and apply only selected standards:
 
 - **A:** research files, references, IDs, acceptance evidence.
 - **B:** signs, dimensions, normalizations, regimes, limits, interpretation.
@@ -68,16 +63,17 @@ Apply only selected standards:
 - **E:** notation, units, sign conventions, cross-phase consistency.
 - **F:** result compared with the named baseline, limit, phase, or reference.
 
-Record each proof check as passed, failed, blocked, or not selected. A missing
-tool or inconclusive calculation is a verification gap, not a pass. Engineering
-test success and physics validation must be reported separately.
+A missing tool or inconclusive result is a gap. Report engineering tests
+separately from scientific validation.
 
 ## 4. Write one report
 
-Write or replace only `GPD/phases/XX-name/XX-VERIFICATION.md`. Do not create
-competing verifier, checker-repair, or session reports. Include criteria,
-confirmed scope, reproducible evidence/commands, claim-by-claim verdicts,
-uncertainty, untested areas, and blocking and non-blocking gaps. Use final status: `passed`, `gaps_found`, `expert_needed`, or `human_needed`. Use `passed`
+Immediately before writing, read
+`{GPD_INSTALL_DIR}/templates/verification-report.md`. Write or replace only
+`GPD/phases/XX-name/XX-VERIFICATION.md`; create no competing reports. Organize
+distinct check angles by question, method, evidence, conclusion, and untested
+scope, followed by synthesis. Use final status: `passed`,
+`gaps_found`, `expert_needed`, or `human_needed`. Use `passed`
 only when every required acceptance criterion has evidence and no selected
 decisive check is unresolved. Run the report validator and commit the single
 report when policy allows.
@@ -86,7 +82,7 @@ report when policy allows.
 
 When gaps exist, offer numbered next actions: create a gap plan, return to
 execution, request expert input, or stop. Do not invoke a planner, checker repair
-loop, gap-repair stage, execute workflow, or phase completion. Verification
+loop, execute workflow, or phase completion. Verification
 ends after the report and the user's choice of next action.
 
 </process>

@@ -24,5 +24,5 @@ def test_verify_work_reports_gaps_without_starting_gap_checker_loop() -> None:
 
     assert 'id: "verify_work_gap_plan_checker"' not in workflow
     assert "offer numbered next actions: create a gap plan, return to execution, request expert input, or stop" in compact
-    assert "Do not invoke a planner, checker repair loop, gap-repair stage" in compact
+    assert "Do not invoke a planner, checker repair loop, execute workflow, or phase completion" in compact
     assert "Verification ends after the report and the user's choice of next action" in compact

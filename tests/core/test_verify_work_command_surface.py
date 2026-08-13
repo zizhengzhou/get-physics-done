@@ -35,7 +35,7 @@ def test_verify_work_registers_one_active_authority() -> None:
     assert stage.loaded_authorities == ("workflows/verify-work/session-router.md",)
     assert stage.writes_allowed == ("GPD/phases/XX-name/XX-VERIFICATION.md",)
     assert stage.next_stages == ()
-    assert "workflows/verify-work/gap-repair.md" in stage.must_not_eager_load
+    assert stage.must_not_eager_load == ()
 
 
 def test_verify_work_requires_selection_confirmation_and_one_report() -> None:
@@ -47,7 +47,7 @@ def test_verify_work_requires_selection_confirmation_and_one_report() -> None:
     assert "Topic: Confirm verification run" in text
     assert "Do not execute or delegate checks until the user selects A" in text
     assert "write or replace only" in compact.casefold()
-    assert "Do not create competing" in compact
-    assert "gap-repair stage" in text
-    assert "MCP is never required" in text
-    assert "Engineering test success and physics validation must be reported separately" in compact
+    assert "create no competing reports" in compact.casefold()
+    assert not (WORKFLOW_PATH.parent / "gap-repair.md").exists()
+    assert "MCP" not in text
+    assert "Report engineering tests separately from scientific validation" in compact

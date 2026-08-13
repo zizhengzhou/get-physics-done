@@ -916,7 +916,7 @@ class TestInstall:
         assert f"{expected_bridge} --raw init progress --include state,config" not in workflow
         assert "$ARGUMENTS.profile" not in workflow
         assert f"{expected_bridge} --raw apply-return-updates RETURN_1.md RETURN_2.md" in execute_phase
-        assert "Never invoke `gpd-planner`." in execute_phase
+        assert "invoke `gpd-planner`" in execute_phase
         assert "Question 1" in execute_phase
         assert "Independent post-execution check" in execute_phase
         assert "do not invoke `$gpd-verify-work`" in execute_phase

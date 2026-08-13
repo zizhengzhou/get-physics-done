@@ -1,20 +1,63 @@
 ---
-template_version: 1
+template_version: 2
 type: verification-report-template
 ---
 
 # Verification Report Template
 
-Verification reports are the decisive readout of the same contract-backed ledger. Reload `{GPD_INSTALL_DIR}/templates/contract-results-schema.md` immediately before writing and apply it literally.
+Use this template for the single phase `XX-VERIFICATION.md`. Organize the report
+by the distinct check angles selected by the user. Each angle must state what
+was checked, how it was checked, the evidence obtained, its conclusion, and the
+scope that remains untested. The report is the decisive readout of the selected
+checks, not a restatement of execution completion.
 
-## Canonical Report Surface
+If the source PLAN contains a `contract:` block, read
+`{GPD_INSTALL_DIR}/templates/contract-results-schema.md` immediately before
+writing frontmatter and apply it literally as the single detailed rule source.
+Use only its canonical `plan_contract_ref`, `contract_results`,
+`comparison_verdicts`, `uncertainty_markers`, and
+`suggested_contract_checks` fields. Keep uncertainty explicit and record
+unresolved decisive work as structured suggested checks rather than padding
+prose. Keep the body organized by scientific checks rather than schema fields.
 
-When `VERIFICATION.md` is contract-backed, keep the machine-readable surface limited to schema-owned ledgers: `plan_contract_ref`, `contract_results`, `comparison_verdicts`, and `suggested_contract_checks`. Keep `status` strict; do not invent aliases. Frontmatter is not the return channel: no `gpd_return`, `computational_oracle`, or runtime scratch; oracle in body, return after.
+```markdown
+# Phase XX: Verification
 
-Top-level `status` is limited to `passed`, `gaps_found`, `expert_needed`, or `human_needed`. `status: passed` is strict: use it only when every contract-backed target is satisfied, every required decisive comparison is decisive, and `suggested_contract_checks` is empty. Keep `uncertainty_markers` explicit. If decisive work remains open, use `gaps_found`, `expert_needed`, or `human_needed` and record structured `suggested_contract_checks` instead of padding prose. Nested `contract_results` entries still use the canonical contract-result status vocabulary from `contract-results-schema.md`, including `partial` when a specific claim, deliverable, or acceptance test is only partly satisfied.
+## Verification Scope
 
-When a contract requires decisive comparisons, surface `comparison_verdicts`; the canonical schema owns their exact shape.
-Proof-backed claims follow the proof-audit rules in the canonical schema, including stale-audit handling and the requirement for explicit proof-specific acceptance tests.
-Non-canonical frontmatter aliases are forbidden in model-facing output; use only the canonical contract-ledger fields from `contract_results`.
-Comparison verdicts must declare `subject_role` explicitly; decisive checks use `subject_role: decisive`.
-verification-side `suggested_contract_checks` remains the place for any unresolved decisive work.
+- **Claims or results examined:** [list]
+- **Assumptions and validity regime:** [list]
+- **Selected check angles:** [user-confirmed set]
+- **Not selected or out of scope:** [list]
+
+## [Check Angle: Physics Consistency / Mathematics / Numerical Reliability / ...]
+
+- **Question:** [What possible error or unsupported inference was tested?]
+- **Method:** [Independent derivation, dimensional analysis, limiting case,
+  convergence study, baseline comparison, source inspection, etc.]
+- **Evidence:** [Reproducible calculation, command, source locator, table, or file]
+- **Conclusion:** [passed / failed / inconclusive / not applicable]
+- **Remaining scope:** [What this check did not establish]
+
+[Repeat once for each selected angle.]
+
+## Cross-Check Synthesis
+
+[Explain whether the different checks agree, conflict, or leave a common gap.
+Give claim-by-claim conclusions when several claims were examined.]
+
+## Final Assessment
+
+**Status:** [`passed` | `gaps_found` | `expert_needed` | `human_needed`]
+
+- **Established:** [claims supported by the completed checks]
+- **Not established:** [claims beyond the evidence]
+- **Required further work:** [specific missing evidence or check]
+```
+
+`status: passed` is strict: use `passed` only when every required acceptance criterion has evidence and no
+selected decisive check or required decisive comparison remains unresolved;
+in contract-backed frontmatter this is `status: passed` only under that strict
+condition. A missing tool or inconclusive
+calculation is a gap, not a pass. Report engineering validation separately from
+physics, mathematics, numerical, convention, literature, or regression checks.

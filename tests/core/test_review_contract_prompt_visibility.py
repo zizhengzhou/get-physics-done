@@ -26,7 +26,6 @@ from gpd.core.model_visible_text import (
     REVIEW_CONTRACT_PREFLIGHT_CHECKS,
     REVIEW_CONTRACT_PROMPT_WRAPPER_KEY,
     REVIEW_CONTRACT_REQUIRED_STATES,
-    VALID_CONTEXT_MODES,
     agent_visibility_note,
     command_visibility_note,
     review_contract_visibility_note,
@@ -297,10 +296,6 @@ def test_model_visible_wrapper_notes_surface_their_closed_schema_rules() -> None
     note = review_contract_visibility_note()
     command_note = command_visibility_note()
     agent_note = agent_visibility_note()
-    review_modes = " or ".join(f"`{value}`" for value in REVIEW_CONTRACT_MODES)
-    conditional_whens = " or ".join(f"`{value}`" for value in REVIEW_CONTRACT_CONDITIONAL_WHENS)
-    preflight_checks = " or ".join(f"`{value}`" for value in REVIEW_CONTRACT_PREFLIGHT_CHECKS)
-    required_states = " or ".join(f"`{value}`" for value in REVIEW_CONTRACT_REQUIRED_STATES)
     agent_disjunctions = (
         " or ".join(f"`{value}`" for value in AGENT_COMMIT_AUTHORITIES),
         " or ".join(f"`{value}`" for value in AGENT_SURFACES),
@@ -326,41 +321,15 @@ def test_model_visible_wrapper_notes_surface_their_closed_schema_rules() -> None
     ).check(note)
     _assert_prompt_contracts(
         command_note,
-        machine_exact(
-            "command-policy wrapper key and field paths stay exact",
-            (
-                f"`{COMMAND_POLICY_PROMPT_WRAPPER_KEY}`",
-                "`schema_version: 1`",
-                "`allowed_tools`",
-                "`requires`",
-                "`files`",
-                "context_mode",
-                "project_reentry_capable",
-                "`context_mode: project-required`",
-            ),
-            owner=REVIEW_CONTRACT_OWNER,
-            rationale="command-policy wrapper keys and field paths are machine contracts",
-        ),
         semantic_anchor(
-            "command-policy note describes strict typed YAML semantics",
+            "command values remain authoritative and bounded",
             (
-                "Strict booleans",
-                "list fields are string lists",
-                "omit empty optional fields",
-                "typed command policy controls intake",
-                "supporting-context routing",
-                "managed outputs",
-                "suffix lists use dotted suffixes",
+                "validated YAML below is authoritative",
+                "Do not add undeclared tools or writes",
+                "## > Next Up",
             ),
-        ),
-        semantic_anchor(
-            "stale command-policy authority wording stays absent",
-            "Typed command policy is runtime-authoritative",
-            mode=FragmentMode.ABSENT,
         ),
     )
-    for value in VALID_CONTEXT_MODES:
-        assert value in command_note
     for value in registry.canonical_agent_names():
         assert value not in command_note
     for disjunction in agent_disjunctions:
@@ -373,46 +342,22 @@ def test_model_visible_wrapper_notes_surface_their_closed_schema_rules() -> None
     _assert_prompt_contracts(
         note,
         semantic_anchor(
-            "review-contract note keeps closed-schema YAML authority",
+            "review requirements remain authoritative and fail closed",
             (
-                "Omit empty optional fields.",
-                "wrapper key",
-                "closed review-contract vocabularies",
-                "active YAML values below are authoritative",
+                "validated YAML below defines required state",
+                "evidence",
+                "outputs",
+                "blocking conditions",
+                "remain blocking",
             ),
         ),
         machine_exact(
-            "review-contract note field paths stay exact",
-            (
-                "`schema_version` must be the integer `1`",
-                "`conditional_requirements[].preflight_checks`",
-                "`conditional_requirements[].blocking_preflight_checks`",
-                "`scope_variants[].scope`",
-                "`.activation`",
-                "`scope_variants[].relaxed_preflight_checks`",
-                "`.optional_preflight_checks`",
-            ),
+            "blocking conditional path remains visible",
+            "`conditional_requirements[].blocking_preflight_checks`",
             owner=REVIEW_CONTRACT_OWNER,
-            rationale="review-contract wrapper field paths are consumed as closed schema guidance",
-        ),
-        semantic_anchor(
-            "review-contract conditionals and scope variants stay semantically constrained",
-            (
-                "valid preflight-check values",
-                "Each `conditional_requirements[].when` value may appear at most once.",
-                "List fields reject blank entries and duplicates.",
-                "Each conditional requirement needs one non-empty field.",
-                "make named checks non-blocking",
-                "make missing inputs advisory",
-                "Non-empty scope override lists replace matching top-level lists.",
-                "Each `scope_variants[].scope` may appear at most once.",
-                "Each scope variant needs one non-empty override or preflight field.",
-                "Runtime applies active scope variants additively",
-            ),
+            rationale="this dependency changes runtime blocking behavior",
         ),
     )
-    for compacted_phrase in (review_modes, required_states, conditional_whens, preflight_checks):
-        assert compacted_phrase not in note
 
 
 @pytest.mark.parametrize(
@@ -563,36 +508,14 @@ def test_review_contract_visibility_note_surfaces_the_hard_constraints() -> None
     _assert_prompt_contracts(
         note,
         semantic_anchor(
-            "review-contract note states closed-schema authoritative YAML semantics",
-            (
-                "Closed schema",
-                "no extra keys",
-                "closed review-contract vocabularies",
-                "active YAML values below are authoritative",
-            ),
+            "review-contract note states authoritative requirements",
+            ("validated YAML below", "required state", "evidence", "outputs", "blocking conditions"),
         ),
         machine_exact(
-            "review-contract note schema and list fields stay exact",
-            (
-                "`schema_version` must be the integer `1`;",
-                "`required_outputs`",
-                "`required_evidence`",
-                "`blocking_conditions`",
-                "`preflight_checks`",
-                "`stage_artifacts`",
-                "`scope_variants`",
-                "`conditional_requirements[].preflight_checks`",
-                "`conditional_requirements[].blocking_preflight_checks`",
-                "`required_outputs_override`",
-                "`required_evidence_override`",
-                "`blocking_conditions_override`",
-            ),
+            "blocking conditional checks remain visible",
+            "`conditional_requirements[].blocking_preflight_checks`",
             owner=REVIEW_CONTRACT_OWNER,
-            rationale="review-contract field paths and integer schema version are machine-facing",
-        ),
-        semantic_anchor(
-            "conditional preflight fields remain valid-check lists",
-            "lists of valid preflight-check values when present",
+            rationale="this dependency affects runtime behavior",
         ),
     )
     assert review_modes not in note
@@ -1738,7 +1661,7 @@ def test_summary_template_surfaces_plan_contract_ref_rule_for_contract_ledgers()
         summary_template,
         semantic_anchor(
             "summary template points to one canonical contract-ledger rule source",
-            ("single detailed rule source", "canonical schema", "exact list-trimming semantics"),
+            ("canonical schema", "detailed rule", "exact list-trimming semantics"),
         ),
         machine_exact(
             "summary contract-ledger keys stay exact",
@@ -1768,9 +1691,10 @@ def test_verification_template_forbids_placeholder_uncertainty_fillers() -> None
             "verification report preserves explicit uncertainty and suggested checks",
             (
                 "decisive readout",
-                "contract-backed ledger",
-                "Keep `uncertainty_markers` explicit",
-                "structured `suggested_contract_checks`",
+                "uncertainty explicit",
+                "structured suggested checks",
+                "`uncertainty_markers`",
+                "`suggested_contract_checks`",
             ),
         ),
         semantic_anchor(
@@ -1801,16 +1725,17 @@ def test_verification_template_surfaces_strict_passed_and_blocked_semantics() ->
             rationale="contract-result statuses, keys, and schema path are machine/public contracts",
         ),
         semantic_anchor(
-            "verification template keeps decisive and proof-audit semantics",
+            "verification template keeps strict status and check-angle semantics",
             (
-                "strict",
-                "every required decisive comparison is decisive",
-                "canonical contract-result status vocabulary",
                 "apply it literally",
-                "instead of padding prose",
-                "Proof-backed claims",
-                "proof-audit rules",
-                "canonical schema",
+                "distinct check angles",
+                "Repeat once for each selected angle",
+                "every required acceptance criterion has evidence",
+                "selected decisive check",
+                "required decisive comparison",
+                "remains unresolved",
+                "engineering validation separately",
+                "physics, mathematics, numerical",
             ),
         ),
     )
@@ -2039,7 +1964,7 @@ def test_contract_ledgers_surface_forbidden_proxy_bindings_and_action_vocabulary
 
     semantic_anchor(
         "summary template has one detailed contract-ledger source",
-        ("single detailed rule source", "non-canonical frontmatter aliases"),
+        ("canonical schema", "detailed rule", "non-canonical frontmatter aliases"),
     ).check(summary_template.lower())
     machine_exact(
         "summary contract-ledger keys stay exact",

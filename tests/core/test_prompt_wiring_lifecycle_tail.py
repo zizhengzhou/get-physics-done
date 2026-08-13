@@ -113,8 +113,7 @@ def test_verification_and_publication_prompts_keep_decisive_contract_targets_rea
     _sf(
         verify_work,
         "verifier",
-        "contract-critical",
-        "claim",
+        "material risks",
         "acceptance criterion",
         "evidence gaps",
         context="verify-work decisive contract targets",

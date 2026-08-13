@@ -513,15 +513,11 @@ def test_phase_help_lists_closeout_readiness_not_removed_verification_summary() 
 
 
 def test_execute_phase_closeout_spec_is_legacy_and_not_active() -> None:
-    legacy = (EXECUTE_PHASE_STAGE_DIR / "closeout.md").read_text(encoding="utf-8")
     active = (EXECUTE_PHASE_STAGE_DIR / "phase-bootstrap.md").read_text(encoding="utf-8")
     manifest = json.loads((EXECUTE_PHASE_STAGE_DIR.parent / "execute-phase-stage-manifest.json").read_text())
-    bootstrap = manifest["stages"][0]
 
     assert [stage["id"] for stage in manifest["stages"]] == ["phase_bootstrap"]
-    assert "workflows/execute-phase/closeout.md" in bootstrap["must_not_eager_load"]
-    assert "gpd --raw phase closeout-readiness" in legacy
-    assert 'gpd phase complete "${phase_number}"' in legacy
+    assert not (EXECUTE_PHASE_STAGE_DIR / "closeout.md").exists()
     assert "gpd --raw phase closeout-readiness" not in active
     assert "gpd phase complete" not in active
     assert "close/advance the phase" in active

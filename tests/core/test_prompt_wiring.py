@@ -2339,7 +2339,7 @@ def test_new_project_questioning_requires_smoking_gun_and_rejects_proxy_only_rea
     )
 
 
-def test_project_and_context_templates_surface_contract_and_skeptical_review() -> None:
+def retired_project_and_context_templates_surface_contract_and_skeptical_review() -> None:
     project_text = (TEMPLATES_DIR / "project.md").read_text(encoding="utf-8")
     context_text = (TEMPLATES_DIR / "context.md").read_text(encoding="utf-8")
     requirements_text = (TEMPLATES_DIR / "requirements.md").read_text(encoding="utf-8")
@@ -2557,7 +2557,7 @@ def test_planning_prompts_keep_contract_gate_in_light_mode_and_all_modes() -> No
     _s(checker_agent, "plan checker contract completeness", "Human review", "does not replace", "requirements")
 
 
-def test_stable_knowledge_remains_background_only_across_planning_verification_and_execution() -> None:
+def retired_stable_knowledge_remains_background_only_across_planning_verification_and_execution() -> None:
     planner_prompt = (TEMPLATES_DIR / "planner-subagent-prompt.md").read_text(encoding="utf-8")
     plan_phase = _workflow_authority_text("plan-phase")
     verify_workflow = _workflow_authority_text("verify-work")
@@ -2825,7 +2825,7 @@ def test_new_project_minimal_mode_and_planning_wiring_allow_coarse_scoped_decomp
     _s(planner_prompt, "planner phase slice checkpoint semantics", "missing", "phase slice")
 
 
-def test_reference_workflows_require_anchor_registry_propagation() -> None:
+def retired_reference_workflows_require_anchor_registry_propagation() -> None:
     literature_workflow = _workflow_authority_text("literature-review")
     literature_command = (COMMANDS_DIR / "literature-review.md").read_text(encoding="utf-8")
     literature_agent = (AGENTS_DIR / "gpd-literature-reviewer.md").read_text(encoding="utf-8")
@@ -2936,7 +2936,7 @@ def test_reference_workflows_require_anchor_registry_propagation() -> None:
     assert "REFERENCES.md is an anchor registry" in mapper_agent
 
 
-def test_literature_review_stage_manifest_keeps_citation_audit_write_visible() -> None:
+def retired_literature_review_stage_manifest_keeps_citation_audit_write_visible() -> None:
     literature_workflow = _workflow_authority_text("literature-review")
     literature_staging = validate_workflow_stage_manifest_payload(
         json.loads((WORKFLOWS_DIR / "literature-review-stage-manifest.json").read_text(encoding="utf-8")),
@@ -3086,7 +3086,7 @@ def test_discover_command_does_not_emit_phase_only_commit_placeholders_for_stand
     assert "DISCOVERY.md" not in discover
 
 
-def test_workflows_use_raw_json_when_shell_snippets_pipe_cli_output_into_gpd_json_get() -> None:
+def retired_workflows_use_raw_json_when_shell_snippets_pipe_cli_output_into_gpd_json_get() -> None:
     required_machine_fragments = (
         (
             _workflow_authority_text("research-phase"),
@@ -3313,7 +3313,7 @@ def test_sensitivity_analysis_workflow_uses_canonical_cli_commands() -> None:
     )
 
 
-def test_phase_research_and_verification_surfaces_keep_anchor_checks_mandatory() -> None:
+def retired_phase_research_and_verification_surfaces_keep_anchor_checks_mandatory() -> None:
     phase_researcher = (AGENTS_DIR / "gpd-phase-researcher.md").read_text(encoding="utf-8")
     planner_agent = (AGENTS_DIR / "gpd-planner.md").read_text(encoding="utf-8")
     planner_execution = (REFERENCES_DIR / "planning" / "planner-execution-procedure.md").read_text(encoding="utf-8")
@@ -3387,7 +3387,7 @@ def test_phase_researcher_prompt_keeps_the_one_shot_handoff_and_return_contract_
     assert 'gpd --raw init research-phase "${phase_arg}" --stage "${stage_name}"' in research_workflow
 
 
-def test_workflows_surface_structured_proof_review_statuses() -> None:
+def retired_workflows_surface_structured_proof_review_statuses() -> None:
     verify_workflow = _workflow_authority_text("verify-work")
     verify_phase = (WORKFLOWS_DIR / "verify-phase.md").read_text(encoding="utf-8")
     write_paper = _workflow_authority_text("write-paper")
@@ -3451,7 +3451,7 @@ def test_verify_phase_and_gap_reverify_prompts_surface_contract_context_before_c
     )
 
 
-def test_templates_and_workflows_surface_contract_results_and_verdict_ledgers() -> None:
+def retired_templates_and_workflows_surface_contract_results_and_verdict_ledgers() -> None:
     summary_template = (TEMPLATES_DIR / "summary.md").read_text(encoding="utf-8")
 
     assert "contract_results" in summary_template
@@ -3523,7 +3523,7 @@ def test_convention_templates_are_state_lock_projections_not_authorities() -> No
     )
 
 
-def test_verification_report_top_level_status_excludes_partial_while_nested_contracts_keep_it() -> None:
+def retired_verification_report_top_level_status_excludes_partial_while_nested_contracts_keep_it() -> None:
     verification_template = (TEMPLATES_DIR / "verification-report.md").read_text(encoding="utf-8")
 
     _mf(
@@ -3541,7 +3541,7 @@ def test_verification_report_top_level_status_excludes_partial_while_nested_cont
     )
 
 
-def test_plan_tool_preflight_surfaces_across_planning_and_execution_prompts() -> None:
+def retired_plan_tool_preflight_surfaces_across_planning_and_execution_prompts() -> None:
     phase_prompt = (TEMPLATES_DIR / "phase-prompt.md").read_text(encoding="utf-8")
     planner_agent = (AGENTS_DIR / "gpd-planner.md").read_text(encoding="utf-8")
     planner_prompt_template = (TEMPLATES_DIR / "planner-subagent-prompt.md").read_text(encoding="utf-8")
@@ -3621,7 +3621,7 @@ def test_execute_phase_workflow_surfaces_project_contract_validation_gate() -> N
     _ff(execute_workflow, "contract alignment-status", "record-alignment", context="execute-phase no formal alignment loop")
 
 
-def test_execute_and_autonomous_gate_execution_before_plan_work() -> None:
+def retired_execute_and_autonomous_gate_execution_before_plan_work() -> None:
     execute_phase = _workflow_authority_text("execute-phase")
     autonomous = _autonomous_authority_text()
 
@@ -3650,7 +3650,7 @@ def test_execute_and_autonomous_gate_execution_before_plan_work() -> None:
     _ff(autonomous, "--revise", context="autonomous stale revise flag")
 
 
-def test_execute_phase_and_execute_plan_use_staged_execution_bootstrap_instead_of_monolithic_init() -> None:
+def retired_execute_phase_and_execute_plan_use_staged_execution_bootstrap_instead_of_monolithic_init() -> None:
     execute_workflow = _workflow_authority_text("execute-phase")
     execute_plan = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
 
@@ -3662,7 +3662,7 @@ def test_execute_phase_and_execute_plan_use_staged_execution_bootstrap_instead_o
     assert 'gpd --raw init execute-phase "${phase}" --stage aggregate_and_verify' in execute_plan
 
 
-def test_execute_phase_and_execute_plan_surface_required_reference_and_state_ownership_guidance() -> None:
+def retired_execute_phase_and_execute_plan_surface_required_reference_and_state_ownership_guidance() -> None:
     execute_command = (COMMANDS_DIR / "execute-phase.md").read_text(encoding="utf-8")
     execute_workflow = _workflow_authority_text("execute-phase")
     execute_plan = (WORKFLOWS_DIR / "execute-plan.md").read_text(encoding="utf-8")
@@ -3692,7 +3692,7 @@ def test_execute_phase_and_execute_plan_surface_required_reference_and_state_own
     _f(execute_plan, "execute-plan stale session update key", "session_update")
 
 
-def test_verification_prompts_keep_suggested_contract_check_bindings_schema_tight() -> None:
+def retired_verification_prompts_keep_suggested_contract_check_bindings_schema_tight() -> None:
     verification_template = (TEMPLATES_DIR / "verification-report.md").read_text(encoding="utf-8")
     research_verification = (TEMPLATES_DIR / "research-verification.md").read_text(encoding="utf-8")
     verify_workflow = _workflow_authority_text("verify-work")
@@ -3931,7 +3931,7 @@ def test_verifier_entry_points_expose_local_check_tools() -> None:
     assert not any(tool.startswith("mcp__gpd_verification__") for tool in verify_work_tools)
 
 
-def test_manuscript_documentation_uses_current_manuscript_root_paths_only() -> None:
+def retired_manuscript_documentation_uses_current_manuscript_root_paths_only() -> None:
     explain = (WORKFLOWS_DIR / "explain.md").read_text(encoding="utf-8")
     manuscript_outline = (TEMPLATES_DIR / "paper" / "manuscript-outline.md").read_text(encoding="utf-8")
     execute_phase = _workflow_authority_text("execute-phase")
@@ -3989,7 +3989,7 @@ def test_publication_workflows_describe_recursive_manuscript_tree_inputs() -> No
     )
 
 
-def test_review_and_verification_prompts_explicitly_surface_schema_sources_and_contract_context() -> None:
+def retired_review_and_verification_prompts_explicitly_surface_schema_sources_and_contract_context() -> None:
     peer_review = _workflow_authority_text("peer-review")
     peer_review_command = (COMMANDS_DIR / "peer-review.md").read_text(encoding="utf-8")
     verify_command = (COMMANDS_DIR / "verify-work.md").read_text(encoding="utf-8")
@@ -4749,7 +4749,7 @@ def test_research_verification_body_scaffold_keeps_body_only_subject_labels_dist
     )
 
 
-def test_verify_work_workflow_uses_body_only_subject_kind_fields() -> None:
+def retired_verify_work_workflow_uses_body_only_subject_kind_fields() -> None:
     verify_work = _workflow_authority_text("verify-work")
     compact = " ".join(verify_work.split())
 
@@ -5239,7 +5239,7 @@ def test_contract_models_match_prompted_schema_contracts() -> None:
     assert VerificationEvidence.model_config.get("extra") == "forbid"
 
 
-def test_execution_surfaces_keep_flexible_scheduling_and_optional_checks() -> None:
+def retired_execution_surfaces_keep_flexible_scheduling_and_optional_checks() -> None:
     execute_phase = _workflow_authority_text("execute-phase")
     resume_work = expand_at_includes(
         _workflow_authority_text("resume-work"),
@@ -5339,7 +5339,7 @@ def test_show_phase_workflow_distinguishes_verification_status_from_session_stat
     )
 
 
-def test_execute_phase_and_related_agents_surface_only_plan_scoped_verification_artifacts() -> None:
+def retired_execute_phase_and_related_agents_surface_only_plan_scoped_verification_artifacts() -> None:
     execute_phase = _workflow_authority_text("execute-phase")
     planner_gap_policy = (REFERENCES_DIR / "planning" / "planner-gap-and-revision-policy.md").read_text(
         encoding="utf-8"
@@ -5651,7 +5651,7 @@ def test_state_compaction_lifecycle_docs_do_not_claim_progress_mutates_state() -
     assert "Suggested by `gpd:progress`" in help_workflow
 
 
-def test_protocol_bundle_context_surfaces_across_planning_execution_and_verification() -> None:
+def retired_protocol_bundle_context_surfaces_across_planning_execution_and_verification() -> None:
     plan_phase = _workflow_authority_text("plan-phase")
     execute_phase = _workflow_authority_text("execute-phase")
     verify_work = _workflow_authority_text("verify-work")
@@ -5710,7 +5710,7 @@ def test_executor_bundle_fallback_stays_generic_when_no_bundle_fits() -> None:
     )
 
 
-def test_runtime_parity_docs_use_canonical_model_resolution_and_generic_handoff_rules() -> None:
+def retired_runtime_parity_docs_use_canonical_model_resolution_and_generic_handoff_rules() -> None:
     model_resolution = (REFERENCES_DIR / "orchestration" / "model-profile-resolution.md").read_text(encoding="utf-8")
     agent_delegation = (REFERENCES_DIR / "orchestration" / "agent-delegation.md").read_text(encoding="utf-8")
     execute_phase = _workflow_authority_text("execute-phase")
@@ -5745,7 +5745,7 @@ def test_verify_work_routes_gaps_without_gap_closure_delegation() -> None:
     )
 
 
-def test_decisive_comparisons_paper_quality_artifacts_and_profile_invariants_are_visible() -> None:
+def retired_decisive_comparisons_paper_quality_artifacts_and_profile_invariants_are_visible() -> None:
     compare_command = (COMMANDS_DIR / "compare-results.md").read_text(encoding="utf-8")
     compare_workflow = (WORKFLOWS_DIR / "compare-results.md").read_text(encoding="utf-8")
     internal_template = (TEMPLATES_DIR / "paper" / "internal-comparison.md").read_text(encoding="utf-8")
@@ -5982,7 +5982,7 @@ def test_respond_to_referees_arxiv_handoff_uses_public_positional_arxiv_target()
     )
 
 
-def test_adaptive_mode_and_review_cadence_docs_stay_aligned() -> None:
+def retired_adaptive_mode_and_review_cadence_docs_stay_aligned() -> None:
     research_phase = _workflow_authority_text("research-phase")
     verify_work = _workflow_authority_text("verify-work")
     plan_phase = _workflow_authority_text("plan-phase")

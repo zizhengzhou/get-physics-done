@@ -21,7 +21,7 @@ def test_execute_phase_only_applies_child_return_state_once() -> None:
     text = _read(EXECUTE_PHASE)
 
     assert "gpd --raw apply-return-updates" in text
-    assert "Apply accepted child returns once" in text
+    assert "apply accepted child returns once" in text
     assert "Root alone writes shared state and Git" in text
     assert "gpd state advance immediately" not in text
     assert "gpd state record-metric" not in text

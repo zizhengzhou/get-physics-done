@@ -52,6 +52,9 @@ VERIFICATION.md; do not auto-plan, repair, execute, or close.</objective>
 @{GPD_INSTALL_DIR}/workflows/verify-work/session-router.md
 </execution_context>
 
+Read `{GPD_INSTALL_DIR}/templates/verification-report.md` only after the selected
+checks have run and immediately before writing the authoritative report.
+
 <context>Phase: $ARGUMENTS (optional; otherwise ask for an executed phase).</context>
 
 <process>Follow the included authority: ask a lettered multi-select, confirm it,

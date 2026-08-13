@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from gpd.adapters.install_utils import expand_at_includes
-from tests.lifecycle_contract_test_support import artifact_paths, child_output_check_from_text
 from tests.lifecycle_contract_test_support import (
     assert_forbidden_lifecycle_prose as _assert_absent,
 )
@@ -120,7 +119,7 @@ def test_verification_workflows_reject_missing_proof_coverage() -> None:
         "verify-work user-confirmed proof audit",
         "C. Mathematics or proof audit",
         "Do not execute or delegate checks until the user selects A",
-        "Record each proof check as passed, failed, blocked, or not selected",
+        "theorem statement, hypotheses, domains/quantifiers, derivation, conclusion",
     )
     assert "gpd-check-proof" not in verify_work
 
@@ -139,37 +138,6 @@ def test_verification_workflows_reject_missing_proof_coverage() -> None:
         "Proof-bearing derivations",
         "do not accept",
     )
-
-
-def test_execute_phase_proof_critic_child_output_check_preserves_local_machine_contract() -> None:
-    proof_dispatch = _execute_phase_stage_text("proof-critic-dispatch.md")
-    gate = child_output_check_from_text(proof_dispatch, "proof_critic_wave_audit")
-    on_failure = {failure.value: route for failure, route in gate.on_failure.items()}
-
-    _assert_machine(
-        proof_dispatch,
-        "proof critic child gate profile source token",
-        'profile: "execute.proof_critic_report.v1"',
-    )
-    assert gate.role == "gpd-check-proof"
-    assert gate.return_profile == "verifier"
-    assert gate.required_status == "completed"
-    assert artifact_paths(gate) == ("{phase_dir}/{plan_id}-PROOF-REDTEAM.md",)
-    assert gate.allowed_roots == ("{phase_dir}",)
-    assert gate.freshness is not None
-    assert gate.freshness.marker == "$PROOF_HANDOFF_STARTED_AT"
-    assert gate.write_allowlist == ("{phase_dir}/{plan_id}-PROOF-REDTEAM.md",)
-    assert gate.on_status["checkpoint"] == "checkpoint_resume"
-    assert gate.on_status["blocked"] == "wave_issue_options"
-    assert gate.on_status["failed"] == "wave_issue_options"
-    assert on_failure["return_missing"] == "repair_prompt_once"
-    assert on_failure["artifact_path_repairable"] == "repair_path_once"
-    assert on_failure["applicator_failed"] == "wave_issue_options"
-    assert any(
-        "gpd validate proof-redteam {phase_dir}/{plan_id}-PROOF-REDTEAM.md" in validator
-        for validator in gate.validators
-    )
-    assert any("--require-files-written" in validator for validator in gate.validators)
 
 
 def test_proof_redteam_handoffs_delegate_checkpoint_semantics_to_shared_contracts() -> None:

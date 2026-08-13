@@ -117,7 +117,7 @@ EXPECTED_FIELD_ACCESS_STAGE_MENTIONS = {
     "new-milestone": ("milestone_bootstrap", "survey_objectives", "roadmap_authoring"),
     "quick": ("task_bootstrap",),
     "map-research": ("map_bootstrap", "mapper_authoring"),
-    "literature-review": ("review_bootstrap", "scope_locked", "review_handoff", "completion_gate"),
+    "literature-review": ("review_bootstrap", "review_analysis", "completion"),
     "respond-to-referees": (
         "bootstrap",
         "report_triage",

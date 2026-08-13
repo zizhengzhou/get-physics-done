@@ -22,7 +22,6 @@ from gpd.core.child_output_check_snippets import (
     combined_child_output_check_from_payload,
     expand_child_output_check_profile_payload,
     list_child_output_check_profiles,
-    normalize_child_output_check_profile_id,
     parse_combined_child_output_check_markdown,
     render_child_output_check_inline_summary,
     render_child_output_check_markdown,
@@ -192,28 +191,15 @@ def _renderer_gate() -> ChildOutputCheck:
 
 
 _EXPECTED_WORKFLOW_CHILD_GATE_SOURCES = {
-    "gap_closure_reverification": "execute-phase/gap-reverification.md",
     "literature_scouts": "new-project/literature-survey.md",
     "milestone_literature_scouts": "new-milestone/survey-objectives.md",
     "milestone_roadmapper": "new-milestone/roadmap-authoring.md",
     "notation_conventions": "new-project/conventions-handoff.md",
     "peer_review_stage6_referee": "peer-review/final-adjudication.md",
-    "phase_researcher_context_refresh": "plan-phase/research-routing.md",
-    "plan_checker_review": "plan-phase/checker-revision.md",
-    "planner_initial_plan": "plan-phase/planner-authoring.md",
-    "planner_revision": "plan-phase/revision-planner-handoff.md",
-    "post_execution_verifier": "execute-phase/verification-handoff.md",
     "project_roadmapper": "new-project/roadmap-authoring.md",
-    "proof_critic_wave_audit": "execute-phase/proof-critic-dispatch.md",
     "quick_executor_summary": ("quick/task-authoring.md", "quick/reference-context.md"),
     "quick_planner_plan": ("quick/task-authoring.md", "quick/reference-context.md"),
-    "rapid_consistency_check": "execute-phase/consistency-check.md",
     "respond_to_referees_revision_section": "respond-to-referees/response-authoring.md",
-    "verify_work_gap_plan_checker": "verify-work/gap-repair.md",
-    "verify_work_gap_planner": "verify-work/gap-repair.md",
-    "verify_work_proof_critic": "verify-work/phase-bootstrap.md",
-    "verify_work_verifier_report": "verify-work/inventory-build.md",
-    "wave_executor_plan_result": "execute-phase/wave-return-checkpoint.md",
     "write_paper_response_pair": "write-paper/publication-review-finalization.md",
     "write_paper_section_writer": "write-paper/authoring.md",
 }
@@ -646,45 +632,6 @@ def test_child_output_check_tuple_accepts_compact_prompt_tuple_shape() -> None:
     assert set(gate.on_failure) == set(HandoffFailureClass)
 
 
-def test_child_output_check_from_payload_preserves_raw_tuple_when_profiles_exist() -> None:
-    expected = _workflow_child_output_check("execute-phase/wave-return-checkpoint.md", "wave_executor_plan_result")
-    raw_payload = expected.to_payload()
-
-    assert "profile" not in raw_payload
-    assert child_output_check_from_payload(raw_payload) == expected
-    assert child_output_check_from_payload({"child_output_check": raw_payload}) == expected
-
-
-@pytest.mark.parametrize(("source", "check_id", "profile_payload"), _EXECUTE_PHASE_PROFILE_CASES)
-def test_execute_phase_child_output_check_profiles_expand_to_current_effective_tuples(
-    source: str,
-    check_id: str,
-    profile_payload: dict[str, object],
-) -> None:
-    expected = _workflow_child_output_check(source, check_id)
-
-    assert child_output_check_from_payload(profile_payload) == expected
-    assert child_output_check_from_payload({"child_output_check": profile_payload}) == expected
-
-
-def test_execute_phase_child_output_check_profile_aliases_expand_to_current_effective_tuples() -> None:
-    aliases = {
-        "wave_executor_plan_result": "execute_phase_executor_summary_v1",
-        "proof_critic_wave_audit": "execute_phase_proof_critic_report_v1",
-        "post_execution_verifier": "execute_phase_verification_report_v1",
-        "gap_closure_reverification": "execute_phase_gap_reverification_report_v1",
-        "rapid_consistency_check": "execute_phase_consistency_report_v1",
-    }
-
-    for source, check_id, profile_payload in _EXECUTE_PHASE_PROFILE_CASES:
-        payload = dict(profile_payload)
-        payload["profile"] = aliases[check_id]
-        assert normalize_child_output_check_profile_id(payload["profile"]) == normalize_child_output_check_profile_id(
-            profile_payload["profile"]
-        )
-        assert child_output_check_from_payload(payload) == _workflow_child_output_check(source, check_id)
-
-
 def test_child_output_check_profile_payload_rejects_unknown_profile_and_owned_field_drift() -> None:
     payload = {
         "id": "post_execution_verifier",
@@ -780,33 +727,6 @@ def test_combined_child_output_check_tuple_accepts_wrapped_payload_and_round_tri
         "validators": ["mirrored artifacts exist on disk"],
         "on_failure": "retry failed sections | leave response pair incomplete",
     }
-
-
-def test_execute_phase_split_child_output_checks_use_canonical_tuple_fields() -> None:
-    proof_text = (WORKFLOWS_DIR / "execute-phase/proof-critic-dispatch.md").read_text(encoding="utf-8")
-    return_text = (WORKFLOWS_DIR / "execute-phase/wave-return-checkpoint.md").read_text(encoding="utf-8")
-    proof_gate = _workflow_child_output_check("execute-phase/proof-critic-dispatch.md", "proof_critic_wave_audit")
-    executor_gate = _workflow_child_output_check("execute-phase/wave-return-checkpoint.md", "wave_executor_plan_result")
-
-    assert "freshness_marker" not in proof_text
-    assert "freshness_marker" not in return_text
-    assert "allowed_write_paths" not in proof_text
-    assert "allowed_write_paths" not in return_text
-
-    assert proof_gate.expected_artifacts[0].path == "{phase_dir}/{plan_id}-PROOF-REDTEAM.md"
-    assert proof_gate.expected_artifacts[0].must_be_named_in_files_written is True
-    assert proof_gate.freshness is not None
-    assert proof_gate.freshness.marker == "$PROOF_HANDOFF_STARTED_AT"
-    assert proof_gate.write_allowlist == ("{phase_dir}/{plan_id}-PROOF-REDTEAM.md",)
-    assert proof_gate.on_status["checkpoint"] == "checkpoint_resume"
-
-    assert executor_gate.expected_artifacts[0].path == "${SUMMARY_FILE}"
-    assert executor_gate.expected_artifacts[0].must_be_named_in_files_written is True
-    assert executor_gate.freshness is not None
-    assert executor_gate.freshness.marker == "$EXECUTOR_HANDOFF_STARTED_AT"
-    assert executor_gate.applicator.require_passed_true is True
-    assert executor_gate.write_allowlist == ("${SUMMARY_FILE}", "{phase_dir}/**")
-    assert executor_gate.on_status["checkpoint"] == "checkpoint_resume"
 
 
 def test_parse_child_output_check_markdown_accepts_raw_and_fenced_payloads() -> None:

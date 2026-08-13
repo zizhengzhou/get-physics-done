@@ -29,6 +29,10 @@ child work and does not automatically verify or close.</objective>
 @{GPD_INSTALL_DIR}/workflows/execute-phase/phase-bootstrap.md
 </execution_context>
 
+Read `{GPD_INSTALL_DIR}/templates/summary.md` only when writing a SUMMARY and
+`{GPD_INSTALL_DIR}/templates/phase-note.md` only when writing or updating the
+human-readable phase NOTE.
+
 <arguments>
 Phase: $ARGUMENTS
 
@@ -36,4 +40,5 @@ Phase: $ARGUMENTS
 </arguments>
 
 <process>Follow the authority. Root owns acceptance, batched shared-state
-updates, SUMMARY, Git, and the optional check.</process>
+updates, SUMMARY, the human-readable phase NOTE, Git, and the optional
+check.</process>

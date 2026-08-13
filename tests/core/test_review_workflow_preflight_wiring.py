@@ -353,7 +353,7 @@ def test_publication_review_workflows_reference_shared_manuscript_root_contract(
 def test_verify_work_requires_user_confirmed_risk_matched_scope() -> None:
     workflow = workflow_authority_text(WORKFLOWS_DIR, "verify-work")
 
-    assert "Inventory claim type" in " ".join(workflow.split())
+    assert "Inventory material risks" in " ".join(workflow.split())
     assert "Options (select all that apply):" in workflow
     assert "Do not execute or delegate checks until the user selects A" in workflow
 

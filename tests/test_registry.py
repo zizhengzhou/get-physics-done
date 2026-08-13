@@ -2232,24 +2232,12 @@ class TestRegistryPromptIncludeInlining:
     def test_verify_work_skill_surface_defers_fallback_schema_bridge_to_inventory_stage(self) -> None:
         skill = registry.get_skill("gpd-verify-work")
         repo_root = Path(__file__).resolve().parents[1]
-        inventory_stage = (
-            repo_root / "src" / "gpd" / "specs" / "workflows" / "verify-work" / "inventory-build.md"
+        session_router = (
+            repo_root / "src" / "gpd" / "specs" / "workflows" / "verify-work" / "session-router.md"
         ).read_text(encoding="utf-8")
 
-        durable_fragments = (
-            "fallback execution is still `gpd-verifier` work",
-            "verification_report_skeleton_bridge",
-            "verification_report_finalizer_bridge",
-            "bridge-valid body-only evidence",
-            "skeleton bridge only for conservative gap reports",
-            "gpd verification-report finalize",
-            "Do not hand-author frontmatter",
-            "do not wrapper-repair the canonical report",
-            "route to gaps",
-        )
-
         assert skill.source_kind == "command"
-        assert "session_router" in skill.content or "session_router" in inventory_stage
+        assert "session_router" in skill.content
         assert_prompt_contracts(
             skill.content,
             *semantic_concept(
@@ -2257,32 +2245,10 @@ class TestRegistryPromptIncludeInlining:
                 required=("Follow the included authority", "lettered multi-select", "selected local checks"),
             ),
         )
-        for fragment in durable_fragments:
-            assert fragment not in skill.content
-            assert fragment in inventory_stage
-        assert_prompt_contracts(
-            inventory_stage,
-            *semantic_concept(
-                "fallback report YAML isolation",
-                required=(
-                    "Verification-report YAML",
-                    "skeleton/finalizer helpers",
-                    "transcripts",
-                    "hashes",
-                    "oracle details",
-                    "prose-only evidence",
-                    "gpd_return",
-                    "out of YAML",
-                ),
-            ),
-        )
-        assert_prompt_contracts(
-            skill.content,
-            *semantic_concept(
-                "fallback report YAML isolation stays deferred",
-                forbidden=("Verification-report YAML", "skeleton/finalizer helpers", "prose-only evidence"),
-            ),
-        )
+        assert "templates/verification-report.md" in session_router
+        assert not (
+            repo_root / "src" / "gpd" / "specs" / "workflows" / "verify-work" / "inventory-build.md"
+        ).exists()
 
     def test_project_researcher_system_prompt_keeps_one_shot_checkpoint_contract_visible(self) -> None:
         agent = registry.get_skill("gpd-project-researcher")

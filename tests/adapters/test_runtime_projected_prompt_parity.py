@@ -186,8 +186,9 @@ VERIFY_WORK_CONCISE_GUIDANCE_FRAGMENTS = (
     "Question 1",
     "Question 2",
     "Do not execute or delegate checks until the user selects A.",
-    "physics validation must be reported separately.",
-    "Write or replace only `GPD/phases/XX-name/XX-VERIFICATION.md`.",
+    "Report engineering tests",
+    "separately from scientific validation.",
+        "`GPD/phases/XX-name/XX-VERIFICATION.md`; create no competing reports.",
     "Do not invoke a planner, checker repair",
 )
 VERIFY_WORK_LATE_STAGE_FRAGMENTS = (

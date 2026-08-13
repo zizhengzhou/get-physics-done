@@ -556,19 +556,14 @@ def test_literature_review_surfaces_publish_closed_citation_source_contract() ->
     agent_doc = (repo_root / "src/gpd/agents/gpd-literature-reviewer.md").read_text(encoding="utf-8")
     workflow_doc = workflow_authority_text(repo_root / "src/gpd/specs/workflows", "literature-review")
 
-    assert "Run the literature-review workflow as a thin wrapper" in command_doc
-    assert "matching `GPD/literature/{slug}-CITATION-SOURCES.json` sidecar" in command_doc
+    assert "staged workflow owns scope fixing" in command_doc
+    assert "GPD/literature/{slug}-CITATION-SOURCES.json" in workflow_doc
     assert "closed contract is:" in agent_doc
     assert "Extra keys are rejected by the downstream parser." in agent_doc
     assert '"year": "2026"' in agent_doc
     assert "`verification_status`, `canonical_identifiers`, and `verification_sources`" in agent_doc
-    assert "strict `CitationSource` objects" in workflow_doc
-    assert "Extra keys are rejected" in workflow_doc
-    assert '"year": "2026"' in workflow_doc
-    assert "`verification_status`, `canonical_identifiers`, and `verification_sources`" in workflow_doc
-    assert (
-        "Only read or propagate the deferred reference-artifact context after the scope has been fixed." in workflow_doc
-    )
+    assert "stable `reference_id` values and verified bibliographic metadata" in workflow_doc
+    assert "named source supports it at an inspected\nlocation" in workflow_doc
 
 
 def test_ingest_reference_artifacts_handles_sidecars_deterministically(tmp_path: Path) -> None:
@@ -1014,9 +1009,7 @@ def test_anchor_registry_templates_document_must_surface_column_and_fallback_heu
         encoding="utf-8"
     )
 
-    assert "| Must Surface |" in literature_workflow
-    assert "roles such as `benchmark`, `definition`" in literature_workflow
-    assert "`method`, or `must_consider`" in literature_workflow
+    assert "source-verified conclusions" in literature_workflow
     assert "| Must Surface |" in reference_template
     assert "`Must Surface` marks anchors" in reference_template
     assert "required actions such as `use`, `compare`, or `avoid`" in reference_template

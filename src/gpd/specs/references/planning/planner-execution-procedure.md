@@ -84,23 +84,22 @@ patterns_consulted:
 
 ## Planning Steps
 
-1. Identify the phase and whether this is standard, gap closure, quick, or
-   checker-revision planning.
+1. Identify the phase and whether this is standard, gap closure, quick, or a
+   user-requested revision.
 2. Identify approximation scheme: expansion parameter, order, neglected terms,
    breakdown regime, validity checks, and non-commuting limit order.
 3. Apply selected `planning_guides` from protocol bundles; otherwise use the
    domain strategy index and one or two matching guides.
-4. Break work into tasks with `needs`, `creates`, sanity gates, exact files,
-   action, verify, and done criteria.
-5. Assign waves from dependencies.
-6. Group tasks into plans: same-wave no-conflict tasks may parallelize; shared
-   file conflicts stay together or sequential.
+4. Separate fixed requirements from a suggested approach, and split work only
+   for real dependencies or distinct outputs.
+5. Record dependencies and safe optional child boundaries without fixing a
+   mandatory wave structure.
 7. Derive contract targets before prose: claims, deliverables, acceptance
    tests, references, forbidden proxies, uncertainty markers, and link IDs.
-8. Confirm breakdown through typed checkpoint when interactive mode requires
-   confirmation.
-9. Write PLAN files using the loaded `phase-prompt.md` template.
-10. Validate every PLAN.
+7. Ask for an optional independent plan check, then let the user approve or
+   revise the plan.
+8. Write PLAN files using the current phase plan template.
+9. Validate every approved PLAN.
 
 ## Validation And Roadmap Return
 

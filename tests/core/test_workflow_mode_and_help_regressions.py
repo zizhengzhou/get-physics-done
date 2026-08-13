@@ -9,7 +9,6 @@ WORKFLOWS_DIR = Path("src/gpd/specs/workflows")
 MODE_AWARE_WORKFLOWS = (
     "research-phase.md",
     "map-research.md",
-    "literature-review.md",
     "new-project.md",
     "new-milestone.md",
 )
@@ -85,7 +84,6 @@ def test_autonomy_prompt_defaults_preserve_supervised_default() -> None:
     for name in (
         "audit-milestone.md",
         "debug.md",
-        "literature-review.md",
         "respond-to-referees.md",
         "parameter-sweep.md",
         "new-milestone.md",

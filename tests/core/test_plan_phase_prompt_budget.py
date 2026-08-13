@@ -38,8 +38,7 @@ def test_plan_phase_registers_only_current_thread_authority() -> None:
     stage = manifest.stages[0]
     assert stage.loaded_authorities == ("workflows/plan-phase/phase-bootstrap.md",)
     assert stage.next_stages == ()
-    assert "templates/planner-subagent-prompt.md" in stage.must_not_eager_load
-    assert "workflows/plan-phase/planner-authoring.md" in stage.must_not_eager_load
+    assert stage.must_not_eager_load == ()
 
 
 def test_plan_phase_keeps_method_freedom_and_user_acceptance() -> None:

@@ -203,7 +203,7 @@ def test_lean_workflows_do_not_load_the_planner_subagent_template() -> None:
     assert planner_template.count("## Revision Template") == 1
     assert planner_template.count("@{GPD_INSTALL_DIR}/templates/plan-contract-schema.md") == 1
     assert "project_contract_gate.authoritative" in quick_raw
-    assert "contract load and validation findings" in verify_work_raw
+    assert "project_contract_gate.authoritative" in verify_work_raw
 
     assert "project_contract_gate.authoritative" in planner_template
 
@@ -444,7 +444,7 @@ def test_execute_phase_runtime_delegation_rules_are_single_sourced() -> None:
     execute_phase = _read_authority("execute-phase")
 
     assert "references/orchestration/runtime-delegation-note.md" not in execute_phase
-    assert "references/orchestration/agent-role-index.md" in execute_phase
+    assert "Load only the selected role brief" in execute_phase
     assert has_line_with_terms(execute_phase, "current thread owns scheduling", "retains flexibility")
     assert not has_line_with_terms(execute_phase, "shared note", "empty-model omission", casefold=True)
     assert not has_line_with_terms(
@@ -546,7 +546,7 @@ def test_numeric_context_budget_guidance_is_single_sourced() -> None:
     assert has_line_with_terms(meta, "strategic routing", "budget table")
     assert "references/orchestration/context-budget.md` as the canonical numeric source" in infra
     assert "references/orchestration/context-budget.md" not in execute_phase
-    assert "Do not impose a fixed wave count" in execute_phase
+    assert "Do not impose waves" in " ".join(execute_phase.split())
 
 
 def test_executor_uses_plain_paths_for_inline_references_and_at_includes_only_for_real_includes() -> None:

@@ -4202,8 +4202,8 @@ class TestInitLiteratureReview:
 
         assert ctx["staged_loading"]["stage_id"] == "review_bootstrap"
         assert "active_reference_context" not in ctx
-        assert ctx["active_reference_count"] >= 1
-        assert "ref-benchmark" in {ref["id"] for ref in ctx["active_references"]}
+        assert "active_reference_count" not in ctx
+        assert "active_references" not in ctx
         assert "reference_artifacts_content" not in ctx
         assert ctx["project_contract_gate"]["visible"] is True
 

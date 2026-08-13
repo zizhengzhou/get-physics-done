@@ -35,19 +35,18 @@ def test_plan_phase_command_has_no_bound_planner() -> None:
     assert "Create PLAN.md in the current thread" in command
 
 
-def test_plan_phase_keeps_old_orchestration_out_of_active_prompt() -> None:
+def test_plan_phase_keeps_retired_orchestration_out_of_the_repository() -> None:
     manifest = load_workflow_stage_manifest("plan-phase")
     stage = manifest.stage("phase_bootstrap")
     workflow = BOOTSTRAP_PATH.read_text(encoding="utf-8")
 
-    assert {
-        "templates/planner-subagent-prompt.md",
-        "workflows/plan-phase/planner-authoring.md",
-        "workflows/plan-phase/checker-revision.md",
-        "workflows/plan-phase/revision-planner-handoff.md",
-    }.issubset(set(stage.must_not_eager_load))
-    for authority in stage.must_not_eager_load:
-        assert f"@{{GPD_INSTALL_DIR}}/{authority}" not in workflow
+    assert stage.must_not_eager_load == ()
+    for relative in (
+        "plan-phase/planner-authoring.md",
+        "plan-phase/checker-revision.md",
+        "plan-phase/revision-planner-handoff.md",
+    ):
+        assert not (WORKFLOWS_DIR / relative).exists()
     assert "Do not spawn a planner" in workflow
     assert "Do not create a planner-checker repair loop" in workflow
 
@@ -70,13 +69,16 @@ def test_plan_phase_preserves_scientific_contract_and_user_commit_gate() -> None
     assert workflow.index("Do not commit before A") < workflow.index("gpd commit")
 
 
-def test_legacy_plan_stage_files_are_compatibility_only() -> None:
-    active = set(load_workflow_stage_manifest("plan-phase").stage("phase_bootstrap").loaded_authorities)
+def test_plan_phase_late_loads_the_plan_template() -> None:
+    command = COMMAND_PATH.read_text(encoding="utf-8")
+    workflow = BOOTSTRAP_PATH.read_text(encoding="utf-8")
+
+    assert "templates/plan.md" in command
+    assert "Immediately before drafting or revising PLAN files" in workflow
+    assert "templates/plan-contract-schema.md` only if" in workflow
     for relative in (
         "plan-phase/research-routing.md",
         "plan-phase/planner-authoring.md",
         "plan-phase/checker-revision.md",
     ):
-        path = WORKFLOWS_DIR / relative
-        assert path.is_file()
-        assert f"workflows/{relative}" not in active
+        assert not (WORKFLOWS_DIR / relative).exists()

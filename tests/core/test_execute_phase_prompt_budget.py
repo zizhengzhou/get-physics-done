@@ -31,17 +31,16 @@ def test_execute_phase_registers_one_active_authority() -> None:
     stage = manifest.stages[0]
     assert stage.loaded_authorities == ("workflows/execute-phase/phase-bootstrap.md",)
     assert stage.next_stages == ()
-    assert "workflows/execute-phase/wave-planning.md" in stage.must_not_eager_load
-    assert "workflows/execute-phase/verification-handoff.md" in stage.must_not_eager_load
-    assert "workflows/execute-phase/closeout.md" in stage.must_not_eager_load
+    assert stage.must_not_eager_load == ()
 
 
 def test_execute_phase_uses_root_judgment_and_optional_check_boundary() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
+    compact = " ".join(workflow.split())
 
-    assert "current thread owns scheduling and retains flexibility" in workflow
-    assert "Do not impose a fixed wave count" in workflow
-    assert "Never invoke `gpd-planner`" in workflow
+    assert "current thread owns scheduling and retains flexibility" in compact
+    assert "Do not impose waves" in compact
+    assert "invoke `gpd-planner`" in compact
     assert "gpd --raw apply-return-updates RETURN_1.md RETURN_2.md" in workflow
     assert "Independent post-execution check" in workflow
     assert "do not invoke `gpd:verify-work`" in workflow

@@ -40,51 +40,22 @@ def test_execute_phase_keeps_artifact_acceptance_root_owned_without_auto_proof_g
 
     assert "proof_redteam_gate" not in text
     assert "gpd-check-proof" not in text
-    assert "Validate returned files and claims before acceptance" in " ".join(text.split())
+    assert "Validate files and claims" in " ".join(text.split())
     assert "apply-return-updates" in text
     assert "Root alone writes shared state and Git" in text
 
 
-def test_execute_plan_update_current_position_uses_canonical_applicator() -> None:
-    text = _read(EXECUTE_PLAN)
-    section = _section(text, "<step name=\"update_current_position\">", "</step>")
-
-    assert "gpd apply-return-updates" in section
-    assert "gpd state advance" not in section
-    assert "gpd state record-metric" not in section
-
-
-def test_execute_plan_decision_and_continuation_handoffs_use_canonical_applicator() -> None:
-    text = _read(EXECUTE_PLAN)
-    decisions = _section(text, "<step name=\"extract_decisions_and_issues\">", "</step>")
-    continuation = _section(text, "<step name=\"update_continuation\">", "</step>")
-
-    assert "gpd apply-return-updates" in decisions
-    assert "gpd state add-decision" not in decisions
-    assert "gpd state add-blocker" not in decisions
-
-    assert "gpd apply-return-updates" in continuation
-    assert "gpd state record-session" not in continuation
-    assert "do not include `recorded_at` or `recorded_by` in child returns" in continuation
-    assert "recorded_at:" not in continuation
-    assert "recorded_by:" not in continuation
-
-
-def test_execute_plan_routes_state_application_through_canonical_applicator() -> None:
+def test_execute_plan_returns_updates_without_applying_shared_state() -> None:
     text = _read(EXECUTE_PLAN)
 
-    assert "gpd apply-return-updates" in text
-    assert "contract_updates:" in text
-    assert "continuation_update:" in text
+    assert "gpd apply-return-updates" not in text
+    assert "proposed shared-state\nupdates" in text
+    assert "owns the phase NOTE, `STATE.md`, `state.json`,\n`ROADMAP.md`, Git" in text
 
 
-def test_execute_plan_checkpoint_pause_keeps_bounded_segment_parent_owned() -> None:
+def test_execute_plan_checkpoint_keeps_scope_change_parent_owned() -> None:
     text = _read(EXECUTE_PLAN)
-    section = _section(text, "<step name=\"execute\">", "</step>")
 
-    assert _contains_text(section, "return checkpoint intent plus the matching `execution_segment`")
-    assert _contains_text(
-        section,
-        "persists `continuation.bounded_segment` through `gpd apply-return-updates --checkpoint-resume-file`",
-    )
-    assert not _contains_text(section, "persist the matching `execution_segment` as `continuation.bounded_segment`")
+    assert "stop and return a compact checkpoint" in text
+    assert "invalidates a fixed premise" in text
+    assert "available choices" in text

@@ -454,7 +454,6 @@ def test_verifier_prompt_surfaces_schema_sources_before_the_verification_writer_
 def test_verifier_prompt_frontmatter_example_includes_contract_ledgers() -> None:
     verifier = _read_verifier_prompt()
     verification_template = _read_verification_template()
-    report_surface = _markdown_section(verification_template, "## Canonical Report Surface")
     validation_stop = _markdown_section(verifier, "### Validation Stop Rule")
     body_evidence = _markdown_section(verifier, "### Body-Only Evidence")
 
@@ -492,19 +491,8 @@ def test_verifier_prompt_frontmatter_example_includes_contract_ledgers() -> None
     )
     assert "### Frontmatter Schema (YAML)" not in verifier
     _assert_contains_all(
-        report_surface,
-        (
-            "plan_contract_ref",
-            "contract_results",
-            "comparison_verdicts",
-            "suggested_contract_checks",
-            "status",
-            "gpd_return",
-            "computational_oracle",
-            "runtime scratch",
-            "oracle in body",
-            "return after",
-        ),
+        verification_template,
+        ("plan_contract_ref", "contract_results", "comparison_verdicts", "suggested_contract_checks", "distinct check angles"),
     )
 
 
@@ -554,7 +542,6 @@ def test_verifier_prompt_surfaces_missing_parameter_proof_audit_and_stale_review
     verification_template = _read_verification_template()
     status_authority = VERIFICATION_STATUS_AUTHORITY.read_text(encoding="utf-8")
     research_frontmatter, _ = _research_verification_example()
-    report_surface = _markdown_section(verification_template, "## Canonical Report Surface")
     claim = research_frontmatter["contract_results"]["claims"]["claim-main"]
     proof_audit = claim["proof_audit"]
 
@@ -597,17 +584,8 @@ def test_verifier_prompt_surfaces_missing_parameter_proof_audit_and_stale_review
         assert field_name in ContractProofAudit.model_fields
         assert f"`{field_name}`" in contract_results_schema or f"`proof_audit.{field_name}`" in contract_results_schema
     _assert_contains_all(
-        report_surface,
-        (
-            "schema-owned ledgers",
-            "status",
-            "passed",
-            "every required decisive comparison",
-            "suggested_contract_checks",
-            "Proof-backed claims",
-            "proof-audit rules",
-            "stale-audit handling",
-        ),
+        verification_template,
+        ("canonical", "status: passed", "suggested_contract_checks", "claim-by-claim conclusions"),
     )
     assert "completed_actions: []" not in verification_template
     assert "missing_actions: [read]" not in verification_template
@@ -687,7 +665,7 @@ def test_research_verification_template_uses_concrete_example_values() -> None:
 def test_verify_work_template_keeps_session_overlay_after_verifier_output() -> None:
     verify_work = (WORKFLOWS_DIR / "verify-work" / "session-router.md").read_text(encoding="utf-8")
     assert "Question 1" in verify_work
-    assert "risk-matched check set" in verify_work
+    assert "user-confirmed checks" in verify_work
     assert "VERIFICATION.md" in verify_work
     return
     verifier_handoff = _markdown_section(verify_work, "## Delegate Verification")

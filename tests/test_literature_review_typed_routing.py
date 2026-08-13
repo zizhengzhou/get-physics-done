@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.assertion_taxonomy_support import assert_prompt_contracts, machine_exact, semantic_concept
+from tests.assertion_taxonomy_support import assert_prompt_contracts, semantic_concept
 from tests.workflow_authority_support import workflow_authority_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -17,17 +17,19 @@ def _read(path: Path) -> str:
 def test_literature_review_workflow_routes_on_typed_status_and_artifact_gate() -> None:
     workflow = workflow_authority_text(WORKFLOWS_DIR, "literature-review")
 
-    assert "references/orchestration/child-output-validation.md" in workflow
-    assert "references/orchestration/continuation-boundary.md" in workflow
+    assert "Options (select all that apply):" in workflow
+    assert "Citation network and intellectual lineages" in workflow
+    assert "Active research groups" in workflow
+    assert "Complete recent-frontier survey" in workflow
+    assert "Evaluate a proposed research idea" in workflow
+    assert "Identify open questions" in workflow
+    assert "Compare possible research routes" in workflow
+    assert "NotebookLM may discover or\ncompare candidates, but their answers are not evidence" in workflow
     assert "GPD/literature/{slug}-REVIEW.md" in workflow
     assert "GPD/literature/{slug}-CITATION-SOURCES.json" in workflow
     assert "GPD/literature/{slug}-CITATION-AUDIT.md" in workflow
-    assert "all three paths are named in `files_written` and present/readable on disk" in workflow
-    assert_prompt_contracts(
-        workflow,
-        machine_exact("literature-review checkpoint route", "checkpoint: include the decision question"),
-    )
-    assert "blocked/failed: list the missing artifact" in workflow
+    assert "For every cited claim, check that the named source supports it" in workflow
+    assert "mutually consistent" in workflow
 
 
 def test_literature_reviewer_shows_base_return_fields_and_one_shot_checkpointing() -> None:

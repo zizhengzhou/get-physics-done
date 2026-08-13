@@ -92,11 +92,11 @@ def test_verification_report_strict_pass_guidance_includes_reference_coverage_ru
         required=(
             "status: passed",
             "strict",
-            "structured `suggested_contract_checks`",
-            "non-canonical frontmatter aliases",
-            "proof-backed claims",
-            "proof-audit",
-            "canonical schema",
+            "suggested_contract_checks",
+            "distinct check angles",
+            "claim-by-claim conclusions",
+            "canonical",
+            "schema",
         ),
     )
 
@@ -112,7 +112,7 @@ def test_verification_guidance_surfaces_the_same_canonical_suggestion_contract()
     _assert_semantic_contract(
         verify_workflow,
         "canonical report content is workflow-owned",
-        required=("one authoritative VERIFICATION.md", "claim-by-claim verdicts", "uncertainty"),
+        required=("one VERIFICATION.md", "selected checks", "gap routing"),
     )
 
 
@@ -126,7 +126,7 @@ def test_verify_work_runs_only_confirmed_checks_and_writes_one_report() -> None:
             "Do not execute or delegate checks until the user selects A",
             "Run only the confirmed checks",
             "Write one report",
-            "Do not create competing verifier, checker-repair, or session reports",
+            "create no competing reports",
         ),
     )
     assert 'summary: "verification not started yet"' not in verify_workflow
@@ -202,11 +202,12 @@ def test_research_verification_template_keeps_contract_results_and_scalar_exampl
 def test_summary_template_keeps_reference_action_ledger_and_legacy_alias_note() -> None:
     summary_template = _read("src/gpd/specs/templates/summary.md")
 
-    assert "single detailed rule source" in summary_template
+    assert "canonical schema" in summary_template
+    assert "detailed rule" in summary_template
     assert "plan_contract_ref" in summary_template
     assert "contract_results" in summary_template
     assert "comparison_verdicts" in summary_template
     assert "suggested_contract_checks" in summary_template
-    assert "Non-canonical frontmatter aliases are forbidden in model-facing output" in summary_template
+    assert "Do not invent non-canonical frontmatter aliases" in summary_template
     for legacy_alias in ("must_haves", "verification_inputs", "contract_evidence", "independently_confirmed"):
         assert legacy_alias not in summary_template

@@ -291,12 +291,12 @@ def _assert_selected_stat_mech_handle_payload(
         ),
         (
             "literature-review",
-            "scope_locked",
+            "review_analysis",
             lambda project_root: None,
             lambda project_root: init_literature_review(
                 project_root,
                 topic="Curvature flow bounds",
-                stage="scope_locked",
+                stage="review_analysis",
             ),
         ),
     ),

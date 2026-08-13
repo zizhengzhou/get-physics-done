@@ -45,7 +45,7 @@ module_load_manifest:
   schema_version: 1
   selection_source: staged_context
   workflow_id: execute-phase
-  stage_id: wave_planning
+  stage_id: phase_bootstrap
   selected_module_ids:
     - proof.redteam
   modules:

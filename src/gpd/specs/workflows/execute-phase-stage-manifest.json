@@ -29,12 +29,7 @@
       "purpose": "root-owned flexible execution, batched child returns, SUMMARY output, and optional check selection",
       "mode_paths": ["workflows/execute-phase/phase-bootstrap.md"],
       "loaded_authorities": ["workflows/execute-phase/phase-bootstrap.md"],
-      "must_not_eager_load": [
-        "workflows/execute-phase/wave-planning.md",
-        "workflows/execute-phase/verification-handoff.md",
-        "workflows/execute-phase/gap-reverification.md",
-        "workflows/execute-phase/closeout.md"
-      ],
+      "must_not_eager_load": [],
       "produced_state": ["plan SUMMARY artifacts", "executed but unverified phase state"],
       "next_stages": [],
       "checkpoints": ["material contract changes require user approval", "post-execution check choice recorded"]

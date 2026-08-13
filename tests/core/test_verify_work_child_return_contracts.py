@@ -80,7 +80,7 @@ def test_verify_work_registers_one_report_authority() -> None:
     assert stage.next_stages == ()
     assert stage.writes_allowed == ("GPD/phases/XX-name/XX-VERIFICATION.md",)
     assert stage.produced_state == ("authoritative VERIFICATION.md",)
-    assert "workflows/verify-work/gap-repair.md" in stage.must_not_eager_load
+    assert stage.must_not_eager_load == ()
 
 
 def test_verify_work_confirms_scope_before_any_check() -> None:
@@ -92,7 +92,7 @@ def test_verify_work_confirms_scope_before_any_check() -> None:
     assert select_at < confirm_at < run_at
     assert "Options (select all that apply):" in workflow
     assert "Do not execute or delegate checks until the user selects A" in workflow
-    assert "Explicit command flags preselect matching options but never bypass" in workflow
+    assert "Flags may preselect options but never bypass confirmation" in workflow
 
 
 def test_verify_work_keeps_scientific_and_engineering_evidence_distinct() -> None:
@@ -105,10 +105,10 @@ def test_verify_work_keeps_scientific_and_engineering_evidence_distinct() -> Non
         "convergence behavior, numerical error, stability",
         "notation, units, sign conventions",
         "compared with the named baseline",
-        "Engineering test success and physics validation must be reported separately",
+        "Report engineering tests separately from scientific validation",
     ):
         assert fragment in compact
-    assert "A missing tool or inconclusive calculation is a verification gap, not a pass" in compact
+    assert "A missing tool or inconclusive result is a gap" in compact
 
 
 def test_verify_work_writes_one_fail_closed_report_without_auto_repair() -> None:
@@ -116,7 +116,7 @@ def test_verify_work_writes_one_fail_closed_report_without_auto_repair() -> None
     compact = " ".join(workflow.split())
 
     assert "Write or replace only" in compact
-    assert "Do not create competing verifier" in compact
+    assert "create no competing reports" in compact.casefold()
     assert "Use `passed` only when every required acceptance criterion" in compact
     assert "Do not invoke a planner, checker repair loop" in compact
     assert "Verification ends after the report and the user's choice of next action" in compact

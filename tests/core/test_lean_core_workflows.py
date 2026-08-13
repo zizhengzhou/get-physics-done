@@ -60,9 +60,9 @@ def test_execute_keeps_root_flexibility_and_stops_before_verify_or_close() -> No
     for fragment in (
         "current thread owns scheduling and retains flexibility",
         "execute ordered, coupled, or small work directly",
-        "independent, non-overlapping tasks concurrently",
-        "Never invoke `gpd-planner`",
-        "do not write `STATE.md`, `state.json`, `ROADMAP.md`, or Git",
+        "independent tasks concurrently",
+        "invoke `gpd-planner`",
+        "never write shared state, ROADMAP, or Git",
         "gpd --raw apply-return-updates RETURN_1.md RETURN_2.md",
         "Independent post-execution check",
         "do not invoke `gpd:verify-work`",
@@ -81,8 +81,8 @@ def test_verify_requires_multiselect_and_confirmation_and_writes_one_report() ->
     assert "Topic: Confirm verification run" in workflow
     assert "Do not execute or delegate checks until the user selects A" in workflow
     assert "write or replace only" in compact.casefold()
-    assert "Do not create competing" in compact
-    assert "Do not invoke a" in workflow and "gap-repair stage" in workflow
+    assert "create no competing reports" in compact
+    assert "Do not invoke a planner" in workflow and "no automatic repair" in workflow
     assert "mcp__gpd_verification" not in command
 
 

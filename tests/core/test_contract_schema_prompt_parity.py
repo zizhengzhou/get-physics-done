@@ -231,7 +231,8 @@ def test_contract_results_schema_and_verification_template_surface_canonical_res
     assert "contract-results-schema.md" in verification_report
     for token in ("contract_results", "suggested_contract_checks"):
         assert token in verification_report
-    assert "proof-audit rules in the canonical schema" in verification_report
+    assert "contract-results-schema.md" in verification_report
+    assert "apply it literally" in verification_report
     for phrase in RESULT_QUANTIFIER_VISIBILITY_PHRASES:
         assert phrase in contract_results_schema
 

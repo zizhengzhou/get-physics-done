@@ -1,4 +1,4 @@
-"""Stage-manifest assertions for the `literature-review` startup surface."""
+"""Stage-manifest assertions for the selectable literature-review workflow."""
 
 from __future__ import annotations
 
@@ -9,78 +9,46 @@ from gpd.core.workflow_staging import validate_workflow_stage_manifest_payload
 from tests.prompt_metrics_support import measure_prompt_surface
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-COMMANDS_DIR = REPO_ROOT / "src" / "gpd" / "commands"
-WORKFLOWS_DIR = REPO_ROOT / "src" / "gpd" / "specs" / "workflows"
-SOURCE_ROOT = REPO_ROOT / "src" / "gpd"
-PATH_PREFIX = "/runtime/"
+COMMANDS_DIR = REPO_ROOT / "src/gpd/commands"
+WORKFLOWS_DIR = REPO_ROOT / "src/gpd/specs/workflows"
+SOURCE_ROOT = REPO_ROOT / "src/gpd"
 
 
-def test_literature_review_stage_manifest_defers_reference_artifacts_and_tracks_visible_delegation() -> None:
+def test_literature_review_manifest_uses_three_confirmed_stages() -> None:
     manifest = validate_workflow_stage_manifest_payload(
         json.loads((WORKFLOWS_DIR / "literature-review-stage-manifest.json").read_text(encoding="utf-8")),
         expected_workflow_id="literature-review",
     )
 
-    assert manifest.stage_ids() == (
-        "review_bootstrap",
-        "scope_locked",
-        "review_handoff",
-        "completion_gate",
-    )
-
+    assert manifest.stage_ids() == ("review_bootstrap", "review_analysis", "completion")
     bootstrap = manifest.stage("review_bootstrap")
-    scope_locked = manifest.stage("scope_locked")
-    review_handoff = manifest.stage("review_handoff")
-    completion_gate = manifest.stage("completion_gate")
+    analysis = manifest.stage("review_analysis")
+    completion = manifest.stage("completion")
 
     assert bootstrap.loaded_authorities == ("workflows/literature-review/review-bootstrap.md",)
-    assert "reference_artifact_files" not in bootstrap.required_init_fields
     assert "reference_artifacts_content" not in bootstrap.required_init_fields
-    assert "active_reference_context" not in bootstrap.required_init_fields
-    assert {"active_references", "active_reference_count"} <= set(bootstrap.required_init_fields)
-    assert "references/orchestration/runtime-delegation-note.md" in bootstrap.must_not_eager_load
-    assert "workflows/literature-review/scope-locked.md" in bootstrap.must_not_eager_load
+    assert bootstrap.next_stages == ("review_analysis",)
 
-    assert "reference_artifact_files" in scope_locked.required_init_fields
-    assert "reference_artifacts_content" not in scope_locked.required_init_fields
-    assert "active_reference_context" not in scope_locked.required_init_fields
-    assert "protocol_bundle_context" not in scope_locked.required_init_fields
-    assert scope_locked.loaded_authorities == ("workflows/literature-review/scope-locked.md",)
-    assert "references/orchestration/runtime-delegation-note.md" in scope_locked.must_not_eager_load
+    assert analysis.loaded_authorities == ("workflows/literature-review/review-analysis.md",)
+    assert "reference_artifacts_content" not in analysis.required_init_fields
+    assert analysis.next_stages == ("completion",)
+    assert set(analysis.writes_allowed) == {
+        "GPD/literature/slug-REVIEW.md",
+        "GPD/literature/slug-CITATION-SOURCES.json",
+        "GPD/literature/slug-CITATION-AUDIT.md",
+    }
 
-    assert review_handoff.loaded_authorities == (
-        "workflows/literature-review/review-handoff.md",
-        "references/orchestration/runtime-delegation-note.md",
-    )
-    assert "reference_artifacts_content" in review_handoff.required_init_fields
-    assert "GPD/literature/slug-REVIEW.md" in review_handoff.writes_allowed
-    assert "GPD/literature/slug-CITATION-SOURCES.json" in review_handoff.writes_allowed
-    assert "GPD/literature/slug-CITATION-AUDIT.md" in review_handoff.writes_allowed
-
-    assert completion_gate.loaded_authorities == ("workflows/literature-review/completion-gate.md",)
-    assert "references/orchestration/runtime-delegation-note.md" in completion_gate.must_not_eager_load
-    assert completion_gate.writes_allowed == ()
+    assert completion.loaded_authorities == ("workflows/literature-review/completion.md",)
+    assert completion.next_stages == ()
+    assert completion.writes_allowed == ()
 
 
-def test_literature_review_command_prompt_budget_stays_close_to_the_workflow_surface() -> None:
-    command_text = (COMMANDS_DIR / "literature-review.md").read_text(encoding="utf-8")
-    metrics = measure_prompt_surface(
-        COMMANDS_DIR / "literature-review.md",
-        src_root=SOURCE_ROOT,
-        path_prefix=PATH_PREFIX,
-    )
-    workflow = measure_prompt_surface(
-        WORKFLOWS_DIR / "literature-review" / "review-bootstrap.md",
-        src_root=SOURCE_ROOT,
-        path_prefix=PATH_PREFIX,
-    )
+def test_literature_review_command_prompt_budget_stays_bounded() -> None:
+    command_path = COMMANDS_DIR / "literature-review.md"
+    command_text = command_path.read_text(encoding="utf-8")
+    metrics = measure_prompt_surface(command_path, src_root=SOURCE_ROOT, path_prefix="/runtime/")
 
     assert metrics.raw_include_count == 1
     assert "@{GPD_INSTALL_DIR}/workflows/literature-review/review-bootstrap.md" in command_text
     assert "@{GPD_INSTALL_DIR}/workflows/literature-review.md" not in command_text
-    assert "@{GPD_INSTALL_DIR}/references/orchestration/runtime-delegation-note.md" not in command_text
-    assert metrics.expanded_line_count > workflow.expanded_line_count
-    assert metrics.expanded_char_count > workflow.expanded_char_count
-    assert metrics.expanded_line_count < workflow.expanded_line_count + 250
-    assert metrics.expanded_char_count < workflow.expanded_char_count + 15000
-    assert metrics.expanded_char_count < 12000
+    assert metrics.expanded_char_count < 12_000

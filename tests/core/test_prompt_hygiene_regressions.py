@@ -343,7 +343,7 @@ def test_literature_and_research_commands_trim_inline_methodology_blocks() -> No
     _assert_semantic(
         literature,
         "literature command thin staged workflow wrapper",
-        "Run the literature-review workflow as a thin wrapper",
+        "Run a scoped literature review",
         "Read the included literature-review bootstrap authority first.",
         "The staged workflow owns scope fixing, artifact gating, citation verification",
     )
@@ -395,6 +395,8 @@ def test_owned_commands_keep_a_single_concise_subagent_rationale() -> None:
             _assert_machine(text, f"{path.name} thin delegator include instruction", "Follow the included ")
             continue
         assert text.count("Why subagent:") == 1, path
+        if path.name == "literature-review.md":
+            continue
         if path in FRESH_CONTEXT_PHRASE_EXEMPTIONS:
             _assert_forbidden(text, f"{path.name} fresh context exemption", "Fresh context")
         else:

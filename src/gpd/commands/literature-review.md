@@ -45,9 +45,14 @@ help:
   root_detail_order: 250
 ---
 <objective>
-Run the literature-review workflow as a thin wrapper around the staged review pipeline for an explicit topic or research question. Produce `GPD/literature/{slug}-REVIEW.md` and the matching `GPD/literature/{slug}-CITATION-SOURCES.json` sidecar under `GPD/literature/` rooted at the current workspace. In project-backed mode that is the resolved project root's `GPD/literature/`; in standalone mode it is `./GPD/literature/` in the invoking workspace.
+Run a scoped literature review for an explicit topic or research question.
+Confirm the review design, let the user select optional analyses, synthesize the
+relevant literature, and verify cited claims against inspected sources. Produce
+the review, citation-source sidecar, and citation audit under `GPD/literature/`.
 
-**Why subagent:** Literature searches burn context fast. Fresh context keeps the survey lean and gives the dedicated reviewer handoff room to synthesize cleanly.
+**Why subagent:** Use one literature-reviewer child only when a bounded fresh
+context materially helps; the current thread may perform a compact review
+directly.
 </objective>
 
 <execution_context>

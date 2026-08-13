@@ -13,7 +13,7 @@ Compatibility index for the single-stage `plan-phase` workflow.
 | ---: | --- | --- | --- | --- |
 | 1 | `phase_bootstrap` | `workflows/plan-phase/phase-bootstrap.md` | Current-thread authoring, optional one-pass check, user approval, and commit. | none |
 
-Legacy planner/checker stage files are compatibility references only and are
-not active dispatch routes.
+Plan checking, when selected, is one bounded check from the active authority;
+there are no separate planner or repair stages.
 
 </process>

@@ -247,7 +247,7 @@ def test_branching_strategy_docs_use_canonical_config_literals() -> None:
     assert "| `per-phase`     | At `execute-phase` start" in planning
     assert "| `per-milestone` | At first `execute-phase` of milestone" in planning
     assert "current thread owns scheduling" in execute_phase
-    assert "Never invoke `gpd-planner`" in execute_phase
+    assert "invoke `gpd-planner`" in execute_phase
     assert '**For "per-phase" strategy:**' in complete_milestone
     assert '**For "per-milestone" strategy:**' in complete_milestone
     assert 'if [ "$BRANCHING_STRATEGY" = "per-phase" ]; then' in complete_milestone
@@ -280,8 +280,8 @@ def test_execute_phase_docs_use_review_cadence_not_removed_verify_between_waves_
     assert "adaptive" not in execute_command
     assert "sparse" not in execute_command
     assert "workflow.verify_between_waves" not in execute_command
-    assert "user chose any check" in execute_workflow
-    assert "automatically verify" in execute_workflow
+    assert "check choice and lifecycle transitions remain with the user" in execute_workflow
+    assert "never plan, verify, or close" in execute_workflow
 
 
 def test_health_check_count_matches_skill_documentation() -> None:

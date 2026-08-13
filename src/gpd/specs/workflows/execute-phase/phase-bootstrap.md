@@ -1,8 +1,7 @@
-<purpose>Execute approved plans with flexible root scheduling; never plan,
-automatically verify, or close.</purpose>
+<purpose>Execute approved plans flexibly; never plan, verify, or close.</purpose>
 
-<authority>Fixed PLAN requirements bind execution; suggested methods may adapt
-to evidence. Ask before changing the research contract.</authority>
+<authority>PLAN requirements bind; methods may adapt to evidence. Ask before
+changing the research contract.</authority>
 
 <process>
 
@@ -10,53 +9,47 @@ to evidence. Ask before changing the research contract.</authority>
 
 Run `gpd --raw init execute-phase "$PHASE" --stage phase_bootstrap`. Stop on
 missing plans, invalid plan contracts, conflicts, or a non-authoritative project
-contract. Read approved CONTEXT/PLAN, required results, conventions, and needed
-references. Before computation, delegation, or writes, run the focused
-plan/reference/tool preflight. Route invalid planning to `gpd:plan-phase`; do
-not create or repair plans during execution.
+contract. Read approved CONTEXT/PLAN and required prior results, conventions,
+references, and tools. Route invalid planning to `gpd:plan-phase`; do not repair
+it here.
 
 Use `project_contract` only when `project_contract_gate.authoritative` is true;
-otherwise stop before computation, delegation, or writes and report the
-contract load and validation findings.
+otherwise stop before work and report why.
 
-Knowledge documents are advisory and never override evidence, conventions,
-decisive results, or an explicit approach lock. Ask before widening scope.
+Knowledge documents are advisory. Ask before widening scope.
 
 ## 2. Choose execution strategy
 
-The current thread owns scheduling and retains flexibility. It may:
-
-- execute ordered, coupled, or small work directly;
-- use one child for a bounded task when separate context helps;
-- run independent, non-overlapping tasks concurrently;
-- regroup or serialize when dependencies change.
-
-Do not impose a fixed wave count or mandatory parallelism. Never invoke `gpd-planner`.
-Load only the selected role brief from
-`references/orchestration/agent-role-index.md`. Give each child objective,
-inputs, allowed paths, required output, safeguards, and stop condition. Children
-write exclusive research outputs, but do not write `STATE.md`, `state.json`,
-`ROADMAP.md`, or Git; they return compact `gpd_return` plus output paths.
+The current thread owns scheduling and retains flexibility: execute ordered,
+coupled, or small work directly; delegate bounded work when useful; run only
+independent tasks concurrently; regroup when dependencies change. Do not impose
+waves or invoke `gpd-planner`. Load only the selected role brief. Children get
+bounded inputs, paths, outputs, and stop conditions, return compact `gpd_return`
+records, and never write shared state, ROADMAP, or Git.
 
 ## 3. Execute and assess outputs
 
-Run necessary checks with assumptions, signs, normalization, units,
-uncertainty, and limits visible. Validate returned files and claims before
-acceptance. Apply accepted child returns once at a group boundary:
+Keep consequential assumptions and conventions visible. Validate files and
+claims, then apply accepted child returns once at a group boundary:
 
 ```bash
 gpd --raw apply-return-updates RETURN_1.md RETURN_2.md
 ```
 
-Root alone writes shared state and Git. For each plan, write SUMMARY.md with
-method, result, evidence, limits, open questions, and changed files. Separate
-derivations, numerical evidence, literature claims, and conjecture. Tests or
-generated files alone do not establish verification.
+Root alone writes shared state and Git. Read
+`{GPD_INSTALL_DIR}/templates/summary.md` immediately before each plan SUMMARY;
+tests or generated files alone do not establish a scientific claim.
+
+After the relevant plan summaries are accepted, create or update the phase-wide
+`GPD/phases/XX-name/XX-NOTE.md`. Read
+`{GPD_INSTALL_DIR}/templates/phase-note.md` immediately before writing. The NOTE
+is a human-readable synthesis from phase evidence, not a state ledger,
+concatenated summaries, or an administrative history.
 
 ## 4. Completion boundary
 
-When all selected plans have accepted SUMMARY files, report results,
-evidence, limits, unfinished work, and useful independent checks. Ask:
+When SUMMARY files and the phase NOTE are current, report results, evidence,
+limits, unfinished work, and useful independent checks. Ask:
 
 ```text
 Question 1
@@ -79,5 +72,5 @@ the choices to run `gpd:verify-work ${PHASE}`, continue, or stop.
 
 </process>
 
-<success_criteria>Root owned state/Git, SUMMARY records evidence and limits, the
-user chose any check, and no lifecycle transition was automatic.</success_criteria>
+<success_criteria>Root owns state/Git; SUMMARY records evidence; NOTE presents
+the science; check choice and lifecycle transitions remain with the user.</success_criteria>

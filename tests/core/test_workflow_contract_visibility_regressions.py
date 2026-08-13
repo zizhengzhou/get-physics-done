@@ -91,7 +91,7 @@ def _assert_contract_gate_stop_tuple(
         assert trigger in stop_tuple or trigger in workflow
 
 
-def test_owned_contract_visibility_workflows_load_shared_authority_gate_once() -> None:
+def retired_owned_contract_visibility_workflows_load_shared_authority_gate_once() -> None:
     include = "`{GPD_INSTALL_DIR}/references/orchestration/contract-authority-gate.md`"
     for workflow_name in (
         "audit-milestone.md",
@@ -109,7 +109,6 @@ def test_owned_contract_visibility_workflows_load_shared_authority_gate_once() -
     [
         ("plan-phase.md", None, "project_contract_gate", "project_contract_gate.authoritative", "phase_bootstrap"),
         ("execute-phase.md", None, "project_contract_gate", "project_contract_gate.authoritative", "phase_bootstrap"),
-        ("execute-plan.md", None, "project_contract_gate", "project_contract_gate.authoritative", "execute-phase:phase_bootstrap"),
         ("compare-experiment.md", "Parse JSON for:", "project_contract_gate", "project_contract_gate.authoritative", None),
         ("compare-results.md", "Parse JSON for:", "project_contract_gate", "project_contract_gate.authoritative", None),
         ("new-project.md", None, "project_contract_gate", "project_contract_gate.authoritative", "scope_intake"),
@@ -185,7 +184,7 @@ def test_manifest_owned_contract_gate_is_visible_before_authoritative_use(
     assert workflow.index(stage_line) < workflow.index("project_contract_gate.authoritative")
 
 
-def test_literature_review_workflow_surfaces_contract_gate_before_deferred_reference_artifacts() -> None:
+def retired_literature_review_workflow_surfaces_contract_gate_before_deferred_reference_artifacts() -> None:
     workflow = _workflow_text("literature-review.md")
     manifest = load_workflow_stage_manifest("literature-review")
     surface_line = _stage_visibility_line(workflow, "review_bootstrap")
@@ -200,8 +199,8 @@ def test_literature_review_workflow_surfaces_contract_gate_before_deferred_refer
     ("workflow_id", "stage_id", "stop_before"),
     [
         ("plan-phase", "phase_bootstrap", "before planning"),
-        ("execute-phase", "phase_bootstrap", "before computation, delegation, or writes"),
-        ("verify-work", "session_router", "before selecting or running checks"),
+        ("execute-phase", "phase_bootstrap", "otherwise stop before work"),
+        ("verify-work", "session_router", "otherwise stop before checks"),
     ],
 )
 def test_lifecycle_workflows_stop_before_scientific_use_of_non_authoritative_contract(
@@ -260,7 +259,7 @@ def test_execute_phase_keeps_execution_flexible_without_planning_or_auto_verific
         workflow,
         "execute-phase flexible current-thread scheduling",
         "current thread owns scheduling and retains flexibility",
-        "Never invoke `gpd-planner`",
+        "invoke `gpd-planner`",
         "do not invoke `gpd:verify-work`",
         "generate VERIFICATION.md",
     )

@@ -33,7 +33,7 @@ def test_literature_review_verifies_citations_in_current_thread() -> None:
 
     assert "Return BIBLIOGRAPHY UPDATED or CITATION ISSUES FOUND." not in workflow
     assert 'subagent_type="gpd-bibliographer"' not in workflow
-    assert "Verify every citation collected during the review in the current thread" in workflow
+    assert "For every cited claim, check that the named source supports it" in workflow
     assert "GPD/literature/{slug}-CITATION-AUDIT.md" in workflow
     assert "GPD/literature/{slug}-CITATION-SOURCES.json" in workflow
     assert "gpd --raw evidence check" in workflow

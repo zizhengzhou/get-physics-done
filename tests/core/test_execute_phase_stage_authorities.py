@@ -33,37 +33,37 @@ def test_execute_phase_command_loads_only_the_active_authority() -> None:
     assert "does not automatically verify or close" in command
 
 
-def test_execute_phase_defers_old_wave_and_closeout_authorities() -> None:
+def test_execute_phase_has_no_retired_wave_or_closeout_authorities() -> None:
     stage = load_workflow_stage_manifest("execute-phase").stage("phase_bootstrap")
     workflow = BOOTSTRAP_PATH.read_text(encoding="utf-8")
     compact = " ".join(workflow.split())
 
-    assert {
-        "workflows/execute-phase/wave-planning.md",
-        "workflows/execute-phase/verification-handoff.md",
-        "workflows/execute-phase/gap-reverification.md",
-        "workflows/execute-phase/closeout.md",
-    }.issubset(set(stage.must_not_eager_load))
-    for authority in stage.must_not_eager_load:
-        assert f"@{{GPD_INSTALL_DIR}}/{authority}" not in workflow
-    assert "fixed wave count" in compact
-    assert "mandatory parallelism" in compact
+    assert stage.must_not_eager_load == ()
+    for relative in (
+        "execute-phase/wave-planning.md",
+        "execute-phase/verification-handoff.md",
+        "execute-phase/gap-reverification.md",
+        "execute-phase/closeout.md",
+    ):
+        assert not (WORKFLOWS_DIR / relative).exists()
+    assert "Do not impose waves" in compact
 
 
 def test_execute_phase_preserves_root_flexibility_and_child_boundaries() -> None:
     workflow = BOOTSTRAP_PATH.read_text(encoding="utf-8")
+    compact = " ".join(workflow.split())
 
     for fragment in (
         "current thread owns scheduling and retains flexibility",
-        "execute ordered, coupled, or small work directly",
-        "independent, non-overlapping tasks concurrently",
-        "Never invoke `gpd-planner`",
-        "do not write `STATE.md`, `state.json`",
-        "`ROADMAP.md`, or Git",
+        "small work directly",
+        "run only independent tasks concurrently",
+        "invoke `gpd-planner`",
+        "never write shared state, ROADMAP, or Git",
         "gpd --raw apply-return-updates RETURN_1.md RETURN_2.md",
-        "SUMMARY.md",
+        "templates/summary.md",
+        "templates/phase-note.md",
     ):
-        assert fragment in workflow
+        assert fragment in compact
 
 
 def test_execute_phase_stops_before_verification_and_closeout() -> None:
@@ -77,13 +77,10 @@ def test_execute_phase_stops_before_verification_and_closeout() -> None:
     assert "gpd phase complete" not in workflow
 
 
-def test_legacy_execute_stage_files_are_compatibility_only() -> None:
-    active = set(load_workflow_stage_manifest("execute-phase").stage("phase_bootstrap").loaded_authorities)
+def test_retired_execute_stage_files_are_deleted() -> None:
     for relative in (
         "execute-phase/wave-planning.md",
         "execute-phase/executor-dispatch.md",
         "execute-phase/closeout.md",
     ):
-        path = WORKFLOWS_DIR / relative
-        assert path.is_file()
-        assert f"workflows/{relative}" not in active
+        assert not (WORKFLOWS_DIR / relative).exists()

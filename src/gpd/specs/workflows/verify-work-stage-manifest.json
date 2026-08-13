@@ -30,11 +30,7 @@
       "purpose": "risk inventory, user multi-select and confirmation, selected checks, and one authoritative report",
       "mode_paths": ["workflows/verify-work/session-router.md"],
       "loaded_authorities": ["workflows/verify-work/session-router.md"],
-      "must_not_eager_load": [
-        "workflows/verify-work/gap-repair.md",
-        "templates/planner-subagent-prompt.md",
-        "references/orchestration/runtime-delegation-note.md"
-      ],
+      "must_not_eager_load": [],
       "produced_state": ["authoritative VERIFICATION.md"],
       "next_stages": [],
       "checkpoints": ["user selected check set", "user confirmed check set before execution"]
